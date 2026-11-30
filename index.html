@@ -240,7 +240,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-11-30 · 163</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-11-30 · 164</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -1038,7 +1038,7 @@ function radarBorders(rk){
 /* On highlighted maps, put the alert key where it covers the least of the highlighted states */
 let _hitG=null;const hitG=()=>_hitG||(_hitG=document.createElement('canvas').getContext('2d'));
 function legendSpot(sc,w,h,skip){const R=REGIONS[sc.region];if(!R||!R.isolate||!R.focus||!R.focus.length)return null;const bs=R.focus.map(s=>STATE_BOX[s]).filter(Boolean);if(!bs.length)return null;
-  const bot=H-(show.settings.showTicker?64:0)-(show.settings.showBug?150:30);
+  const bot=H-(tickOn()?64:0)-(show.settings.showBug?150:30);
   const C=[[W-550,206],[60,bot-h],[60,250],[W-550,bot-h-10]];let best=null,bo=1e12;C.forEach(([x,y],i)=>{if(skip&&skip.includes(i))return;let ov=i*.01;const fp=focusPath(sc.region);for(let u=0;u<14;u++)for(let v=0;v<8;v++)if(hitG().isPointInPath(fp,x+(u+.5)*w/14,y+(v+.5)*h/8))ov++;if(ov<bo){bo=ov;best=[x,y]}});return best}
 function drawAlertLegend(g,sc,x,y,dir){
   const inV=alertsInView(sc);if(!inV.length)return;const counts={};inV.forEach(a=>counts[a.event]=(counts[a.event]||0)+1);
@@ -1190,7 +1190,7 @@ function drawEuCard(g,sc,t){
   const l=sc.euSel&&euFilter(sc,euWarn.byC[sc.euSel]);if(!l||!l.length||sc.showCard===false||sc.euWarn===false)return false;
   const q=ease(Math.min(t-.6,performance.now()/1000-alertSelStart)/.5);if(q<=0)return true;const mx=euMax(l);const col=AW_LV[mx][1];
   const name=(worldGeo&&worldGeo[sc.euSel]&&MA_NAME[sc.euSel])||MA_NAME[sc.euSel]||sc.euSel;
-  const x=W-690,y=210,w=620,bottom=H-(show.settings.showTicker?64:0)-(show.settings.showBug?128:20)-(data.source==='sample'&&show.settings.sampleTag?46:0),h=bottom-y;
+  const x=W-690,y=210,w=620,bottom=H-(tickOn()?64:0)-(show.settings.showBug?128:20)-(data.source==='sample'&&show.settings.sampleTag?46:0),h=bottom-y;
   g.save();g.globalAlpha=q;g.translate(60*(1-q),0);glass(g,x,y,w,h,14);g.save();rr(g,x,y,w,h,14);g.clip();g.fillStyle=col;g.fillRect(x,y,w,96);g.restore();
   text(g,`${AW_LV[mx][0]} WARNING`,x+28,y+44,`800 26px ${FD}`,'#0b1a38','left','alphabetic',2);let fs=48;const nm=name.toUpperCase();while(measure(g,nm,`800 ${fs}px ${FD}`,1.5)>w-56&&fs>28)fs-=2;text(g,nm,x+28,y+84,`800 ${fs}px ${FD}`,'#0b1a38','left','alphabetic',1.5);
   let yy=y+124;const room=bottom-20;
@@ -1690,7 +1690,7 @@ function untilText(d){const now=new Date();const tm=d.toLocaleTimeString([], {ho
 function drawAlertCard(g,sc,t){
   const a=findAlert(sc.alertSel);if(!a||sc.showCard===false)return false;
   const q=ease(Math.min(t-.6,performance.now()/1000-alertSelStart)/.5);if(q<=0)return true;
-  const D=alertDetails(a);const col=alertColor(a.event);const x=W-690,y=210,w=620,bottom=H-(show.settings.showTicker?64:0)-(show.settings.showBug?128:20)-(data.source==='sample'&&show.settings.sampleTag?46:0),h=bottom-y;
+  const D=alertDetails(a);const col=alertColor(a.event);const x=W-690,y=210,w=620,bottom=H-(tickOn()?64:0)-(show.settings.showBug?128:20)-(data.source==='sample'&&show.settings.sampleTag?46:0),h=bottom-y;
   g.save();g.globalAlpha=q;g.translate(60*(1-q),0);glass(g,x,y,w,h,14);
   g.save();rr(g,x,y,w,h,14);g.clip();g.fillStyle=col;g.fillRect(x,y,w,96);g.restore();
   const dark=lum(col.slice(1).match(/../g).map(v=>parseInt(v,16)))>.6;let name=a.event.toUpperCase();const nf=`800 50px ${FD}`;let fs=50;while(measure(g,name,`800 ${fs}px ${FD}`,1.5)>w-56&&fs>30)fs-=2;
@@ -1976,10 +1976,10 @@ function renderRadarHud(g,sc,t,o,hud,sc0){
   text(g,hud.tag,bx+30,by+36,`700 ${hud.tag.length>22?18:22}px ${FD}`,hud.live?'#3ddc8c':'#ffb21e','left','alphabetic',2.5);
   text(g,hud.time,bx+30,by+96,`800 ${hud.time.length>10?44:56}px ${FD}`,'#ffffff');
   if(hud.nF>1){const n=hud.nF,wd=Math.min(28,300/n);for(let i=0;i<n;i++){g.fillStyle=i<=hud.fi?'#ffb21e':'rgba(255,255,255,.2)';rr(g,bx+30+i*wd,by+114,wd-6,8,4);g.fill();if(hud.stops&&hud.stops.includes(i)){const cx=bx+30+i*wd+(wd-6)/2;g.fillStyle='#ffffff';g.beginPath();g.moveTo(cx,by+125);g.lineTo(cx+6,by+134);g.lineTo(cx-6,by+134);g.closePath();g.fill()}}}
-  const nat=!!(RG.national&&!RG.zoomOf);const lx=nat?590:70,ly=nat?H-(show.settings.showTicker?64:0)-96:H-(show.settings.showTicker?220:160);
+  const nat=!!(RG.national&&!RG.zoomOf);const lx=nat?590:70,ly=nat?H-(tickOn()?64:0)-96:H-(tickOn()?220:160);
   const EUR=!!RG.eu;const card=EUR?drawEuCard(g,sc,t):drawAlertCard(g,sc,t);if(!card){if(EUR)drawEuLegend(g,sc,bx-120,by+156);else if(nat)drawAlertLegend(g,sc,W-540,560);else drawAlertLegend(g,sc,bx-120,by+156)}
   drawEtaBox(g,sc,t);drawSpcCard(g,sc,proj(sc.region));
-  const prod=hud.prod;if(prod==='none'&&!EUR&&alerts.status!=='loading'&&alerts.status!=='idle'&&!alertsInView(sc).length){const m='NO ACTIVE WARNINGS, WATCHES OR ADVISORIES',f=`800 30px ${FD}`,mw=measure(g,m,f,2)+80,my=H-(show.settings.showTicker?64:0)-210;glass(g,(W-mw)/2,my,mw,76,12);text(g,m,W/2,my+49,f,'#ffffff','center','alphabetic',2)}
+  const prod=hud.prod;if(prod==='none'&&!EUR&&alerts.status!=='loading'&&alerts.status!=='idle'&&!alertsInView(sc).length){const m='NO ACTIVE WARNINGS, WATCHES OR ADVISORIES',f=`800 30px ${FD}`,mw=measure(g,m,f,2)+80,my=H-(tickOn()?64:0)-210;glass(g,(W-mw)/2,my,mw,76,12);text(g,m,W/2,my+49,f,'#ffffff','center','alphabetic',2)}
   if(prod==='sitevel'||prod==='sitesrv'){glass(g,lx,ly,560,70,10);const greens=['#00ff6a','#00c853','#008f3a','#1e5631'],reds=['#5a1414','#8f1b1b','#d32f2f','#ff5252'];let x=lx+20;
     text(g,'TOWARD RADAR',x,ly+45,`700 22px ${FD}`,'#9cf0b8','left','alphabetic',1.5);x+=measure(g,'TOWARD RADAR',`700 22px ${FD}`,1.5)+12;greens.concat(reds).forEach(c=>{g.fillStyle=c;g.fillRect(x,ly+20,26,30);x+=26});x+=12;text(g,'AWAY',x,ly+45,`700 22px ${FD}`,'#ff9a9a','left','alphabetic',1.5)}
   else if(hud.ub){glass(g,lx,ly,560,70,10);let x=lx+20;UB_COLORS.forEach(c=>{g.fillStyle=c;g.fillRect(x,ly+18,52,26);x+=52});text(g,'LIGHT',lx+20,ly+62,`600 16px ${FD}`,'#c8d4e8');text(g,'HEAVY',lx+540,ly+62,`600 16px ${FD}`,'#c8d4e8','right')}
@@ -2001,7 +2001,7 @@ function cardRegion(sc){const R=REGIONS[sc.region];if(!R||R.sub||!R.isolate||!R.
   const P0=proj(sc.region),P1=proj(key),cx=(b[0]+b[1])/2;return{key,dx:P0.x(cx)-P1.x(cx),card}}
 /* the projection the radar map is actually drawn with, for clicks (it moves over when the alert card or key is showing) */
 function radarClickProj(sc){const cr=cardRegion(sc);return proj(cr?cr.key:regionForView(sc.region,sc.view))}
-function onAlertCard(sc,x,y){return sc.showCard!==false&&!!findAlert(sc.alertSel)&&x>W-690&&y>200&&y<H-(show.settings.showTicker?64:0)-120}
+function onAlertCard(sc,x,y){return sc.showCard!==false&&!!findAlert(sc.alertSel)&&x>W-690&&y>200&&y<H-(tickOn()?64:0)-120}
 function renderRadar(g,sc0,t,o){
   const fl=flightState(sc0,t,o);let sHud,hud;const cr=fl?null:cardRegion(sc0);
   if(fl&&fl.blend){if(!fbA){fbA=document.createElement('canvas');fbA.width=W;fbA.height=H;fbB=document.createElement('canvas');fbB.width=W;fbB.height=H}
@@ -2043,7 +2043,7 @@ function renderFutureMap(g,sc,t,o){
   const bx=W-430,by=50;glass(g,bx,by,360,140,12);const d=fmTime(hi);text(g,data.source==='nws'?'NWS FORECAST':'MODEL FORECAST',bx+30,by+36,`700 22px ${FD}`,'#ffb21e','left','alphabetic',3);
   text(g,DOW[d.getDay()]+' '+fmtTime(d).replace(':00',''),bx+30,by+96,`800 56px ${FD}`,'#ffffff');
   const wd=Math.min(28,300/N);for(let i=0;i<N;i++){g.fillStyle=i<=fiN?'#ffb21e':'rgba(255,255,255,.2)';rr(g,bx+30+i*wd,by+114,Math.max(2,wd-5),8,4);g.fill();if(FP.Pn.stops.has(F0.s+i*sc.step)){const cx=bx+30+i*wd+Math.max(2,wd-5)/2;g.fillStyle='#ffffff';g.beginPath();g.moveTo(cx,by+125);g.lineTo(cx+6,by+134);g.lineTo(cx-6,by+134);g.closePath();g.fill()}}
-  const nat=!!R.national;const lx=nat?596:70,ly=H-(show.settings.showTicker?64:0)-104,lw=640;glass(g,lx,ly,lw+60,84,12);
+  const nat=!!R.national;const lx=nat?596:70,ly=H-(tickOn()?64:0)-104,lw=640;glass(g,lx,ly,lw+60,84,12);
   if(sc.v==='ptype'){let x=lx+30;[['RAIN','rain',[15,25,34,42,48,53]],['MIX','mix',[15,24,32]],['SNOW','snow',[15,24,32,40]]].forEach(([l,pt,st])=>{text(g,l,x,ly+40,`700 22px ${FD}`,'#ffffff','left','alphabetic',2);x+=measure(g,l,`700 22px ${FD}`,2)+10;st.forEach(d=>{const c=radarColor(d,pt);g.fillStyle=`rgb(${c[0]},${c[1]},${c[2]})`;g.fillRect(x,ly+20,26,26);x+=26});x+=22});text(g,'LIGHT TO HEAVY · TEMPERATURES SHOWN',lx+30,ly+72,`600 16px ${FD}`,'#c8d4e8','left','alphabetic',1.5)}else if(sc.v==='snow'){const n=SNOW_RANGES.length,cw=lw/n;SNOW_RANGES.forEach((r,i)=>{g.fillStyle=r.c;rr(g,lx+30+i*cw,ly+18,cw-3,20,4);g.fill();text(g,SNOW_SHORT[i],lx+30+i*cw+cw/2,ly+70,`700 22px ${FD}`,'#ffffff','center')})}else if(sc.v==='rain'){const n=RAIN_RANGES.length,cw=lw/n;RAIN_RANGES.forEach((r,i)=>{g.fillStyle=r.c;rr(g,lx+30+i*cw,ly+18,cw-3,20,4);g.fill();text(g,rainLegendLabel(r,i,'in'),lx+30+i*cw+cw/2,ly+70,`700 22px ${FD}`,'#ffffff','center')})}else{
   const gr=g.createLinearGradient(lx+30,0,lx+30+lw,0);if(sc.v==='gust'||sc.v==='wind'){for(let v=0;v<=70;v+=5)gr.addColorStop(v/70,rgb(gustRGB(v)))}else{for(let v=-10;v<=110;v+=10)gr.addColorStop((v+10)/120,rgb(tempRGB(v)))}
   g.fillStyle=gr;rr(g,lx+30,ly+18,lw,20,6);g.fill();if(sc.v==='gust'||sc.v==='wind'){for(let v=0;v<=70;v+=10)text(g,v+(v===70?' MPH':''),lx+30+v/70*lw,ly+70,`700 22px ${FD}`,'#ffffff','center')}else{for(let v=0;v<=100;v+=20)text(g,v+'°',lx+30+(v+10)/120*lw,ly+70,`700 22px ${FD}`,'#ffffff','center')}}
@@ -2444,7 +2444,7 @@ function renderRivers(g,sc,t){
     text(g,o.primary!=null?`NOW ${o.primary} FT`:'NO READING',x0+340*s+20*(s-1)/.3,y+46*s,`800 ${28*s}px ${FD}`,'#ffffff','left','alphabetic',1);
     if(f.primary!=null){const fd=new Date(f.validTime);text(g,`FCST ${f.primary} FT ${isNaN(fd)?'':DOW[fd.getDay()]}`,x0+340*s+20*(s-1)/.3,y+80*s,`700 ${18*s}px ${FD}`,'#dfe8f7','left','alphabetic',1.5)}
     text(g,cat[0],bx+bw,y+22*s,`800 ${16*s}px ${FD}`,cat[1],'right','alphabetic',2);g.restore()});
-  const smp=L.some(l=>rivers[l]&&rivers[l].status==='sample');text(g,smp?'SAMPLE RIVER DATA':'NWS RIVER FORECASTS · BLUE = NOW · DASHED = FORECAST',x0,H-(show.settings.showTicker?64:0)-40,`700 16px ${FD}`,smp?'#ffb21e':'#9fb4d8','left','alphabetic',2);
+  const smp=L.some(l=>rivers[l]&&rivers[l].status==='sample');text(g,smp?'SAMPLE RIVER DATA':'NWS RIVER FORECASTS · BLUE = NOW · DASHED = FORECAST',x0,H-(tickOn()?64:0)-40,`700 16px ${FD}`,smp?'#ffb21e':'#9fb4d8','left','alphabetic',2);
   drawHeader(g,sc.title||DEF_TITLES.rivers,sc.sub||autoSub(sc),t);
 }
 
@@ -2611,9 +2611,9 @@ function brfAmtLevel(sc,n){const kind=brfAmtKind(sc);if(!kind||sc.autoAmt===fals
   const T=BRF_AMT[kind].t;let l4=amt>=T[2]?4:amt>=T[1]?3:amt>=T[0]?2:1;let lv=n===4?l4:Math.round(1+(l4-1)*(n-1)/3);const ev=(a&&a.event)||sc.fromEvent||'';if(/Warning/.test(ev))lv=Math.max(lv,Math.min(n,Math.round(.75*n)));
   return{lv:clamp(lv,1,n),amt,src:aA!=null?'alert':a?'area':'map',kind}}
 function brfLevels(sc){const L=String(sc.levels||'').split(',').map(s=>s.trim()).filter(Boolean).slice(0,5);return L.length>=2?L:['LOW','MEDIUM','HIGH','VERY HIGH']}
-function brfRegion(sc){const R=REGIONS[sc.region]||REGIONS.pa,z=clamp(+sc.mz||1,.5,3),TOP=brfKeyPos(null,sc).top?140:254,pw=W-824-40,ph=H-TOP-(show.settings.showTicker?64:0)-20,rl=lonSpanOf(R)*.86;let ls=Math.max(R.latSpan*.86*H/ph,R.latSpan*rl*W/pw/lonSpanOf(R));ls/=z;const lsp=lonSpanOf({lat:R.lat,latSpan:ls});
+function brfRegion(sc){const R=REGIONS[sc.region]||REGIONS.pa,z=clamp(+sc.mz||1,.5,3),TOP=brfKeyPos(null,sc).top?140:254,pw=W-824-40,ph=H-TOP-(tickOn()?64:0)-20,rl=lonSpanOf(R)*.86;let ls=Math.max(R.latSpan*.86*H/ph,R.latSpan*rl*W/pw/lonSpanOf(R));ls/=z;const lsp=lonSpanOf({lat:R.lat,latSpan:ls});
   const bl=lonSpanOf(R),pl=clamp(+sc.plon||0,-bl,bl),pt=clamp(+sc.plat||0,-R.latSpan,R.latSpan);
-  return regionForView(sc.region,{lon:+(R.lon-(1372-W/2)/W*lsp+pl).toFixed(3),lat:+(R.lat+((TOP+H-(show.settings.showTicker?64:0))/2-H/2)/H*ls+pt).toFixed(3),latSpan:ls})}
+  return regionForView(sc.region,{lon:+(R.lon-(1372-W/2)/W*lsp+pl).toFixed(3),lat:+(R.lat+((TOP+H-(tickOn()?64:0))/2-H/2)/H*ls+pt).toFixed(3),latSpan:ls})}
 function bpan(dir){const sc=scene();if(!sc||sc.type!=='briefing')return;if(dir==='0'){sc.plon=0;sc.plat=0}else{const R=brfRegion(sc),V=REGIONS[R],dl=lonSpanOf(V)*.12,dt=V.latSpan*.12;sc.plon=+((+sc.plon||0)+(dir==='l'?-dl:dir==='r'?dl:0)).toFixed(2);sc.plat=+((+sc.plat||0)+(dir==='u'?dt:dir==='d'?-dt:0)).toFixed(2)}save();renderInspector();queueThumbs()}
 function bpanAt(sc,d,p){const P0=d.P0,R=REGIONS[sc.region]||REGIONS.pa,bl=lonSpanOf(R);sc.plon=+clamp(d.lon0+P0.lon(d.sx)-P0.lon(p[0]),-bl,bl).toFixed(2);sc.plat=+clamp(d.lat0+P0.lat(d.sy)-P0.lat(p[1]),-R.latSpan,R.latSpan).toFixed(2)}
 const brfAutoCache={};
@@ -2637,7 +2637,7 @@ function brfLegend(g,sc,x0,x1,y,h){const v=sc.bmap||'ptype';const items=[];const
 let _bkc=null;function brfKeyPos(g,sc){if(!g){_bkc=_bkc||document.createElement('canvas').getContext('2d');g=_bkc}const T=String(sc.title||BRF_PRESETS[sc.preset||'rain']?.title||'Weather Briefing').toUpperCase();const hr=70+Math.max(420,measure(g,T,`800 68px ${FD}`,2)+110)+26;const x=Math.max(824+20,hr+28),w=W-64-x;return w>=760?{x,y:68,w,top:true}:{x:844,y:232,w:W-64-844,top:false}}
 /* briefing visibility map: daily lowest visibility from the gridded Open-Meteo data, for the day of the map time */
 function brfVis(sc,hi){const R=REGIONS[sc.region]||REGIONS.pa,ks=(R.national?US_MAP_CITIES:R.cities||[]).filter(k=>CITIES[k]);const t0=new Date();t0.setHours(0,0,0,0);const di=clamp(Math.floor((fmTime(hi).getTime()-t0.getTime())/864e5),0,2);return gxView('vis',sc.region,ks,di)}
-function renderBriefing(g,sc,t,o){let DV=null;const st=show.settings,v=sc.bmap||'ptype',MX=824,tick=st.showTicker?64:0;
+function renderBriefing(g,sc,t,o){let DV=null;const st=show.settings,v=sc.bmap||'ptype',MX=824,tick=tickOn()?64:0;
   blurBg(g,sc.region||'pa');
   const ik=brfRegion(sc),P=proj(ik),N=brfHours(v),tgt=brfHour(sc);let hi=tgt;
   if(sc.loop&&v!=='radar'&&v!=='none'&&!BRF_NWS[v]){const n=Math.floor(tgt/3)+1;hi=Math.min(n-1,Math.floor(Math.max(0,t-.6)/.55)%(n+4))*3;if(hi>tgt)hi=tgt}
@@ -2676,7 +2676,7 @@ function renderBriefing(g,sc,t,o){let DV=null;const st=show.settings,v=sc.bmap||
     y+=(hd?hh:0)+bh+gap});drawHeader(g,title,sub,t)}
 function renderBottomLine(g,sc,t){blurBg(g,sc.region||'pa');const rows=(sc.bl||[]).filter(r=>r&&(String(r.q||'').trim()||String(r.a||'').trim())).slice(0,6);
   if(!rows.length){centerMsg(g,'ADD QUESTIONS IN THE SCENE TAB');drawHeader(g,sc.title||DEF_TITLES.bottomline,sc.sub||'',t);return}
-  const qw=900,aw=440,gap=8,x0=(W-qw-aw-gap)/2,top=250,avail=H-(show.settings.showTicker?64:0)-(show.settings.showBug===false?60:190)-top,rh=Math.min(150,Math.floor((avail-(rows.length-1)*gap)/rows.length));const y0=top+Math.max(0,(avail-(rows.length*rh+(rows.length-1)*gap))/2);
+  const qw=900,aw=440,gap=8,x0=(W-qw-aw-gap)/2,top=250,avail=H-(tickOn()?64:0)-(show.settings.showBug===false?60:190)-top,rh=Math.min(150,Math.floor((avail-(rows.length-1)*gap)/rows.length));const y0=top+Math.max(0,(avail-(rows.length*rh+(rows.length-1)*gap))/2);
   const fit=(s,w,max,f0)=>{let f=f0;while(f>18){const L=wrapLines(g,s,`800 ${f}px ${FD}`,w,9);if(L.length<=max&&L.every(l=>measure(g,l,`800 ${f}px ${FD}`,1)<=w))return{f,L};f-=2}return{f,L:wrapLines(g,s,`800 ${f}px ${FD}`,w,max)}};
   rows.forEach((r,i)=>{const y=y0+i*(rh+gap);const pq=ease((t-.35-i*.12)/.45),pa=ease((t-.9-i*.22)/.35);const C=BL_COLORS[r.c]||BL_COLORS.blue;
     if(pq>0){g.save();g.globalAlpha=pq;const gq=g.createLinearGradient(0,y,0,y+rh);gq.addColorStop(0,'#2a4596');gq.addColorStop(1,'#1b2f74');g.fillStyle=gq;g.fillRect(x0-60*(1-pq),y,qw,rh);g.fillStyle='rgba(255,255,255,.18)';g.fillRect(x0-60*(1-pq),y,qw,3);
@@ -2719,7 +2719,7 @@ function renderImpacts(g,sc,t){const d=imDate(sc),hol=sc.holBg!==false?holidayOn
   if(hol&&hol.icon)holArt(g,hol.icon,t);
   const rows=(sc.im||[]).filter(r=>r&&(r.haz&&r.haz!=='custom'||String(r.label||'').trim())).slice(0,6);
   if(!rows.length){centerMsg(g,'ADD HAZARDS IN THE SCENE TAB');drawHeader(g,sc.title||imDayName(sc)+' Impacts',sc.sub||imSub(sc),t);return}
-  const lw=660,vw=640,gap=6,x0=hol?110:(W-lw-vw-gap)/2,top=250,avail=H-(show.settings.showTicker?64:0)-(show.settings.showBug===false?60:190)-top,rh=Math.min(118,Math.floor((avail-(rows.length-1)*14)/rows.length)),sp=rh+14,y0=top+Math.max(0,(avail-(rows.length*sp-14))/2);
+  const lw=660,vw=640,gap=6,x0=hol?110:(W-lw-vw-gap)/2,top=250,avail=H-(tickOn()?64:0)-(show.settings.showBug===false?60:190)-top,rh=Math.min(118,Math.floor((avail-(rows.length-1)*14)/rows.length)),sp=rh+14,y0=top+Math.max(0,(avail-(rows.length*sp-14))/2);
   rows.forEach((r,i)=>{const R=imRow(sc,r),y=y0+i*sp,pl=ease((t-.35-i*.14)/.45),pv=ease((t-.7-i*.14)/.4);
     if(pl>0){g.save();g.globalAlpha=pl;const x=x0-80*(1-pl);const gq=g.createLinearGradient(0,y,0,y+rh);gq.addColorStop(0,'#2d4aa3');gq.addColorStop(1,'#16296b');g.fillStyle=gq;g.shadowColor='rgba(0,0,0,.45)';g.shadowBlur=16;g.fillRect(x,y,lw,rh);g.shadowColor='transparent';g.fillStyle='rgba(255,255,255,.16)';g.fillRect(x,y,lw,3);
       let f=Math.min(46,Math.round(rh*.42));const L=R.label.toUpperCase();while(f>20&&measure(g,L,`800 ${f}px ${FD}`,1)>lw-60)f--;text(g,L,x+34,y+rh/2+f*.36,`800 ${f}px ${FD}`,'#ffffff','left','alphabetic',1);g.restore()}
@@ -2838,7 +2838,7 @@ function gustShown(sc,rk,P){const days=gustDays(sc),base=sc.baseRegion||rk,G=gus
 function renderGusts(g,sc,t,o){const rk=sc.region,P=proj(rk);g.drawImage(mapBase(rk),0,0);g.drawImage(mapOverlay(rk),0,0);drawCounties(g,sc);
   let msg=isEU(rk)?'GUST REPORTS COVER THE US ONLY':null;const{G,pts}=isEU(rk)?{G:{status:'ok',pts:[]},pts:[]}:gustShown(sc,rk,P);
   const listOn=sc.gList!==false,LW=420,LX=W-70-LW,LY=196,LN=Math.min(5,pts.length),LH=58+LN*52;
-  const busy=[{x:0,y:0,w:700,h:205},{x:W-560,y:H-(show.settings.showTicker?64:0)-160,w:560,h:200}];if(listOn&&LN)busy.push({x:LX-10,y:LY-10,w:LW+20,h:LH+20});busy.push({x:W-480,y:40,w:430,h:130});
+  const busy=[{x:0,y:0,w:700,h:205},{x:W-560,y:H-(tickOn()?64:0)-160,w:560,h:200}];if(listOn&&LN)busy.push({x:LX-10,y:LY-10,w:LW+20,h:LH+20});busy.push({x:W-480,y:40,w:430,h:130});
   const hit=b=>busy.some(a=>b.x<a.x+a.w&&b.x+b.w>a.x&&b.y<a.y+a.h&&b.y+b.h>a.y);
   const dp=ease((t-.4)/.5);if(dp>0){g.save();g.globalAlpha=dp;[...pts].reverse().forEach(r=>{const x=P.x(r.lon),y=P.y(r.lat);g.fillStyle=rgb(gustRGB(r.v));g.strokeStyle='#0a1a3a';g.lineWidth=2;g.beginPath();g.arc(x,y,r.lsr?5:6,0,7);g.fill();g.stroke()});g.restore()}
   const lim=+sc.gN||14;let n=0;const placed=[];
@@ -2885,7 +2885,7 @@ function renderOutages(g,sc,t,o){const rk=sc.region,P=proj(rk);g.drawImage(mapBa
   g.drawImage(mapOverlay(rk),0,0);drawCounties(g,sc);
   const tot=D.c.reduce((s,x)=>s+x.out,0),srv=D.c.reduce((s,x)=>s+x.served,0),top=inView.filter(x=>x.out>0).sort((a,b)=>b.out-a.out);
   const listOn=sc.oList!==false,LN=Math.min(5,top.length),LW=430,LX=W-70-LW,LY=196,LH=58+LN*52;
-  const busy=[{x:0,y:0,w:700,h:205},{x:W-560,y:H-(show.settings.showTicker?64:0)-160,w:560,h:200},{x:W-500,y:40,w:450,h:140}];if(listOn&&LN)busy.push({x:LX-10,y:LY-10,w:LW+20,h:LH+20});
+  const busy=[{x:0,y:0,w:700,h:205},{x:W-560,y:H-(tickOn()?64:0)-160,w:560,h:200},{x:W-500,y:40,w:450,h:140}];if(listOn&&LN)busy.push({x:LX-10,y:LY-10,w:LW+20,h:LH+20});
   const placed=[],hit=b=>busy.concat(placed).some(a=>b.x<a.x+a.w+4&&b.x+b.w+4>a.x&&b.y<a.y+a.h+4&&b.y+b.h+4>a.y);let n=0;const lim=sc.oN==null?10:+sc.oN;
   for(const x of top){if(n>=lim)break;const X=P.x(x.cx),Y=P.y(x.cy),s=fmtN(x.out),f=`800 28px ${FD}`,bw=measure(g,s,f)+24,bh=38,nm=String(x.name).toUpperCase(),nw=Math.max(bw,measure(g,nm,`700 15px ${FD}`,1)+8),b={x:X-nw/2,y:Y-bh/2,w:nw,h:bh+20};
     if(b.x<8||b.x+b.w>W-8||b.y<8||b.y+b.h>H-8||hit(b))continue;placed.push(b);n++;const q=easeBack(clamp((t-.8-n*.05)/.4));if(q<=0)continue;const col=outCat(sc,x)[2]||'#ffffff';
@@ -2894,7 +2894,7 @@ function renderOutages(g,sc,t,o){const rk=sc.region,P=proj(rk);g.drawImage(mapBa
   const lq=ease((t-.6)/.5);if(lq>0&&listOn&&LN){g.save();g.globalAlpha=lq;glass(g,LX,LY,LW,LH,12);text(g,'MOST CUSTOMERS OUT',LX+26,LY+38,`800 22px ${FD}`,'#ffb21e','left','alphabetic',2.5);
     top.slice(0,LN).forEach((x,i)=>{const y=LY+58+i*52,col=outCat(sc,x)[2]||'#ffffff';g.fillStyle=col;rr(g,LX+22,y+10,10,28,3);g.fill();text(g,String(x.name).toUpperCase()+' COUNTY',LX+44,y+24,`700 22px ${FD}`,'#ffffff','left','alphabetic',1);
       text(g,(x.pct>=.1?x.pct.toFixed(x.pct<10?1:0):'<0.1')+'% OF CUSTOMERS',LX+44,y+44,`600 15px ${FD}`,'#9fb4d8','left','alphabetic',1.5);text(g,fmtN(x.out),LX+LW-24,y+34,`800 28px ${FD}`,'#ffffff','right')});g.restore()}
-  const kq=ease((t-.5)/.6);if(kq>0&&sc.oKey!==false){const C=(sc.oMode==='count'?OUT_CNT:OUT_PCT).filter(c=>c[2]).slice().reverse(),lw=300,lh=58+C.length*40;let kx=70,ky=H-(show.settings.showTicker?64:0)-40-lh;{const bot=H-(show.settings.showTicker?64:0)-(show.settings.showBug?150:30),fp=REGIONS[rk].isolate?focusPath(rk):null;let best=1e12;[[70,bot-lh],[W-70-lw,bot-lh-10],[70,250]].forEach(([x,y],i)=>{const b={x,y,w:lw,h:lh};if(busy.some(a=>b.x<a.x+a.w&&b.x+b.w>a.x&&b.y<a.y+a.h&&b.y+b.h>a.y))return;let sc2=i*.01;placed.forEach(a=>{const ox=Math.max(0,Math.min(b.x+b.w,a.x+a.w)-Math.max(b.x,a.x)),oy=Math.max(0,Math.min(b.y+b.h,a.y+a.h)-Math.max(b.y,a.y));sc2+=ox*oy*10});if(fp)for(let u=0;u<10;u++)for(let v=0;v<8;v++)if(hitG().isPointInPath(fp,x+(u+.5)*lw/10,y+(v+.5)*lh/8))sc2+=40;if(sc2<best){best=sc2;kx=x;ky=y}})}
+  const kq=ease((t-.5)/.6);if(kq>0&&sc.oKey!==false){const C=(sc.oMode==='count'?OUT_CNT:OUT_PCT).filter(c=>c[2]).slice().reverse(),lw=300,lh=58+C.length*40;let kx=70,ky=H-(tickOn()?64:0)-40-lh;{const bot=H-(tickOn()?64:0)-(show.settings.showBug?150:30),fp=REGIONS[rk].isolate?focusPath(rk):null;let best=1e12;[[70,bot-lh],[W-70-lw,bot-lh-10],[70,250]].forEach(([x,y],i)=>{const b={x,y,w:lw,h:lh};if(busy.some(a=>b.x<a.x+a.w&&b.x+b.w>a.x&&b.y<a.y+a.h&&b.y+b.h>a.y))return;let sc2=i*.01;placed.forEach(a=>{const ox=Math.max(0,Math.min(b.x+b.w,a.x+a.w)-Math.max(b.x,a.x)),oy=Math.max(0,Math.min(b.y+b.h,a.y+a.h)-Math.max(b.y,a.y));sc2+=ox*oy*10});if(fp)for(let u=0;u<10;u++)for(let v=0;v<8;v++)if(hitG().isPointInPath(fp,x+(u+.5)*lw/10,y+(v+.5)*lh/8))sc2+=40;if(sc2<best){best=sc2;kx=x;ky=y}})}
     g.save();g.globalAlpha=kq;glass(g,kx,ky,lw,lh,12);text(g,sc.oMode==='count'?'CUSTOMERS OUT':'SHARE OUT',kx+24,ky+38,`800 22px ${FD}`,BA(),'left','alphabetic',2.5);C.forEach((c,i)=>{const y=ky+56+i*40;g.fillStyle=c[2];rr(g,kx+24,y,28,26,6);g.fill();text(g,c[1],kx+64,y+20,`700 20px ${FD}`,'#ffffff','left')});g.restore()}
   const L1='PA CUSTOMERS WITHOUT POWER'+(D.at?' · '+fmtTime(D.at):''),L2=D.status==='loading'&&!D.c.length?'LOADING':D.c.length?fmtN(tot)+(srv?' ('+(tot/srv*100<.1&&tot?'<0.1':(tot/srv*100).toFixed(1))+'%)':''):'--';
   const bw=Math.max(440,measure(g,L2,`800 40px ${FD}`)+60,measure(g,L1,`700 18px ${FD}`,2.5)+60),bx=W-70-bw,by=50;glass(g,bx,by,bw,110,12);text(g,L1,bx+30,by+40,`700 18px ${FD}`,'#7cc4ff','left','alphabetic',2.5);text(g,L2,bx+30,by+88,`800 40px ${FD}`,'#ffffff');
@@ -2929,13 +2929,13 @@ function quakes(lvl,per){const key=lvl+'_'+per;let R=eqCache[key];if(R&&(R.statu
     .catch(()=>{if(!R.list.length){R.list=eqSample(lvl,per);R.sample=true}R.status='fail';R.t=Date.now()-240000;queueThumbs()});return R}
 const tsuData={status:'idle',t:0,list:[]};
 const TSU_RANK={'Tsunami Warning':3,'Tsunami Advisory':2,'Tsunami Watch':1},TSU_COL={3:'#ff3030',2:'#ff8c1a',1:'#ffd21f'};
-function tsunamis(){if(tsuData.status==='loading'||Date.now()-tsuData.t<300000)return tsuData;tsuData.status='loading';tsuData.t=Date.now();
-  fetchJSON('https://api.weather.gov/alerts/active?status=actual&event='+encodeURIComponent('Tsunami Warning,Tsunami Advisory,Tsunami Watch'),20000).then(j=>{tsuData.list=(j.features||[]).map(f=>{const p=f.properties||{};return{id:p.id||f.id,event:p.event,rank:TSU_RANK[p.event]||0,area:String(p.areaDesc||''),issued:p.sent||p.effective||null,sender:String(p.senderName||'').replace(/^NWS\s*/,''),headline:p.headline||''}}).filter(a=>a.rank);tsuData.status='ok';tsuData.t=Date.now();queueThumbs()})
+function tsunamis(){if(tsuData.status==='loading'||Date.now()-tsuData.t<120000)return tsuData;tsuData.status='loading';tsuData.t=Date.now();
+  fetchJSON('https://api.weather.gov/alerts/active?status=actual&event='+encodeURIComponent('Tsunami Warning,Tsunami Advisory,Tsunami Watch'),20000).then(j=>{tsuData.list=(j.features||[]).map(f=>{const p=f.properties||{};const ugc=((p.geocode||{}).UGC||[]);return{id:p.id||f.id,event:p.event,rank:TSU_RANK[p.event]||0,area:String(p.areaDesc||''),issued:p.sent||p.effective||null,expires:p.ends||p.expires||null,states:[...new Set(ugc.map(u=>String(u).slice(0,2)))],sender:String(p.senderName||'').replace(/^NWS\s*/,''),headline:p.headline||'',tsu:true}}).filter(a=>a.rank).concat(tsuData.list.filter(a=>a.test&&Date.parse(a.expires)>Date.now()));tsuData.status='ok';tsuData.t=Date.now();checkTsunami();queueThumbs()})
     .catch(()=>{tsuData.status='fail';tsuData.t=Date.now()-240000;queueThumbs()});return tsuData}
 function tsuAreas(L){const seen=new Set(),out=[];L.forEach(a=>a.area.split(/;\s*/).forEach(x=>{x=x.trim();if(x&&!seen.has(x)){seen.add(x);out.push(x)}}));return out}
 const TSU_H=150;
-function tsuOn(sc){if(sc.tsunami===false)return false;const T=tsunamis();return T.status==='ok'&&T.list.length>0}
-function drawTsunami(g,sc,t,tick){const T=tsunamis();if(T.status!=='ok'||!T.list.length)return false;const L=[...T.list].sort((a,b)=>b.rank-a.rank||Date.parse(b.issued||0)-Date.parse(a.issued||0)),top=L[0],col=TSU_COL[top.rank];
+function tsuOn(sc){if(sc.tsunami===false)return false;const T=tsunamis();return T.list.length>0}
+function drawTsunami(g,sc,t,tick){const T=tsunamis();if(!T.list.length)return false;const L=[...T.list].sort((a,b)=>b.rank-a.rank||Date.parse(b.issued||0)-Date.parse(a.issued||0)),top=L[0],col=TSU_COL[top.rank];
   const q=ease((t-.7)/.5);if(q<=0)return true;const kinds=[...new Set(L.map(a=>a.event))],bx=70,bw=(show.settings.showBug?1290:W-70)-bx,bh=TSU_H,by=H-tick-40-bh;g.save();g.globalAlpha=q;g.translate(0,30*(1-q));glass(g,bx,by,bw,bh,12);
   const pulse=.75+.25*Math.sin(t*4);g.fillStyle=col;g.globalAlpha=q*pulse;rr(g,bx,by,16,bh,8);g.fill();g.globalAlpha=q;
   const f1=`800 40px ${FD}`;text(g,top.event.toUpperCase(),bx+40,by+52,f1,col,'left','alphabetic',2);let ox=bx+48+measure(g,top.event.toUpperCase(),f1,2);
@@ -2943,6 +2943,7 @@ function drawTsunami(g,sc,t,tick){const T=tsunamis();if(T.status!=='ok'||!T.list
   const A=tsuAreas(L),f2=`700 26px ${FD}`;let line='',n=0;for(const a of A){const nx=line?line+' · '+a:a;if(measure(g,nx,f2)>bw-80-150)break;line=nx;n++}if(!line&&A.length){line=A[0];while(line.length>8&&measure(g,line+'…',f2)>bw-80)line=line.slice(0,-1);line+='…';n=1}
   text(g,line,bx+40,by+98,f2,'#ffffff','left');if(A.length>n)text(g,'+'+(A.length-n)+' MORE',bx+bw-28,by+98,`800 20px ${FD}`,'#ffb21e','right','alphabetic',2);
   const iss=top.issued?new Date(top.issued):null;text(g,[L.length>1?L.length+' NWS TSUNAMI ALERTS':'NWS TSUNAMI ALERT',iss&&!isNaN(iss)?'ISSUED '+DOW[iss.getDay()]+' '+fmtTime(iss):'',top.sender,'TSUNAMI.GOV'].filter(Boolean).join(' · ').toUpperCase(),bx+40,by+134,`700 16px ${FD}`,'#9fb2d2','left','alphabetic',2);g.restore();return true}
+let _tkC={t:0,v:false};function tickOn(){const st=show.settings;if(st.showTicker)return true;if(st.tickerOverride&&st.tickerOverride.until>Date.now())return true;if(!st.closingsTicker)return false;const n=performance.now();if(n-_tkC.t>1000){_tkC={t:n,v:closingsList().length>0}}return _tkC.v}
 const shakeCache={};
 function shakeFor(q){if(!q||!q.detail||q.mag<3.5)return null;let R=shakeCache[q.id];if(R)return R;R=shakeCache[q.id]={status:'loading',lines:[]};
   fetchJSON(q.detail,20000).then(j=>{const sm=((j.properties||{}).products||{}).shakemap;const c=sm&&sm[0]&&sm[0].contents;const u=c&&(c['download/cont_mmi.json']||{}).url;if(!u){R.status='none';queueThumbs();return}return fetchJSON(u,20000).then(k=>{R.lines=(k.features||[]).map(f=>{const g=f.geometry||{};const ls=g.type==='MultiLineString'?g.coordinates:g.type==='LineString'?[g.coordinates]:[];return{v:+(f.properties||{}).value,col:(f.properties||{}).color||'#ffffff',ls}}).filter(x=>x.ls.length&&x.v>=2);R.status='ok';queueThumbs()})}).catch(()=>{R.status='fail';queueThumbs()});return R}
@@ -2953,7 +2954,7 @@ const roman=n=>['','I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'
 function eqAgo(ms){const m=Math.max(0,(Date.now()-ms)/6e4);return m<60?Math.max(1,Math.round(m))+' min ago':m<1440?Math.round(m/60)+' hr ago':Math.round(m/1440)+(Math.round(m/1440)===1?' day ago':' days ago')}
 function eqPlace(p){p=String(p||'');const m=p.match(/^(\d+)\s*km\s+([NSEW]{1,3})\s+of\s+(.*)$/i);if(m){const mi=Math.round(+m[1]*.621371);return mi<=1?'Near '+m[3]:mi+' mi '+m[2].toUpperCase()+' of '+m[3]}return p||'Unknown location'}
 function eqMarker(g,q,x,y,s){const r=eqR(q.mag)*s;g.save();g.globalAlpha*=.78;g.fillStyle=eqCol(q);g.beginPath();g.arc(x,y,r,0,7);g.fill();g.globalAlpha/=.78;g.strokeStyle='#0a1a3a';g.lineWidth=2.2;g.stroke();g.restore()}
-function renderQuake(g,sc,t,o){const rk=sc.region,P=proj(rk),st=show.settings,tick=st.showTicker?64:0;g.drawImage(mapBase(rk),0,0);g.drawImage(mapOverlay(rk),0,0);drawCounties(g,sc);drawZoomTowns(g,sc,P,t);
+function renderQuake(g,sc,t,o){const rk=sc.region,P=proj(rk),st=show.settings,tick=tickOn()?64:0;g.drawImage(mapBase(rk),0,0);g.drawImage(mapOverlay(rk),0,0);drawCounties(g,sc);drawZoomTowns(g,sc,P,t);
   mapCities(sc).forEach(k=>{const x=P.x(CITIES[k][2]),y=P.y(CITIES[k][1]);if(x<40||x>W-40||y<235||y>H-120)return;g.fillStyle='#ffffff';g.strokeStyle='#0a1a3a';g.lineWidth=3;g.beginPath();g.arc(x,y,5,0,7);g.fill();g.stroke();g.save();g.shadowColor='rgba(0,0,0,.9)';g.shadowBlur=6;text(g,CITIES[k][0].toUpperCase(),x+11,y-9,`700 22px ${FD}`,'#ffffff','left','alphabetic',1);g.restore()});
   const per=sc.period||'week',lvl=sc.minMag||'all',R=quakes(lvl,per);
   const vis=R.list.filter(q=>(sc.blasts||q.type==='earthquake')&&P.x(q.lon)>-30&&P.x(q.lon)<W+30&&P.y(q.lat)>-30&&P.y(q.lat)<H+30);
@@ -3000,7 +3001,7 @@ const kpCol=k=>k>=8?'#d23ec6':k>=7?'#e8303a':k>=6?'#ff8c1a':k>=5?'#ffd21f':'#3cc
 const kpG=k=>k>=9?'G5':k>=8?'G4':k>=7?'G3':k>=6?'G2':k>=5?'G1':'';
 const kpNeed=lat=>lat>=52?4:lat>=48?5:lat>=45?6:lat>=42?7:lat>=39?7.5:lat>=36?8:9;
 function auTonight(){const now=new Date(),a=new Date(now),b=new Date(now);if(now.getHours()<7){a.setHours(0,0,0,0)}else{a.setHours(18,0,0,0)}b.setTime(a.getTime());b.setDate(b.getDate()+(now.getHours()<7?0:1));b.setHours(7,0,0,0);const L=auData.kp.filter(r=>r.t+108e5>a.getTime()&&r.t<b.getTime());return{max:L.length?Math.max(...L.map(r=>r.kp)):null,from:a,to:b}}
-function renderAurora(g,sc,t,o){const rk=sc.region,P=proj(rk),st=show.settings,tick=st.showTicker?64:0;g.drawImage(mapBase(rk),0,0);const D=auroraData();
+function renderAurora(g,sc,t,o){const rk=sc.region,P=proj(rk),st=show.settings,tick=tickOn()?64:0;g.drawImage(mapBase(rk),0,0);const D=auroraData();
   const L=auLayer(rk);if(L){g.save();g.globalAlpha=ease((t-.2)/.8)*(.85+.15*Math.sin(t*1.7));g.globalCompositeOperation='screen';g.drawImage(L,0,0);g.restore()}
   g.drawImage(mapOverlay(rk),0,0);drawCounties(g,sc);
   mapCities(sc).forEach(k=>{const x=P.x(CITIES[k][2]),y=P.y(CITIES[k][1]);if(x<40||x>W-40||y<235||y>H-120)return;g.fillStyle='#ffffff';g.strokeStyle='#0a1a3a';g.lineWidth=3;g.beginPath();g.arc(x,y,5,0,7);g.fill();g.stroke();g.save();g.shadowColor='rgba(0,0,0,.9)';g.shadowBlur=6;text(g,CITIES[k][0].toUpperCase(),x+11,y-9,`700 22px ${FD}`,'#ffffff','left','alphabetic',1);g.restore()});
@@ -3033,7 +3034,7 @@ function smokeTime(off){const M=smokeMeta();let t=Math.floor(Date.now()/36e5)*36
 function smokeImage(rk,tm){const ck=rk+'|'+tm;let S=smokeImgs[ck];if(S)return S;if(Object.keys(smokeImgs).length>40)for(const k in smokeImgs)delete smokeImgs[k];const P=proj(rk);S=smokeImgs[ck]={ok:null,empty:false,img:new Image()};S.img.crossOrigin='anonymous';
   S.img.onload=()=>{S.ok=true;try{const c=document.createElement('canvas');c.width=96;c.height=54;const g=c.getContext('2d');g.drawImage(S.img,0,0,96,54);const d=g.getImageData(0,0,96,54).data;let n=0;for(let i=3;i<d.length;i+=4)if(d[i]>20)n++;S.empty=n<4}catch(e){}queueThumbs()};S.img.onerror=()=>{S.ok=false;queueThumbs()};
   S.img.src=`${SMOKE_URL}/exportImage?bbox=${P.west.toFixed(3)},${P.south.toFixed(3)},${P.east.toFixed(3)},${P.north.toFixed(3)}&bboxSR=4326&imageSR=4326&size=1600,900&format=png32&transparent=true&interpolation=RSP_BilinearInterpolation&renderingRule=${SMOKE_RR}&time=${tm}&f=image`;return S}
-function renderSmoke(g,sc,t,o){const rk=sc.region,P=proj(rk),st=show.settings,tick=st.showTicker?64:0;g.drawImage(mapBase(rk),0,0);smokeMeta();
+function renderSmoke(g,sc,t,o){const rk=sc.region,P=proj(rk),st=show.settings,tick=tickOn()?64:0;g.drawImage(mapBase(rk),0,0);smokeMeta();
   const hrs=sc.loop?[0,3,6,9,12,15,18,21,24].map(h=>h+(+sc.hour||0)):[+sc.hour||0];const fi=sc.loop?Math.min(hrs.length-1,Math.floor(Math.max(0,t-.6)/.6)%(hrs.length+3)):0;const tm=smokeTime(hrs[fi]);hrs.forEach(h=>smokeImage(rk,smokeTime(h)));
   const I=smokeImage(rk,tm);let msg=null;if(isEU(rk))msg='SMOKE FORECAST COVERS NORTH AMERICA ONLY';else if(I.ok&&I.img.naturalWidth){g.save();g.globalAlpha=.85*ease((t-.2)/.6);g.drawImage(I.img,0,0,W,H);g.restore();if(I.empty)msg='NO SMOKE IN THE FORECAST HERE'}else if(I.ok===false)msg='NOAA SMOKE DATA COULD NOT LOAD';else msg='LOADING NOAA SMOKE FORECAST';
   g.drawImage(mapOverlay(rk),0,0);drawCounties(g,sc);
@@ -3164,7 +3165,7 @@ function renderHistory(g,sc,t){const k=sc.city,HM=!!(sc.hHol&&HOL_DEF.some(h=>h[
   rows.forEach(([lb,r],i)=>{const p=ease((t-.7-i*.1)/.5);if(p<=0)return;const y=ry+i*rS;g.save();g.globalAlpha=p;glass(g,x0,y,TW,rH,12);text(g,lb,x0+30,y+rH/2+12,`800 26px ${FD}`,BA(),'left','alphabetic',2);const hasS=r.sn!=null&&r.sn>=.05,pw=r.pr==null?'PRECIP --':r.pr<.005?(r.pr>0?'TRACE':'DRY'):hasS?`SNOW ${fmtS(r.sn)} (${r.pr.toFixed(2)}" MELTED)`:r.sn==null?`PRECIP ${fmtP(r.pr)}`:`RAIN ${fmtP(r.pr)}`;const s=`HIGH ${r.hi??'--'}°   LOW ${r.lo??'--'}°   ${pw}`;text(g,s,x0+TW-30,y+rH/2+14,`800 32px ${FD}`,'#ffffff','right','alphabetic',1);g.restore()});
   const p=ease((t-1)/.5),fy=ry+rows.length*rS+(cOn?0:10);if(p>0&&snN&&sc.hSnowLine!==false&&snowYrs>0){g.save();g.globalAlpha=p;text(g,HM?`SNOW HAS FALLEN ON ${sc.hHol.toUpperCase()} IN ${snowYrs} OF ${snN} YEARS`:`SNOW HAS FALLEN ON THIS DATE IN ${snowYrs} OF ${snN} YEARS`,x0,fy+30,`800 26px ${FD}`,'#dfe8f7','left','alphabetic',2);g.restore()}
   /* chart of the high temperature every year, filling the space under the rows */
-  let cy0=fy+(snN&&sc.hSnowLine!==false&&snowYrs>0?(cOn?50:62):(cOn?8:16));const cBot=H-(show.settings.showTicker?64:0)-96,cw2=TW-440,chH=cBot-cy0-40;
+  let cy0=fy+(snN&&sc.hSnowLine!==false&&snowYrs>0?(cOn?50:62):(cOn?8:16));const cBot=H-(tickOn()?64:0)-96,cw2=TW-440,chH=cBot-cy0-40;
   if(cOn&&chH>=80){const pc=ease((t-1.2)/.8),hs=R.filter(r=>r.hi!=null);if(pc>0&&hs.length>=10){g.save();g.globalAlpha=pc;glass(g,x0,cy0,cw2,chH+30,12);
     const ix=x0+70,iw=cw2-100,iy=cy0+44,ih=chH-46,mnH=Math.min(...hs.map(r=>r.hi)),mxH=Math.max(...hs.map(r=>r.hi)),lo=Math.floor((mnH-3)/10)*10,hi2=Math.ceil((mxH+3)/10)*10,yv=v=>iy+ih-(v-lo)/(hi2-lo)*ih,y0r=hs[0].y,y1r=hs[hs.length-1].y,xv=y=>ix+(y-y0r)/Math.max(1,y1r-y0r)*iw,bw=Math.max(2,Math.min(14,iw/(y1r-y0r+1)-2));
     text(g,(HM?sc.hHol.toUpperCase()+' HIGH TEMPERATURE':'HIGH TEMPERATURE ON THIS DATE')+' EVERY YEAR',x0+24,cy0+30,`800 20px ${FD}`,'#ffb21e','left','alphabetic',2);if(y1r-y0r+1>hs.length+3)text(g,'GAPS ARE YEARS WITH NO RECORD',x0+cw2-24,cy0+30,`700 16px ${FD}`,'#9fb4d8','right','alphabetic',1.5);
@@ -3235,7 +3236,7 @@ function renderSurvey(g,sc,t,o){const rk=sc.region,P=proj(rk),T=sc.trk;if(T&&!T.
     text(g,'EF RATING',bx+24,by+36,`700 20px ${FD}`,BA(),'left','alphabetic',2.5);ks.forEach((k,i)=>{const x=bx+24+i*cw,y=by+52;const on=k===cur;g.fillStyle=EF_COL[k];rr(g,x,y,cw-10,22,5);g.fill();if(on){g.strokeStyle='#ffffff';g.lineWidth=3;g.stroke()}
       text(g,k==='EFU'?'EF-U':k.replace('EF','EF-'),x+(cw-10)/2,y+50,`${on?800:600} 19px ${FD}`,on?'#ffffff':'#c9d6ec','center','alphabetic',1)});g.restore()}}
   if(!T||!T.lines||!T.lines.length)centerMsg(g,sc.track==='manual'?'PICK DRAW PATH AND DRAG ALONG THE TORNADO PATH':'PICK A SURVEYED TORNADO IN THE INSPECTOR');
-  if(sat){const yb=H-(show.settings.showTicker?78:22);outlinedText(g,'Imagery: Esri, Maxar, Earthstar Geographics · Survey: NWS',W-40,yb,`600 15px ${FB}`,'#e9eef8','right')}
+  if(sat){const yb=H-(tickOn()?78:22);outlinedText(g,'Imagery: Esri, Maxar, Earthstar Geographics · Survey: NWS',W-40,yb,`600 15px ${FB}`,'#e9eef8','right')}
   drawHeader(g,svTitle(sc),sc.sub||svSub(sc),t)}
 /* ---------- Weather Map scene: 24-hr temp change, dew point, air quality, frost and freeze (Open-Meteo) ---------- */
 const WX_KINDS={change:{name:'Temperature Change',sub:'Compared with 24 hours ago',src:'OPEN-METEO'},dew:{name:'Dew Point',sub:'How muggy it feels',src:'OPEN-METEO'},aqi:{name:'Air Quality',sub:'U.S. Air Quality Index right now',src:'OPEN-METEO AIR QUALITY'},freeze:{name:'Frost and Freeze',sub:"Tonight's lows",src:'OPEN-METEO'},snowprob:{name:'Snow Chances',sub:'',src:'GFS + EURO ENSEMBLES'},gusts:{name:'Forecast Wind Gusts',sub:'',src:'OPEN-METEO FORECAST'},wind:{name:'Current Winds',sub:'',src:'NWS AIRPORT SENSORS'},outage:{name:'Power Outage Threat',sub:'',src:'FORECAST WIND, ICE AND SNOW'},departure:{name:'Departure From Average',sub:'',src:'FORECAST VS 1991–2020 NORMALS'},cape:{name:'Storm Fuel',sub:'',src:'OPEN-METEO · CAPE'},vis:{name:'Visibility',sub:'',src:'OPEN-METEO FORECAST'},clouds:{name:'Cloud Cover',sub:'',src:'OPEN-METEO FORECAST'},uv:{name:'UV Index',sub:'',src:'OPEN-METEO FORECAST'},snowdepth:{name:'Snow On The Ground',sub:'',src:'OPEN-METEO MODEL ESTIMATE'},soil:{name:'Soil Temperature',sub:'',src:'OPEN-METEO · 2 INCHES DEEP'}};
@@ -3432,7 +3433,7 @@ function renderEvent(g,sc,t){const k=sc.city||CITY_KEYS[0],pl=placeOf(k),T=sc.tm
         g.strokeStyle='rgba(255,255,255,.15)';g.lineWidth=2;g.beginPath();g.moveTo(x+24,y0+500);g.lineTo(x+cw-24,y0+500);g.stroke();text(g,([71,73,75,77,85,86].includes(v.code)?'SNOW ':'RAIN ')+Math.round(v.pop||0)+'%',cx,y0+548,`800 26px ${FD}`,(v.pop||0)>=40?'#4fb3ff':'#ffffff','center',1.5);text(g,'WIND '+compass(v.wd)+' '+Math.round(v.ws),cx,y0+590,`700 22px ${FD}`,'#c9d6ec','center',1.5)}
       else text(g,'NOT IN RANGE',cx,y0+340,`700 26px ${FD}`,'#9fb3d6','center',2);g.restore()})}}
   if(msg)centerMsg(g,msg);if(D&&D.status==='loading'&&!D.h)centerMsg(g,'LOADING FORECAST');
-  if(!msg&&fb)text(g,data.source==='sample'?'SAMPLE FORECAST · LIVE EVENT DATA COULD NOT LOAD':'EVENT FORECAST COULD NOT REFRESH · SHOWING THE CITY\'S HOURLY FORECAST',80,H-(show.settings.showTicker?64:0)-40,`700 18px ${FD}`,'#ffb21e','left','alphabetic',2);
+  if(!msg&&fb)text(g,data.source==='sample'?'SAMPLE FORECAST · LIVE EVENT DATA COULD NOT LOAD':'EVENT FORECAST COULD NOT REFRESH · SHOWING THE CITY\'S HOURLY FORECAST',80,H-(tickOn()?64:0)-40,`700 18px ${FD}`,'#ffb21e','left','alphabetic',2);
   const d0=slots[0]&&slots[0][1];drawHeader(g,sc.title||EV_T[T][0],sc.sub||(pl?pl.n+(pl.st?', '+pl.st:''):'')+(d0&&T!=='weekend'&&T!=='commute'?' · '+d0.toLocaleDateString([], {weekday:'long',month:'short',day:'numeric'}):''),t)}
 const sdDates={};
 function snowDepthDate(fp){const D=sdDates[fp];const fmt=d=>d.toLocaleDateString([], {month:'short',day:'numeric'}).toUpperCase();if(D&&D.d)return fmt(D.d);
@@ -3471,7 +3472,7 @@ function reconPick(sc){const R=reconLoad(sc.reconBasin||'atl',sc.reconDate||'');
   if(m&&!sc.reconDate&&Date.now()-m.last>24*3600e3)m=null;if(!m)return{R,ms};const obs=R.obs.filter(o=>o.mission===m.id);const fixes=R.fixes.filter(f=>(f.mission&&f.mission===m.id)||(!f.mission&&f.t>=m.first-3600e3&&f.t<=m.last+3600e3));return{R,ms,m,obs,fixes}}
 function drawRecon(g,sc,P,t){const X=reconPick(sc);const ago=ms=>{const m=Math.round(ms/60000);return m<60?m+' MIN AGO':m<1440?Math.round(m/60)+' HR AGO':Math.round(m/1440)+' DAYS AGO'};
   const tf=d=>new Date(d).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}),df=d=>new Date(d).toLocaleDateString([], {month:'short',day:'numeric'});
-  const cw=560,cx=70,cy=H-(show.settings.showTicker?64:0)-40-150;const q=ease((t-.4)/.5);
+  const cw=560,cx=70,cy=H-(tickOn()?64:0)-40-150;const q=ease((t-.4)/.5);
   const card=(l1,l2,l3)=>{g.save();g.globalAlpha=q;glass(g,cx,cy,cw,l3?150:116,12);text(g,'HURRICANE HUNTERS',cx+26,cy+36,`800 18px ${FD}`,'#ffb21e','left','alphabetic',2.5);let f=34;while(measure(g,l1,`800 ${f}px ${FD}`)>cw-52&&f>20)f--;text(g,l1,cx+26,cy+76,`800 ${f}px ${FD}`,'#ffffff');if(l2)text(g,l2.toUpperCase(),cx+26,cy+(l3?106:102),`700 19px ${FD}`,'#9fb4d8','left','alphabetic',1.5);if(l3){let f3=19;while(measure(g,l3,`700 ${f3}px ${FD}`,1.5)>cw-52&&f3>13)f3--;text(g,l3,cx+26,cy+134,`700 ${f3}px ${FD}`,'#dfe8f7','left','alphabetic',1.5)}g.restore()};
   if(!X.m){card(X.R.status==='loading'?'LOADING RECON':X.R.status==='fail'?'RECON DATA COULD NOT LOAD':sc.reconDate?'NO RECON FLIGHTS THAT DAY':'NO RECON IN THE PAST 24 HOURS','');return}
   const {m,fixes}=X;const near=o=>!fixes.length||fixes.some(f=>Math.hypot((f.lon-o.lon)*Math.cos(o.lat*Math.PI/180),f.lat-o.lat)<2.2);const obs=sc.reconFerry?X.obs:X.obs.filter(o=>o.sfcP!=null&&near(o));if(!obs.length){card('NO LOW-LEVEL RECON YET','THE PLANE IS STILL IN TRANSIT');return}const n=Math.max(1,Math.ceil(obs.length*clamp((t-.5)/1.6)));const pts=obs.slice(0,n).map(o=>({o,x:P.x(o.lon),y:P.y(o.lat)}));
@@ -3499,7 +3500,7 @@ function renderNwsMap(g,sc,t,o){const rk=sc.region,P=proj(rk),R=REGIONS[rk],S=NW
   const Lg=winterLegends[sc.svc];let items=[];if(ids&&Lg&&Lg.status==='ok'){const seen=new Set();ids.forEach(id=>(Lg.map[id]||[]).forEach(it=>{const k=it.label.toUpperCase();if(!k||seen.has(k))return;seen.add(k);items.push(it)}))}items=items.slice(0,9);
   if(items.length){const q=ease((t-.5)/.6),f=`700 22px ${FD}`;let hdr='';const labs=items.map(it=>{let l=it.label.replace(/\s+/g,' ').trim();const m=l.match(/^(.*?\bchance)\s+of\s+(?:tropical\s+)?(?:cyclone\s+)?(?:formation|development)\b.*$/i);if(m){l=m[1];hdr='CHANCE OF FORMATION'}return l.toUpperCase()});
     const maxTW=500,lines=labs.map(l=>{if(measure(g,l,f,1)<=maxTW)return[l];const w=l.split(' ');let a='',k=0;while(k<w.length&&measure(g,(a+' '+w[k]).trim(),f,1)<=maxTW)a=(a+' '+w[k++]).trim();let b=w.slice(k).join(' ');while(measure(g,b,f,1)>maxTW&&b.length>4)b=b.slice(0,-2)+'…';return b?[a,b]:[a]});
-    const bw=Math.max(330,Math.min(600,94+Math.max(...lines.flat().map(l=>measure(g,l,f,1)),hdr?measure(g,hdr,`800 20px ${FD}`,2.5):0))),hh=hdr?40:0,rhs=lines.map(L=>L.length>1?66:44),lh=30+hh+rhs.reduce((a,b)=>a+b,0),bot=H-(show.settings.showTicker?64:0)-30-lh;const I2=ids&&winterImgs[rk+'|'+sc.svc+':'+ids.join(',')];const[lx,ly]=quietSpot(I2&&I2.alpha,bw,lh,(sc.reconOn?[[70,290],[W-bw-70,200],[W-bw-70,Math.min(bot,560)]]:[[70,290],[70,bot],[W-bw-70,200],[W-bw-70,Math.min(bot,560)],[660,bot]]));g.save();g.globalAlpha=q;glass(g,lx,ly,bw,lh,12);
+    const bw=Math.max(330,Math.min(600,94+Math.max(...lines.flat().map(l=>measure(g,l,f,1)),hdr?measure(g,hdr,`800 20px ${FD}`,2.5):0))),hh=hdr?40:0,rhs=lines.map(L=>L.length>1?66:44),lh=30+hh+rhs.reduce((a,b)=>a+b,0),bot=H-(tickOn()?64:0)-30-lh;const I2=ids&&winterImgs[rk+'|'+sc.svc+':'+ids.join(',')];const[lx,ly]=quietSpot(I2&&I2.alpha,bw,lh,(sc.reconOn?[[70,290],[W-bw-70,200],[W-bw-70,Math.min(bot,560)]]:[[70,290],[70,bot],[W-bw-70,200],[W-bw-70,Math.min(bot,560)],[660,bot]]));g.save();g.globalAlpha=q;glass(g,lx,ly,bw,lh,12);
     if(hdr)text(g,hdr,lx+20,ly+42,`800 20px ${FD}`,'#ffb21e','left','alphabetic',2.5);let y=ly+16+hh;items.forEach((it,i)=>{const L=lines[i],rh=rhs[i];try{g.drawImage(it.im,lx+20,y+(rh-28)/2-3,40,28)}catch(e){}L.forEach((l,n)=>text(g,l,lx+74,y+28+n*26,f,'#ffffff','left','alphabetic',1));y+=rh});g.restore()}
   if(msg)centerMsg(g,msg);
   let ln=sc.svc==='snowdepth'?'AS OF '+snowDepthDate((nwsLayers(sc)||[3]).includes(7)&&!(nwsLayers(sc)||[]).includes(3)?6:2):nm.toUpperCase().replace(/ OUTLOOK$/,'');{const tt=String(sc.title||S[1]).toUpperCase();if(tt.includes(ln)||ln.includes(tt.replace(/ OUTLOOK$/,'')))ln='LATEST'}let fs=34;while(measure(g,ln,`800 ${fs}px ${FD}`)>500&&fs>22)fs--;while(measure(g,ln,`800 ${fs}px ${FD}`)>500&&ln.length>4)ln=ln.slice(0,-2)+'…';const bw=Math.max(400,Math.min(560,measure(g,ln,`800 ${fs}px ${FD}`)+60,measure(g,S[2],`700 18px ${FD}`,2)+60));const bx=W-70-bw,by=50;glass(g,bx,by,bw,110,12);text(g,S[2],bx+30,by+40,`700 18px ${FD}`,'#3ddc8c','left','alphabetic',2);text(g,ln,bx+30,by+86,`800 ${fs}px ${FD}`,'#ffffff');
@@ -3522,7 +3523,7 @@ function probeData(pr,n){const key=pr.lat.toFixed(2)+','+pr.lon.toFixed(2);const
   return{status:'est',t:r(idwCity(pr.lon,pr.lat,k=>(getCur(k)||{}).t)),code:(getCur(near)||{}).code??dl(near).code,day:(getCur(near)||{}).day!==false,hi:r(idwCity(pr.lon,pr.lat,k=>dl(k).hi)),lo:r(idwCity(pr.lon,pr.lat,k=>dl(k).lo)),types:precipBreak(hrs,n)}}
 function drawProbe(g,sc,t){const pr=sc.probe;if(!pr)return;const P=sceneProj(sc);const x=P.x(pr.lon),y=P.y(pr.lat);if(x<0||x>W||y<0||y>H)return;loadProbe(pr);const N=+sc.probeHours||48;const D=probeData(pr,N);const q=easeBack(clamp((t-1.1)/.5));if(q<=0)return;
   const pl=nearestPlace(pr.lon,pr.lat);const name=pl?((pl.near?'NEAR ':'')+pl.n+(pl.st?', '+pl.st:'')).toUpperCase():'THIS SPOT';const L=D.types,ice=L.some(o=>o.k==='ice');
-  const cw=L.length?480:440,ch=176+(L.length?L.length*62:44)+(ice?24:0)+(D.status==='est'?18:0);const cx=x+30+cw>W-40?x-30-cw:x+30,cy=clamp(y-ch/2,210,H-ch-(show.settings.showTicker?80:20));
+  const cw=L.length?480:440,ch=176+(L.length?L.length*62:44)+(ice?24:0)+(D.status==='est'?18:0);const cx=x+30+cw>W-40?x-30-cw:x+30,cy=clamp(y-ch/2,210,H-ch-(tickOn()?80:20));
   g.save();g.strokeStyle='#ffffff';g.lineWidth=3;g.beginPath();g.moveTo(x,y);g.lineTo(cx<x?cx+cw:cx,cy+Math.min(ch/2,90));g.stroke();g.fillStyle='#ffb21e';g.strokeStyle='#0b1a38';g.lineWidth=3;g.beginPath();g.arc(x,y,10,0,7);g.fill();g.stroke();
   g.translate(cx+cw/2,cy+ch/2);g.scale(q,q);g.translate(-cw/2,-ch/2);glass(g,0,0,cw,ch,14);g.fillStyle=BA();rr(g,0,0,cw,52,14);g.fill();g.fillRect(0,30,cw,22);
   let nm=name;while(measure(g,nm,`800 24px ${FD}`,1)>cw-40&&nm.length>6)nm=nm.slice(0,-2)+'…';text(g,nm,20,36,`800 24px ${FD}`,'#0b1a38','left','alphabetic',1);
@@ -3619,6 +3620,27 @@ function wireBreakingUI(el){
 function checkBreaking(){const B=show.settings.breaking;if(!B||!B.on||alerts.sample)return;const ids=new Set(alerts.list.map(a=>a.id));if(!seenAlerts){seenAlerts=ids;return}
   const fresh=alerts.list.filter(a=>!seenAlerts.has(a.id)&&(B.events||[]).includes(a.event)&&breakingMatch(a,B));
   seenAlerts=ids;if(fresh.length){const tp=a=>({emergency:0,pdsobs:1,pds:2,observed:3})[torTag(a)]??9;fresh.sort((a,b)=>tp(a)-tp(b)||alertRank(a.event)-alertRank(b.event));showBreaking(fresh[0])}}
+/* ---------- Tsunami breaking alert ---------- */
+let tsuSeen=null;
+function tsuWatched(B){return['Tsunami Warning'].concat(B.tsuAdv?['Tsunami Advisory']:[])}
+function checkTsunami(){const B=show.settings.breaking;const L=tsuData.list.filter(a=>!a.test);const ids=new Set(L.map(a=>a.id));if(!tsuSeen){tsuSeen=ids;return}
+  const fresh=(B&&B.on&&B.tsunami!==false)?L.filter(a=>!tsuSeen.has(a.id)&&tsuWatched(B).includes(a.event)):[];tsuSeen=ids;
+  if(fresh.length){fresh.sort((a,b)=>b.rank-a.rank);showTsunami(fresh[0])}}
+function tsuUntil(a){const e=Date.parse(a.expires||'');return isFinite(e)?e:Date.now()+3*3600e3}
+function showTsunami(a){const el=$('#breaking');el.hidden=false;el.style.borderColor=TSU_COL[a.rank]||'#ff3030';
+  const ar=tsuAreas([a]).join(', ');el.querySelector('.bt').textContent='New '+a.event;el.querySelector('.ba').textContent=`${ar.length>120?ar.slice(0,120)+'…':ar} · until ${fmtTime(tsuUntil(a))}`;el._alert=a;beep();updTestBtn();
+  if(show.settings.breaking&&show.settings.breaking.auto)takeTsunami(a)}
+function tsuRegion(a){const s=a.states||[];return s.includes('AK')?'ak':s.includes('HI')?'hi':s.some(x=>['PR','VI'].includes(x))?'gulf':'us'}
+function takeTsunami(a){const st=show.settings;
+  if(a.test&&!st.tsuTest){const ex=show.scenes.find(s=>s.id===st.tsunamiId);st.tsuTest={created:!ex,sceneId:ex?ex.id:null,prev:ex?JSON.stringify(ex):null,prevIdx:ex?show.scenes.indexOf(ex):-1,prevTicker:st.tickerOverride?JSON.stringify(st.tickerOverride):null}}
+  if(!tsuData.list.some(x=>x.id===a.id))tsuData.list.push(a);
+  let sc=show.scenes.find(s=>s.id===st.tsunamiId);if(sc)show.scenes.splice(show.scenes.indexOf(sc),1);
+  sc=newScene('quake',{region:tsuRegion(a),title:'Tsunami Alert',period:'day',minMag:'2.5',feature:'largest',tsunami:true});if(st.tsunamiId&&!(a.test&&st.tsuTest&&st.tsuTest.created))sc.id=st.tsunamiId;show.scenes.unshift(sc);st.tsunamiId=sc.id;
+  st.tickerOverride={text:(a.headline||`${a.event} for ${tsuAreas([a]).join(', ')}`)+' · Move away from the coast if you are in the warned area',until:tsuUntil(a)};
+  if(a.test&&st.tsuTest&&st.tsuTest.created)st.tsuTest.sceneId=sc.id;
+  $('#breaking').hidden=true;save();goTo(0,true);renderRundown();updTestBtn();toast(a.event+(a.test?' test is on air. Use Clear test warning at the top to undo it.':' is on air.'))}
+function testTsunami(){const now=Date.now(),a={id:'test-tsu-'+now,event:'Tsunami Warning',rank:3,area:'Coastal Kenai Peninsula; Kodiak Island; Southern Alaska Peninsula; Eastern Aleutian Islands; Chignik Bay',issued:new Date(now).toISOString(),expires:new Date(now+3*3600e3).toISOString(),states:['AK'],sender:'National Tsunami Warning Center',headline:'TEST: Tsunami Warning issued for coastal Alaska',test:true,tsu:true};
+  tsuData.list.push(a);showTsunami(a);updTestBtn()}
 function beep(){try{const A=window._ac||(window._ac=new (window.AudioContext||window.webkitAudioContext)());[0,.22,.44].forEach(d=>{const o=A.createOscillator(),gn=A.createGain();o.type='square';o.frequency.value=880;gn.gain.value=.05;o.connect(gn).connect(A.destination);o.start(A.currentTime+d);o.stop(A.currentTime+d+.14)})}catch(e){}}
 function showBreaking(a){const el=$('#breaking');el.hidden=false;el.style.borderColor=alertColor(a.event);
   const tg=torTag(a);el.querySelector('.bt').textContent=tg==='emergency'?'TORNADO EMERGENCY':'New '+a.event+(tg?' · '+TOR_TAG[tg][2]:'');if(tg==='emergency')el.style.borderColor='#ff2bd6';el.querySelector('.ba').textContent=`${a.area.length>120?a.area.slice(0,120)+'…':a.area} · until ${fmtTime(a.expires.getTime())}`;el._alert=a;beep();
@@ -3635,7 +3657,7 @@ function takeAlert(a){
   $('#breaking').hidden=true;save();goTo(0,true);updTestBtn();toast(a.event+(a.test?' test is on air. Use Clear test warning at the top to undo it.':' is on air.'))}
 function testBreaking(kind){const a=Object.assign({},sampleAlerts()[0],{id:'test-'+Date.now(),expires:new Date(Date.now()+40*60e3),test:true});if(kind==='tor'){a.event='Tornado Warning';a.headline='Tornado Warning issued for York and Lancaster counties';a.params=Object.assign({},a.params,{tornadoDetection:['OBSERVED'],tornadoDamageThreat:[],maxHailSize:['1.00']});a.desc='At 652 PM EST, a confirmed tornado was located near Red Lion, moving east at 35 mph.\n\nHAZARD...Damaging tornado.\n\nSOURCE...Weather spotters confirmed tornado.\n\nIMPACT...Flying debris will be dangerous to those caught without shelter. Mobile homes will be damaged or destroyed.'}if(!breakingMatch(a,show.settings.breaking))toast('The sample warning covers York and Lancaster counties, PA, which are outside your areas. Showing it anyway so you can test.');
   a.params=Object.assign({},a.params,{eventMotionDescription:[new Date(Date.now()-3*60e3).toISOString()+'...storm...250DEG...30KT...39.93,-76.75']});alerts.list.push(a);showBreaking(a);updTestBtn()}
-function testActive(){return !!show.settings.brkTest||alerts.list.some(a=>a.test)}
+function testActive(){return !!show.settings.brkTest||!!show.settings.tsuTest||alerts.list.some(a=>a.test)||tsuData.list.some(a=>a.test)}
 function updTestBtn(){const b=$('#bClrTest');if(b)b.hidden=!testActive();const el=$('#breaking'),d=$('#bDismiss');if(d)d.textContent=el&&el._alert&&el._alert.test?'Clear test':'Dismiss'}
 function clearTest(){const T=show.settings.brkTest;const el=$('#breaking');if(el._alert&&el._alert.test){el.hidden=true;el._alert=null}
   alerts.list=alerts.list.filter(a=>!a.test);
@@ -3643,6 +3665,11 @@ function clearTest(){const T=show.settings.brkTest;const el=$('#breaking');if(el
     if(T.created){if(i>=0)show.scenes.splice(i,1);if(show.settings.breakingId===T.sceneId)show.settings.breakingId=null}
     else if(i>=0&&T.prev){const old=newScene('radar',JSON.parse(T.prev));show.scenes.splice(i,1);show.scenes.splice(Math.max(0,Math.min(T.prevIdx,show.scenes.length)),0,old)}
     show.settings.tickerOverride=T.prevTicker?JSON.parse(T.prevTicker):null;delete show.settings.brkTest}
+  tsuData.list=tsuData.list.filter(a=>!a.test);const T2=show.settings.tsuTest;
+  if(T2){const i=show.scenes.findIndex(s=>s.id===T2.sceneId);
+    if(T2.created){if(i>=0)show.scenes.splice(i,1);if(show.settings.tsunamiId===T2.sceneId)show.settings.tsunamiId=null}
+    else if(i>=0&&T2.prev){const pv=JSON.parse(T2.prev),old=newScene(pv.type||'quake',pv);show.scenes.splice(i,1);show.scenes.splice(Math.max(0,Math.min(T2.prevIdx,show.scenes.length)),0,old)}
+    if(!T)show.settings.tickerOverride=T2.prevTicker?JSON.parse(T2.prevTicker):null;delete show.settings.tsuTest}
   show.scenes.forEach(sc=>{if(String(sc.alertSel||'').startsWith('test-')){sc.alertSel=null;sc.tracks=[]}});
   if(!show.scenes.length)show.scenes.push(newScene('radar',{region:'pa'}));
   save();cued=null;goTo(Math.min(cur,show.scenes.length-1));renderRundown();renderInspector();queueThumbs();updTestBtn();toast('Test warning cleared.')}
@@ -3695,14 +3722,14 @@ function renderUsTemps(g,sc,t){
   sc.cities.forEach((k,i)=>{const v=natValue(k,sc.field);const q=easeBack(clamp((t-.6-i*.04)/.4));if(q<=0||v==null)return;const[x,y]=cityXY('us',k);const ins=!!INSETS[cityST(k)];
     if(ins){g.fillStyle='#ffffff';g.strokeStyle='#0a1a3a';g.lineWidth=2;g.beginPath();g.arc(x,y,3.5,0,7);g.fill();g.stroke()}const dy=ins?({fairbanks:-14,anchorage:40,juneau:40,honolulu:36,hilo:40})[k]??-6:0;
     g.save();g.translate(x,y+dy);g.scale(q,q);if(ins){outlinedText(g,v+'°',0,-6,`800 30px ${FD}`,'#ffffff');outlinedText(g,CITIES[k][0].toUpperCase(),0,10,`700 13px ${FD}`,'#dfe8f7')}else{outlinedText(g,v+'°',0,4,`800 46px ${FD}`,'#ffffff');outlinedText(g,CITIES[k][0].toUpperCase(),0,30,`700 18px ${FD}`,'#dfe8f7')}g.restore()});
-  const lx=596,ly=H-(show.settings.showTicker?64:0)-104,lw=700;g.save();g.globalAlpha=ease((t-.5)/.5);glass(g,lx,ly,lw+60,84,12);
+  const lx=596,ly=H-(tickOn()?64:0)-104,lw=700;g.save();g.globalAlpha=ease((t-.5)/.5);glass(g,lx,ly,lw+60,84,12);
   const gr=g.createLinearGradient(lx+30,0,lx+30+lw,0);for(let v=-10;v<=110;v+=10)gr.addColorStop((v+10)/120,rgb(tempRGB(v)));g.fillStyle=gr;rr(g,lx+30,ly+18,lw,20,6);g.fill();
   for(let v=0;v<=100;v+=20)text(g,v+'°',lx+30+(v+10)/120*lw,ly+70,`700 22px ${FD}`,'#ffffff','center');g.restore();
   drawHeader(g,sc.title||DEF_TITLES.ustemps,sc.sub||NAT_FIELD_NAMES[sc.field],t);
 }
 function renderTravel(g,sc,t){
   blurBg(g,'us');const ks=sc.cities.slice(0,12);const two=ks.length>6;const per=two?Math.ceil(ks.length/2):ks.length;
-  const cw=two?865:1100,x0=two?80:(W-cw)/2,y0=296,rh=Math.min(116,(H-(show.settings.showTicker?64:0)-y0-136)/per);
+  const cw=two?865:1100,x0=two?80:(W-cw)/2,y0=296,rh=Math.min(116,(H-(tickOn()?64:0)-y0-136)/per);
   const cols=two?[0,1]:[0];const d0=getDaily(ks[0]||'nyc');const dn=i=>{const d=d0[i];return d?(i===0?'TODAY':DOW[d.date.getDay()]):''};
   cols.forEach(ci=>{const x=x0+ci*(cw+30);const q=ease((t-.3)/.5);g.save();g.globalAlpha=q;
     text(g,dn(0),x+cw-402,y0-22,`700 26px ${FD}`,'#ffb21e','center','alphabetic',3);text(g,dn(1),x+cw-132,y0-22,`700 26px ${FD}`,'#ffb21e','center','alphabetic',3);g.restore();
@@ -3730,7 +3757,7 @@ function drawShield(g,x,y,num,s){const sh=k=>{const p=new Path2D(),P=(a,b)=>[a*k
   g.save();g.translate(x,y);g.scale(s,s);g.save();g.shadowColor='rgba(0,0,0,.45)';g.shadowBlur=6;g.shadowOffsetY=2;g.fillStyle='#ffffff';g.fill(sh(1));g.restore();g.strokeStyle='#1a1a1a';g.lineWidth=.35;g.stroke(sh(1));g.save();g.clip(sh(.958));g.fillStyle='#003f87';g.fillRect(-40,-40,80,80);g.fillStyle='#af1e2d';g.fillRect(-40,-40,80,21.35);g.fillStyle='#ffffff';g.fillRect(-40,-18.65,80,1.35);g.restore();
   let f=13;while(f>5&&measure(g,'INTERSTATE',`600 ${f}px ${FD}`,.3)>41)f-=.2;text(g,'INTERSTATE',0,-20.2,`600 ${f}px ${FD}`,'#ffffff','center','alphabetic',.3);const N=String(num);let nf=N.length>2?24:30;while(nf>10&&measure(g,N,`800 ${nf}px ${FD}`)>(N.length>2?46:42))nf--;text(g,N,0,15.5,`800 ${nf}px ${FD}`,'#ffffff','center');g.restore()}
 function renderHolTravel(g,sc,t){blurBg(g,sc.region||'ne');const A=htAuto(),di=sc.day==null||sc.day==='auto'?A.day:+sc.day;const routes=(sc.routes||['i81','i76','i78','i80','i95']).filter(k=>HT_ROUTES[k]).slice(0,6),airs=(sc.airports||['MDT','PHL','PIT','BWI','NYC','BOS']).filter(k=>HT_AIR[k]).slice(0,8);
-  const tick=show.settings.showTicker?64:0,top=250,bot=H-tick-40;
+  const tick=tickOn()?64:0,top=250,bot=H-tick-40;
   const col=(x,w,title,rows,draw,bot=H-tick-40)=>{const q=ease((t-.3)/.5);g.save();g.globalAlpha=q;text(g,title,x+4,top+24,`800 26px ${FD}`,'#ffb21e','left','alphabetic',3);g.restore();const rh=Math.min(112,(bot-top-44)/Math.max(1,rows.length));rows.forEach((r,i)=>{const p=ease((t-.45-i*.08)/.45);if(p<=0)return;const y=top+44+i*rh;g.save();g.globalAlpha=p;g.translate(40*(1-p),0);glass(g,x,y,w,rh-12,10);draw(r,x,y,w,rh-12);g.restore()})};
   const chip=(lb,lv,x,y,h,al='right')=>{const f=`800 ${Math.min(22,h*.3)}px ${FD}`,w=measure(g,lb,f,2)+28,cx=al==='right'?x-w:x;g.fillStyle=htCol(lv);rr(g,cx,y-h*.22,w,h*.44,8);g.fill();text(g,lb,cx+w/2,y+h*.1,f,lv===1?'#0a1a3a':'#ffffff','center','alphabetic',2)};
   col(70,1000,'ROADS',routes,(k,x,y,w,h)=>{const R=HT_ROUTES[k],cs=R[2].filter(c=>CITIES[c]),C=cs.map(c=>htCond(c,di)).filter(Boolean);const worst=C.reduce((a,b)=>b.lv>a.lv?b:a,{lv:0,lb:'GOOD'});const cy=y+h/2;
@@ -3751,7 +3778,7 @@ function renderExtremes(g,sc,t){
   const pool2=sc.area==='eu'?CITY_KEYS.filter(k=>CITIES[k][2]>-30):NAT_CITIES.concat(CITY_KEYS.filter(k=>!NAT_CITIES.includes(k)&&REGIONS.us.cities.includes(k)));
   const hot=pool2.map(k=>[k,natValue(k,hf)]).filter(x=>x[1]!=null).sort((a,b)=>b[1]-a[1]).slice(0,3);
   const cold=pool2.map(k=>[k,natValue(k,cf)]).filter(x=>x[1]!=null).sort((a,b)=>a[1]-b[1]).slice(0,3);
-  const showA=sc.showAlerts!==false,py=250,tk=show.settings.showTicker?64:0;const nA=!showA?0:sc.area==='eu'?Math.min(3,Object.values(euWarn.byC).filter(l=>euMax(l)>=3||Object.keys(euWarn.byC).length<4).length):natAlertSummary().slice(0,3).length;const aH=showA?Math.min(280,96+Math.max(1,nA)*46):0;const ph=showA?clamp(H-tk-150-24-aH-py,380,520):560,big=ph>=480;
+  const showA=sc.showAlerts!==false,py=250,tk=tickOn()?64:0;const nA=!showA?0:sc.area==='eu'?Math.min(3,Object.values(euWarn.byC).filter(l=>euMax(l)>=3||Object.keys(euWarn.byC).length<4).length):natAlertSummary().slice(0,3).length;const aH=showA?Math.min(280,96+Math.max(1,nA)*46):0;const ph=showA?clamp(H-tk-150-24-aH-py,380,520):560,big=ph>=480;
   [[hot,sc.field==='daily'?"TODAY'S HIGHEST":'HOTTEST RIGHT NOW',80],[cold,sc.field==='daily'?"TONIGHT'S LOWEST":'COLDEST RIGHT NOW',990]].forEach(([list,lab,x],pi)=>{
     const q=ease((t-.3-pi*.15)/.5);if(q<=0)return;g.save();g.globalAlpha=q;g.translate(0,40*(1-q));glass(g,x,py,850,ph,16);
     text(g,lab,x+34,py+56,`800 34px ${FD}`,pi?'#7cc4ff':'#ffb21e','left','alphabetic',3);
@@ -3800,12 +3827,12 @@ function drawChrome(g,T){
     const lbl=brk?'BREAKING':clos.length?'CLOSINGS':(st.tickerLabel||'Latest').toUpperCase();const lw=measure(g,lbl,`800 32px ${FD}`,3)+70;
     g.save();g.beginPath();g.rect(lw,y,W-lw,64);g.clip();const msg=(brk?brk.text:clos.length?clos.map(c=>c[1]?c[0]+': '+c[1]:c[0]).join('   •   '):[st.ticker||'',condTicker()].filter(x=>x.trim()).join('   •   ')).toUpperCase()+'   •   ';const f=`600 32px ${FD}`;const mw=Math.max(200,measure(g,msg,f,1.5));const off=(T*110)%mw;for(let x=lw+20-off;x<W;x+=mw)text(g,msg,x,y+44,f,'#ffffff','left','alphabetic',1.5);g.restore();
     g.fillStyle=brk?'#d7263d':BA();slant(g,-20,y,lw,64,-18);g.fill();text(g,lbl,26,y+44,`800 32px ${FD}`,brk||lum(hex3(BA()))<=.55?'#ffffff':'#0b1a38','left','alphabetic',3)}
-  if(st.showBug){const by=H-(st.showTicker?64:0)-108,bx=W-70;const name=(st.station||'').toUpperCase();const nf=`800 40px ${FD}`;const AWL=useAwLogo(),wH=34,wW=AWL?AW_LOGO.word.naturalWidth/AW_LOGO.word.naturalHeight*wH:0;const nw=AWL?84+wW+30:measure(g,name,nf,2)+48;const c=getCur(st.bugCity);
+  if(st.showBug){const by=H-(tickOn()?64:0)-108,bx=W-70;const name=(st.station||'').toUpperCase();const nf=`800 40px ${FD}`;const AWL=useAwLogo(),wH=34,wW=AWL?AW_LOGO.word.naturalWidth/AW_LOGO.word.naturalHeight*wH:0;const nw=AWL?84+wW+30:measure(g,name,nf,2)+48;const c=getCur(st.bugCity);
     const tw=c?150:0;const timeS=new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}).toUpperCase();const x=bx-nw-tw;
     g.save();g.shadowColor='rgba(0,0,0,.5)';g.shadowBlur=16;g.fillStyle=shade(BP(),-.15);rr(g,x,by,nw,84,8);g.fill();g.restore();{const lg=brandLogo();if(lg){const lh=84,lw2=Math.min(220,lg.naturalWidth/lg.naturalHeight*lh);try{g.drawImage(lg,x-lw2-10,by,lw2,lh)}catch(e){}}}
     if(AWL){try{g.drawImage(AW_LOGO.icon,x+6,by+4,76,76);g.drawImage(AW_LOGO.word,x+90,by+12,wW,wH)}catch(e){}text(g,timeS,x+92,by+72,`600 24px ${FD}`,BA(),'left','alphabetic',2)}else{text(g,name,x+24,by+44,nf,'#ffffff','left','alphabetic',2);text(g,timeS,x+24,by+72,`600 24px ${FD}`,BA(),'left','alphabetic',2)}
     if(c){const col=tempRGB(c.t);g.fillStyle=rgb(col);rr(g,bx-tw+6,by,tw-6,84,8);g.fill();const dk=lum(col)>.62;text(g,c.t+'°',bx-tw/2+5,by+56,`800 54px ${FD}`,dk?'#0b1a38':'#ffffff','center');text(g,CITIES[st.bugCity][0].toUpperCase(),bx-tw/2+3,by+78,`700 15px ${FD}`,dk?'#0b1a38':'#ffffff','center','alphabetic',1)}}
-  if(data.source==='sample'&&st.sampleTag){const f=`700 22px ${FD}`;const s='SAMPLE DATA';const w=measure(g,s,f,3)+28;g.fillStyle='rgba(0,0,0,.55)';rr(g,W-70-w,H-(st.showTicker?64:0)-(st.showBug?108:0)-50,w,36,8);g.fill();text(g,s,W-70-w/2,H-(st.showTicker?64:0)-(st.showBug?108:0)-25,f,'#ffb21e','center','alphabetic',3)}
+  if(data.source==='sample'&&st.sampleTag){const f=`700 22px ${FD}`;const s='SAMPLE DATA';const w=measure(g,s,f,3)+28;g.fillStyle='rgba(0,0,0,.55)';rr(g,W-70-w,H-(tickOn()?64:0)-(st.showBug?108:0)-50,w,36,8);g.fill();text(g,s,W-70-w/2,H-(tickOn()?64:0)-(st.showBug?108:0)-25,f,'#ffb21e','center','alphabetic',3)}
   drawLowerThird(g,T);
   if(st.alertDay||(st.alertDayAuto!==false&&isAlertDay(new Date(),st.bugCity||'harrisburg'))){const s2=(st.alertDayText||'FIRST ALERT WEATHER DAY').toUpperCase();const f=`800 28px ${FD}`;const gr=g.createLinearGradient(0,0,W,0);gr.addColorStop(0,'#8f0f1f');gr.addColorStop(.5,'#d7263d');gr.addColorStop(1,'#8f0f1f');g.fillStyle=gr;g.fillRect(0,0,W,42);const pulse=.6+.4*Math.abs(Math.sin(T*2));g.fillStyle=`rgba(255,255,255,${pulse})`;g.beginPath();g.arc(W/2-measure(g,s2,f,4)/2-26,21,8,0,7);g.fill();text(g,s2,W/2,32,f,'#ffffff','center','alphabetic',4)}
 }
@@ -4125,11 +4152,12 @@ function renderInspector(){syncClrTrack();
   const B=st.breaking;const brkOn=st.tickerOverride&&st.tickerOverride.until>Date.now();
   h+=`<div class="sec"><h3>Breaking alerts</h3><label class="chk"><input type="checkbox" data-b="on"${B.on?' checked':''}>Watch for new warnings</label>
     <div class="chips">${BREAK_EVENTS.map(e=>`<label><input type="checkbox" data-bev="${esc(e)}"${(B.events||[]).includes(e)?' checked':''}>${esc(e.replace(/ Warning$/,''))}</label>`).join('')}</div>
+    <label class="chk"><input type="checkbox" data-b="tsunami"${B.tsunami!==false?' checked':''}>Tsunami warnings on any U.S. coast</label>${B.tsunami!==false?`<label class="chk"><input type="checkbox" data-b="tsuAdv"${B.tsuAdv?' checked':''}>Include tsunami advisories</label>`:''}
     <div class="note" style="font-weight:700;letter-spacing:.08em;text-transform:uppercase">Areas to watch</div>
     ${breakingAreaUI(B)}
     <label class="chk"><input type="checkbox" data-b="auto"${B.auto?' checked':''}>Take to air automatically</label>
-    <p class="note">When a new warning matches, a banner and a beep let you know. Taking it to air builds a Breaking Weather radar scene zoomed to the warning, with the alert card, a storm track and a red breaking ticker.</p>
-    <div class="grp"><button id="bTestBrk">Test with a sample warning</button><button id="bTestTor">Test a confirmed tornado</button>${testActive()?'<button id="bClrTest2" class="testclr">Clear test warning</button>':brkOn?'<button id="bClrBrk">Clear breaking ticker</button>':''}</div></div>`;
+    <p class="note">When a new warning matches, a banner and a beep let you know. Taking it to air builds a Breaking Weather radar scene zoomed to the warning, with the alert card, a storm track and a red breaking ticker. Tsunami warnings skip the area list and build a Tsunami Alert earthquake scene for the warned coast, with the tsunami banner and a breaking ticker.</p>
+    <div class="grp"><button id="bTestBrk">Test with a sample warning</button><button id="bTestTor">Test a confirmed tornado</button><button id="bTestTsu">Test a tsunami warning</button>${testActive()?'<button id="bClrTest2" class="testclr">Clear test warning</button>':brkOn?'<button id="bClrBrk">Clear breaking ticker</button>':''}</div></div>`;
   {const R=st.remote||{};h+=`<div class="sec"><h3>Phone remote</h3><label class="chk"><input type="checkbox" id="s-remote"${R.on?' checked':''}>Control the show from my phone</label>
     ${R.on&&R.code?`<div class="rlink"><input type="text" readonly id="s-rlink" value="${esc(remoteLink(R.code))}"><button id="s-rcopy">Copy</button></div><div class="grp"><button id="s-rnew">New link</button></div>`:''}
     <p class="note">Open the link on your phone for Next, Back, Play and a tap-to-jump scene list. Keep this studio open. Commands go through ntfy.sh, a free public relay, so anyone with the link can control the show. Make a new link to shut the old one off.</p></div>`;
@@ -4218,7 +4246,7 @@ function renderInspector(){syncClrTrack();
   q1('#s-remote','change',x=>{const R=show.settings.remote=show.settings.remote||{};R.on=x.checked;if(R.on&&!R.code)R.code=newRemoteCode();save();remoteStart();renderInspector()});
   q1('#s-rnew','click',()=>{const R=show.settings.remote;R.code=newRemoteCode();save();remoteStart();renderInspector();toast('New phone link made. The old one no longer works.')});
   q1('#s-rcopy','click',()=>{const i=$('#s-rlink');try{navigator.clipboard.writeText(i.value).then(()=>toast('Link copied. Send it to your phone.'),()=>{i.select()})}catch(e){i.select()}});
-  q1('#s-auto','change',x=>{show.settings.autoMin=+x.value;autoLast=Date.now();save()});q1('#s-daily','change',x=>{show.settings.dailyAt=x.value;save()});el.querySelectorAll('.eta-pick').forEach(c=>c.addEventListener('change',()=>{const s0=scene();s0.etaPick=[...el.querySelectorAll('.eta-pick')].filter(x=>x.checked).map(x=>x.value);save();queueThumbs();renderInspector()}));q1('[data-etaauto]','click',()=>{scene().etaPick=[];save();queueThumbs();renderInspector()});q1('#i-snratio','change',x=>{show.settings.snowRatio=x.value;save();renderInspector();queueThumbs()});q1('#i-winter','change',x=>{show.settings.winterMode=x.checked;save();renderInspector();queueThumbs()});el.querySelectorAll('.tc-city').forEach(c=>c.addEventListener('change',()=>{show.settings.tickerCondCities=[...el.querySelectorAll('.tc-city')].filter(x=>x.checked).map(x=>x.value);const sm=el.querySelector('.tcd summary');if(sm)sm.textContent='Ticker cities ('+tcCities().length+')';save()}));q1('#bTestTor','click',()=>{testBreaking('tor');renderInspector()});q1('#bClrTest2','click',clearTest);q1('#bClrBrk','click',()=>{show.settings.tickerOverride=null;save();renderInspector()});
+  q1('#s-auto','change',x=>{show.settings.autoMin=+x.value;autoLast=Date.now();save()});q1('#s-daily','change',x=>{show.settings.dailyAt=x.value;save()});el.querySelectorAll('.eta-pick').forEach(c=>c.addEventListener('change',()=>{const s0=scene();s0.etaPick=[...el.querySelectorAll('.eta-pick')].filter(x=>x.checked).map(x=>x.value);save();queueThumbs();renderInspector()}));q1('[data-etaauto]','click',()=>{scene().etaPick=[];save();queueThumbs();renderInspector()});q1('#i-snratio','change',x=>{show.settings.snowRatio=x.value;save();renderInspector();queueThumbs()});q1('#i-winter','change',x=>{show.settings.winterMode=x.checked;save();renderInspector();queueThumbs()});el.querySelectorAll('.tc-city').forEach(c=>c.addEventListener('change',()=>{show.settings.tickerCondCities=[...el.querySelectorAll('.tc-city')].filter(x=>x.checked).map(x=>x.value);const sm=el.querySelector('.tcd summary');if(sm)sm.textContent='Ticker cities ('+tcCities().length+')';save()}));q1('#bTestTor','click',()=>{testBreaking('tor');renderInspector()});q1('#bTestTsu','click',()=>{testTsunami();renderInspector()});q1('#bClrTest2','click',clearTest);q1('#bClrBrk','click',()=>{show.settings.tickerOverride=null;save();renderInspector()});
   el.querySelectorAll('[data-futstop]').forEach(c=>c.addEventListener('change',()=>{const sc=scene();const h=+c.dataset.futstop;sc.futStops=(sc.futStops||[]).map(Number).filter(x=>x!==h);if(c.checked)sc.futStops.push(h);sc.futStops.sort((a,b)=>a-b);save();queueThumbs();renderInspector()}));
   el.querySelectorAll('[data-fmstop]').forEach(c=>c.addEventListener('change',()=>{const sc=scene();const h=+c.dataset.fmstop;sc.fmStops=(sc.fmStops||[]).map(Number).filter(x=>x!==h);if(c.checked)sc.fmStops.push(h);sc.fmStops.sort((a,b)=>a-b);save();queueThumbs();renderInspector()}));
   el.querySelectorAll('[data-eutype]').forEach(c=>c.addEventListener('change',()=>{const tp=+c.dataset.eutype;sc.euTypesOff=(sc.euTypesOff||[]).filter(x=>x!==tp);if(!c.checked)sc.euTypesOff.push(tp);save();queueThumbs()}));
@@ -4427,7 +4455,7 @@ setInterval(drawPreview,700);
 $('#bTake').addEventListener('click',takeNext);$('#bObs').addEventListener('click',()=>{$('#mOut').open=false;obsSetup()});$('#bClrTrack').addEventListener('click',()=>{const sc=scene();if(!sc||!(sc.tracks||[]).length)return;const n=sc.tracks.length;sc.tracks=[];draft=null;save();queueThumbs();renderInspector();toast(n>1?'Storm tracks cleared.':'Storm track cleared.')});$('#bRadPlay').addEventListener('click',radToggle);$('#bRadBack').addEventListener('click',()=>radSet(radarCtl.fi-1));$('#bRadFwd').addEventListener('click',()=>radSet(radarCtl.fi+1));{const r=$('#radSlider');r.addEventListener('input',()=>{radarCtl.drag=true;radSet(+r.value)});r.addEventListener('change',()=>{radarCtl.drag=false;r.blur()})}
 $('#bClrProbe').addEventListener('click',()=>{const sc=scene();if(!sc||!sc.probe)return;delete sc.probe;save();queueThumbs();renderInspector();toast('Probe cleared.')});$('#bCueClear').addEventListener('click',()=>{cued=null;renderRundown();drawPreview()});
 $('#bVert').addEventListener('click',exportVertical);
-$('#bTakeAlert').addEventListener('click',()=>{const a=$('#breaking')._alert;if(a)takeAlert(a)});$('#bDismiss').addEventListener('click',()=>{const a=$('#breaking')._alert;if(a&&a.test)clearTest();else $('#breaking').hidden=true});$('#bClrTest').addEventListener('click',clearTest);updTestBtn();
+$('#bTakeAlert').addEventListener('click',()=>{const a=$('#breaking')._alert;if(a)(a.tsu?takeTsunami:takeAlert)(a)});$('#bDismiss').addEventListener('click',()=>{const a=$('#breaking')._alert;if(a&&a.test)clearTest();else $('#breaking').hidden=true});$('#bClrTest').addEventListener('click',clearTest);updTestBtn();
 
 /* ---------- Boot ---------- */
 /* ---------- Studio UX: menus, picker, templates, undo, status, update notice ---------- */
@@ -4583,12 +4611,12 @@ function fullRefresh(){for(const k in radarImgs)delete radarImgs[k];[wxCache,evC
 setInterval(()=>{if(REMOTE_ID)return;const st=show.settings;const m=+st.autoMin||0;if(m>0&&Date.now()-autoLast>m*60000){autoLast=Date.now();refresh()}
   if(st.dailyAt){const n=new Date(),hm=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0'),day=n.toDateString();if(hm===st.dailyAt&&dailyDone!==day){dailyDone=day;autoLast=Date.now();fullRefresh();toast('Morning refresh: all data reloaded.')}}},20000);
 function drawLowerThird(g,T){const st=show.settings;if(!st.l3On||!st.l3Name)return;const age=(Date.now()-(st.l3At||0))/1000;const p=ease(age/.5);if(p<=0)return;
-  const nm=String(st.l3Name).toUpperCase(),ti=String(st.l3Title||'').toUpperCase();const nf=`800 50px ${FD}`,tf=`700 26px ${FD}`;const w=Math.max(measure(g,nm,nf,2),measure(g,ti,tf,3))+90;const x=70,y=H-(st.showTicker?64:0)-(st.showBug?130:30)-128;
+  const nm=String(st.l3Name).toUpperCase(),ti=String(st.l3Title||'').toUpperCase();const nf=`800 50px ${FD}`,tf=`700 26px ${FD}`;const w=Math.max(measure(g,nm,nf,2),measure(g,ti,tf,3))+90;const x=70,y=H-(tickOn()?64:0)-(st.showBug?130:30)-128;
   g.save();g.globalAlpha=p;g.translate(-80*(1-p),0);g.shadowColor='rgba(0,0,0,.5)';g.shadowBlur=20;g.fillStyle=BP();hdrShape(g,x,y,w,74,18);g.fill();g.shadowColor='transparent';g.fillStyle=BA();hdrShape(g,x-6,y,18,74,18);g.fill();
   text(g,nm,x+40,y+55,nf,'#ffffff','left','alphabetic',2);if(ti){g.fillStyle='rgba(6,14,32,.92)';hdrShape(g,x+20,y+74,measure(g,ti,tf,3)+50,42,-14);g.fill();text(g,ti,x+44,y+104,tf,BA(),'left','alphabetic',3)}g.restore()}
 
 genSample();updateStatus();$('#bLoop').classList.toggle('on',!!show.settings.loop);updClickAdv();$('#stationSub').textContent=(show.settings.station||'')+' workstation';
 renderRundown();renderInspector();updateTools();
 if(REMOTE_ID){runRemote(REMOTE_ID)}else{(document.fonts&&document.fonts.load?Promise.all([document.fonts.load(`800 40px ${FD}`),document.fonts.load(`700 40px ${FD}`),document.fonts.load(`600 40px ${FD}`)]).catch(()=>{}):Promise.resolve()).then(()=>{sceneStart=performance.now()/1000;requestAnimationFrame(frame);queueThumbs(true)});
-fitRegions();loadUSStates();loadWorld();loadGeo('PA');loadGeo('CT');refresh();setInterval(()=>{if(!playing)refresh()},15*60e3);setInterval(loadAlerts,120e3);setInterval(()=>loadEuWarnings(),10*60e3);remoteStart()}
+fitRegions();loadUSStates();loadWorld();loadGeo('PA');loadGeo('CT');refresh();setInterval(()=>{if(!playing)refresh()},15*60e3);setInterval(loadAlerts,120e3);tsunamis();setInterval(tsunamis,60e3);setInterval(()=>loadEuWarnings(),10*60e3);remoteStart()}
 </script>
