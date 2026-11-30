@@ -244,7 +244,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-11-30 · 178</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-11-30 · 179</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -2970,14 +2970,18 @@ function ctNet(rk){if(ctNets[rk])return ctNets[rk];const P=proj(rk);const R={ok:
   R.img.onerror=()=>{if(!R.plain){R.plain=true;R.img.src=base+'&layers=show:5'}else R.ok=false};R.img.src=base+'&dynamicLayers='+encodeURIComponent(JSON.stringify(dl));return ctNets[rk]=R}
 const roadsCT=sc=>{const f=(REGIONS[sc.region]||{}).focus||[];return f.includes('CT')&&!f.includes('PA')};
 function renderCtTraffic(g,sc,t,o){const rk=sc.region,P=proj(rk);g.drawImage(mapBase(rk),0,0);drawCounties(g,sc);const D=ctLoad(),N=ctNet(rk);
-  if(N.ok&&N.c){g.save();g.globalAlpha=ease((t-.2)/.5)*.5;g.drawImage(N.c,0,0);g.restore()}g.drawImage(mapOverlay(rk),0,0);
+  if(N.ok&&N.c){g.save();const R0=REGIONS[rk];if(R0.isolate&&R0.focus&&R0.focus.length)g.clip(focusPath(rk));g.globalAlpha=ease((t-.2)/.5)*.5;g.drawImage(N.c,0,0);g.restore()}g.drawImage(mapOverlay(rk),0,0);
   const show2=sc.ctWork===false?D.ev.filter(e=>e.type!=='roadwork'):D.ev;const vis=show2.map(e=>({e,k:ctKind(e),x:P.x(+e.lon),y:P.y(+e.lat)})).filter(v=>v.x>20&&v.x<W-20&&v.y>20&&v.y<H-20).sort((a,b)=>b.k[2]-a.k[2]);
-  mapCities(sc).forEach(k=>{const pl=placeOf(k);if(!pl)return;const x=P.x(pl.lon),y=P.y(pl.lat);if(x<40||x>W-40||y<235||y>H-120)return;g.fillStyle='#ffffff';g.strokeStyle='#0a1a3a';g.lineWidth=3;g.beginPath();g.arc(x,y,5,0,7);g.fill();g.stroke();outlinedText(g,String(pl.n).toUpperCase(),x+11,y-9,`700 22px ${FD}`,'#ffffff','left')});
+  const cityL=[];mapCities(sc).forEach(k=>{const pl=placeOf(k);if(!pl)return;const x=P.x(pl.lon),y=P.y(pl.lat);if(x<40||x>W-40||y<235||y>H-120)return;const nm=String(pl.n).toUpperCase(),w=measure(g,nm,`700 22px ${FD}`)+8;const hitM=b=>vis.some(v=>v.x>b.x-16&&v.x<b.x+b.w+16&&v.y>b.y-16&&v.y<b.y+b.h+16);
+    const opts2=[[x+8,y-30,'left',x+11,y-9],[x-8-w,y-30,'right',x-11,y-9],[x-w/2,y+8,'center',x,y+29],[x-w/2,y-52,'center',x,y-31],[x-w/2,y+30,'center',x,y+51]];let pk=opts2[0];for(const c of opts2){if(!hitM({x:c[0],y:c[1],w,h:26})){pk=c;break}}cityL.push({x,y,nm,al:pk[2],tx:pk[3],ty:pk[4],b:{x:pk[0],y:pk[1],w,h:26}})});
+  cityL.forEach(c=>{g.fillStyle='#ffffff';g.strokeStyle='#0a1a3a';g.lineWidth=3;g.beginPath();g.arc(c.x,c.y,5,0,7);g.fill();g.stroke();outlinedText(g,c.nm,c.tx,c.ty,`700 22px ${FD}`,'#ffffff',c.al)});
   vis.forEach((v,i)=>{const q=easeBack(clamp((t-.7-i*.03)/.35));if(q<=0)return;const[lab,col,rank]=v.k,r=rank<=1?15:11;g.save();g.translate(v.x,v.y);g.scale(q,q);g.shadowColor='rgba(0,0,0,.55)';g.shadowBlur=8;
     if(rank===3){g.fillStyle=col;g.beginPath();g.moveTo(0,-r-2);g.lineTo(r+1,r-1);g.lineTo(-r-1,r-1);g.closePath();g.fill();g.shadowBlur=0;g.strokeStyle='#0a1a3a';g.lineWidth=2.5;g.stroke();g.fillStyle='#ffffff';g.fillRect(-r*.45,1,r*.9,3)}
     else{g.fillStyle=col;g.beginPath();g.arc(0,0,r,0,7);g.fill();g.shadowBlur=0;g.strokeStyle='#ffffff';g.lineWidth=3;g.stroke();text(g,rank===0?'!':rank===1?'×':'i',0,rank===1?8:7,`900 ${rank===1?26:20}px ${FD}`,'#ffffff','center')}
     g.restore()});
-  const big=vis.filter(v=>v.k[2]<=1);big.slice(0,8).forEach(v=>{if(t<1.1)return;const lab=ctRoad(v.e.road)+' · '+v.k[0];const f=`800 16px ${FD}`,w=measure(g,lab,f,1)+16;g.fillStyle='rgba(8,16,34,.9)';rr(g,v.x+18,v.y-34,w,24,6);g.fill();g.fillStyle=v.k[1];rr(g,v.x+18,v.y-34,4,24,2);g.fill();text(g,lab,v.x+28,v.y-17,f,'#ffffff','left','alphabetic',1)});
+  const big=vis.filter(v=>v.k[2]<=1),taken=cityL.map(c=>c.b),ov=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;big.slice(0,8).forEach(v=>{if(t<1.1)return;const lab=ctRoad(v.e.road)+' · '+v.k[0];const f=`800 16px ${FD}`,w=measure(g,lab,f,1)+16;
+    const C=[[v.x+18,v.y-34],[v.x+18,v.y+12],[v.x-18-w,v.y-34],[v.x-18-w,v.y+12],[v.x-w/2,v.y+22],[v.x-w/2,v.y-48]];let pos=C[0];for(const c of C){const b={x:c[0],y:c[1],w,h:24};if(b.x>10&&b.x+w<W-10&&!taken.some(a=>ov(a,b))){pos=c;break}}taken.push({x:pos[0],y:pos[1],w,h:24});
+    g.fillStyle='rgba(8,16,34,.9)';rr(g,pos[0],pos[1],w,24,6);g.fill();g.fillStyle=v.k[1];rr(g,pos[0],pos[1],4,24,2);g.fill();text(g,lab,pos[0]+10,pos[1]+17,f,'#ffffff','left','alphabetic',1)});
   drawMapLabels(g,sc,P,o,t);
   const rank=[...vis].sort((a,b)=>a.k[2]-b.k[2]||(b.e.upd||0)-(a.e.upd||0)),LN=Math.min(sc.ctList==null?6:+sc.ctList,rank.length);const lq=ease((t-.6)/.5);
   if(lq>0&&LN){const LW=560,LH=58+LN*58,LX=W-70-LW,LY=206;g.save();g.globalAlpha=lq;glass(g,LX,LY,LW,LH,12);text(g,big.length?'BIGGEST PROBLEMS':'ON THE ROADS',LX+24,LY+38,`800 20px ${FD}`,'#ffb21e','left','alphabetic',2.5);
