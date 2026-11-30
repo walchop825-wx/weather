@@ -244,7 +244,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-11-30 · 176</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-11-30 · 177</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -1745,7 +1745,7 @@ const TOWN_KEYS=Object.keys(TOWNS);
 let XPL=null;function xpl(){if(XPL)return XPL;const have=new Set();for(const k of [...CITY_KEYS,...TOWN_KEYS]){const p=placeOf(k);if(p)have.add(p.n+'|'+p.st)}const o={};EXTRA_PLACES.forEach(([n,la,lo,st])=>{if(!have.has(n+'|'+st))o['x:'+n+'|'+st]={n,lat:la,lon:lo,st}});XPL=o;return o}
 function placeOf(k){if(k.charCodeAt(0)===120&&k[1]===':')return xpl()[k]||null;if(CITIES[k])return{n:CITIES[k][0],lat:CITIES[k][1],lon:CITIES[k][2],st:cityST(k)};const t=TOWNS[k];return t?{n:t[0],lat:t[1],lon:t[2],st:t[3]}:null}
 function sceneProj(sc){return canPan(sc)?proj(regionForView(sc.region,sc.view)):proj(sc.region)}
-function isMapType(t){return['temps','snow','radar','futuremap','winter','rainfall','snowfall','nwsmap','stormreports','gusts','outages','survey','wxmap','drought','quake','aurora','smoke','seasonal'].includes(t)}
+function isMapType(t){return['temps','snow','radar','futuremap','winter','rainfall','snowfall','nwsmap','stormreports','gusts','outages','survey','wxmap','drought','quake','aurora','smoke','seasonal','roads'].includes(t)}
 
 /* ---------- Radar products ---------- */
 const IEM='https://mesonet.agron.iastate.edu';
