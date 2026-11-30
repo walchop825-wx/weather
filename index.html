@@ -244,7 +244,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-11-30 · 179</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-11-30 · 180</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -2953,7 +2953,7 @@ function roadLoad(){if(roadData.status==='loading'||Date.now()-roadData.t<(roadD
 const roadNets={};
 function roadNet(rk){if(roadNets[rk])return roadNets[rk];const P=proj(rk);const R={ok:null,img:new Image()};R.img.crossOrigin='anonymous';R.img.onload=()=>{R.ok=true;queueThumbs()};R.img.onerror=()=>{R.ok=false};
   const sym=(c,w)=>({type:'esriSLS',style:'esriSLSSolid',color:c,width:w});const dl=[{id:0,source:{type:'mapLayer',mapLayerId:0},definitionExpression:"TRAF_RT_NO_PREFIX IN ('I','US')",drawingInfo:{renderer:{type:'uniqueValue',field1:'TRAF_RT_NO_PREFIX',defaultSymbol:sym([190,200,215,255],1.4),uniqueValueInfos:[{value:'I',symbol:sym([255,255,255,255],2.6)},{value:'US',symbol:sym([190,200,215,255],1.4)}]}}}];
-  R.img.src=`${RW}/opendata/roadwaysegments/MapServer/export?bbox=${P.west.toFixed(5)},${P.south.toFixed(5)},${P.east.toFixed(5)},${P.north.toFixed(5)}&bboxSR=4326&imageSR=4326&size=1920,1080&format=png32&transparent=true&dpi=96&dynamicLayers=${encodeURIComponent(JSON.stringify(dl))}&f=image`;return roadNets[rk]=R}
+  R.img.src=`${RW}/opendata/roadwaysegments/MapServer/export?bbox=${P.west.toFixed(5)},${P.south.toFixed(5)},${P.east.toFixed(5)},${P.north.toFixed(5)}&bboxSR=4326&imageSR=4326&size=1920,${Math.round(1920*(P.north-P.south)/(P.east-P.west))}&format=png32&transparent=true&dpi=96&dynamicLayers=${encodeURIComponent(JSON.stringify(dl))}&f=image`;return roadNets[rk]=R}
 /* Connecticut traffic: CT Roads events relayed every 10 minutes by a GitHub Action (the API needs a key and blocks browsers), read from the repo's data branch */
 const CT_URL='https://raw.githubusercontent.com/walchop825-wx/weather/data/ct-traffic.json';
 const ctTraf={status:'idle',t:0,ev:[],at:null,err:null};
@@ -2965,7 +2965,7 @@ function ctRoad(r){r=String(r||'');const m=r.match(/^(I|US|RT|SR)-?(\d+)([A-Z]?)
 function ctTown(e){const m=String(e.desc||'').match(/^([A-Z.'\- ]+?)\s+-\s+/);return m?m[1].trim():''}
 function ctWhat(e){if(e.type==='trafficConditions'){const m=String(e.desc||'').match(/is congested ([^.(]*)/i);if(m)return('Congested '+m[1]).trim()}let d=String(e.desc||'').replace(/^[A-Z.'\- ]+?\s+-\s+/,'').replace(/\s*Reported .*$/,'').replace(/\s*in effect today until[^.]*\./i,'.').trim();const c=d.match(/(left|right|center|two|three|all) lanes? (is |are )?closed|Expect lane closures|CLOSED/i);return c?c[0].replace(/^./,x=>x.toUpperCase()):d.split('.')[0]}
 const ctNets={};
-function ctNet(rk){if(ctNets[rk])return ctNets[rk];const P=proj(rk);const R={ok:null,img:new Image(),c:null};R.img.crossOrigin='anonymous';R.img.onload=()=>{try{const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.drawImage(R.img,0,0,W,H);g.globalCompositeOperation='source-in';g.fillStyle='#ffffff';g.fillRect(0,0,W,H);R.c=c;R.ok=true}catch(e){R.ok=false}queueThumbs()};const base=`https://gisportal.dot.ct.gov/server/rest/services/OpenData/CTDOT_Roadway_Basemap/MapServer/export?bbox=${P.west.toFixed(5)},${P.south.toFixed(5)},${P.east.toFixed(5)},${P.north.toFixed(5)}&bboxSR=4326&imageSR=4326&size=1920,1080&format=png32&transparent=true&dpi=110&f=image`;
+function ctNet(rk){if(ctNets[rk])return ctNets[rk];const P=proj(rk);const R={ok:null,img:new Image(),c:null};R.img.crossOrigin='anonymous';R.img.onload=()=>{try{const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.drawImage(R.img,0,0,W,H);g.globalCompositeOperation='source-in';g.fillStyle='#ffffff';g.fillRect(0,0,W,H);R.c=c;R.ok=true}catch(e){R.ok=false}queueThumbs()};const base=`https://gisportal.dot.ct.gov/server/rest/services/OpenData/CTDOT_Roadway_Basemap/MapServer/export?bbox=${P.west.toFixed(5)},${P.south.toFixed(5)},${P.east.toFixed(5)},${P.north.toFixed(5)}&bboxSR=4326&imageSR=4326&size=1920,${Math.round(1920*(P.north-P.south)/(P.east-P.west))}&format=png32&transparent=true&dpi=110&f=image`;
   const dl=[{id:5,source:{type:'mapLayer',mapLayerId:5},drawingInfo:{showLabels:false,renderer:{type:'simple',symbol:{type:'esriSLS',style:'esriSLSSolid',color:[255,255,255,255],width:1.6}}}}];
   R.img.onerror=()=>{if(!R.plain){R.plain=true;R.img.src=base+'&layers=show:5'}else R.ok=false};R.img.src=base+'&dynamicLayers='+encodeURIComponent(JSON.stringify(dl));return ctNets[rk]=R}
 const roadsCT=sc=>{const f=(REGIONS[sc.region]||{}).focus||[];return f.includes('CT')&&!f.includes('PA')};
