@@ -1,0 +1,34 @@
+name: CT traffic relay
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['tools/ct-traffic.mjs', '.github/workflows/ct-traffic.yml']
+permissions:
+  contents: write
+concurrency:
+  group: ct-traffic
+  cancel-in-progress: false
+jobs:
+  relay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tools
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node tools/ct-traffic.mjs
+        env:
+          CTROADS_KEY: ${{ secrets.CTROADS_KEY }}
+      - name: Publish to the data branch (single commit)
+        run: |
+          cd out
+          git init -q -b data
+          git config user.name "CT traffic relay"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A && git commit -qm "CT traffic $(date -u +%FT%TZ)"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" data:data
