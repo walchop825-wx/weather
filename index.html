@@ -244,7 +244,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-11-30 · 186</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-11-30 · 187</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -954,7 +954,7 @@ function sampleAlerts(){return[
 async function loadAlerts(){
   if(!show.scenes.some(s=>s.type==='radar'||s.type==='extremes'||s.type==='briefing'))return;alerts.status='loading';
   const national=show.scenes.some(s=>(s.type==='radar'&&s.region==='us')||s.type==='extremes');
-  const areaSt=new Set('PA,NY,NJ,DE,MD,DC,VA,WV,OH,CT,RI,MA,VT,NH,ME'.split(','));show.scenes.forEach(s=>{const R=REGIONS[s.region];if(R&&R.focus)R.focus.forEach(x=>areaSt.add(x));if(s.region==='ak')areaSt.add('AK');if(s.region==='hi')areaSt.add('HI');if(R===REGIONS.fl||R===REGIONS.sfl){areaSt.add('FL');areaSt.add('GA')}});
+  const areaSt=new Set('PA,NY,NJ,DE,MD,DC,VA,WV,OH,CT,RI,MA,VT,NH,ME'.split(','));show.scenes.forEach(s=>{if(!['radar','extremes','briefing'].includes(s.type))return;const R=REGIONS[s.region];if(R&&R.focus)R.focus.forEach(x=>areaSt.add(x));if(s.region==='ak')areaSt.add('AK');if(s.region==='hi')areaSt.add('HI');if(R===REGIONS.fl||R===REGIONS.sfl){areaSt.add('FL');areaSt.add('GA')}const Z=zoneStates(s.region);if(Z)Z.forEach(x=>areaSt.add(x))});
   try{const j=await fetchJSON(national?'https://api.weather.gov/alerts/active?status=actual':'https://api.weather.gov/alerts/active?area='+[...areaSt].join(','),20000);const list=[];
     for(const f of j.features||[]){const p=f.properties||{};if(p.status&&p.status!=='Actual')continue;if(!p.event||ALERT_SKIP.test(p.event))continue;
       list.push({id:p.id||f.id,sender:p.senderName||'',desc:(p.description||'')+(p.instruction?'\n\nPRECAUTIONARY/PREPAREDNESS ACTIONS...\n\n'+p.instruction:''),params:p.parameters||{},event:p.event,rings:geomRings(f.geometry),zones:p.affectedZones||[],states:[...new Set(((p.geocode&&p.geocode.UGC)||[]).map(u=>u.slice(0,2)))],same:(p.geocode&&p.geocode.SAME)||[],area:p.areaDesc||'',onset:new Date(p.onset||p.effective||Date.now()),issued:new Date(p.sent||p.effective||Date.now()),expires:new Date(p.ends||p.expires),headline:p.headline||''})}
@@ -964,6 +964,12 @@ async function loadAlerts(){
   queueThumbs();if(scene()&&scene().type==='radar')renderInspector();
 }
 const NE_ZONE_ST=new Set(['PA','NY','NJ','DE','MD','DC','VA','WV','OH','CT','RI','MA','VT','NH','ME','AN','LE','LO']);
+/* States (and nearby marine areas) a map region shows, so alerts there get loaded and their zone shapes drawn. null means everywhere. */
+function zoneStates(rk){const R=REGIONS[rk];if(!R||rk==='us')return null;const set=new Set(R.focus||[]);let P;try{P=proj(rk)}catch(e){return set}
+  for(const[st,b]of Object.entries(STATE_BOX))if(b[0]<P.east&&b[1]>P.west&&b[2]<P.north&&b[3]>P.south)set.add(st);
+  if(rk==='ak')set.add('AK');if(rk==='hi')set.add('HI');
+  const has=a=>a.some(x=>set.has(x));if(has(['NY','PA','OH','MI']))['LE','LO'].forEach(x=>set.add(x));if(has(['ME','NH','MA','RI','CT','NY','NJ','DE','MD','VA','NC']))set.add('AN');if(has(['SC','GA','FL']))set.add('AM');if(has(['FL','AL','MS','LA','TX']))set.add('GM');if(has(['CA','OR','WA']))set.add('PZ');if(has(['WI','IL','IN','MI']))set.add('LM');if(has(['MN','WI','MI']))set.add('LS');if(set.has('MI'))set.add('LH');if(set.has('AK'))set.add('PK');if(set.has('HI'))set.add('PH');
+  return set}
 const alertCat=e=>/Warning$/.test(e)?'Warnings':/Watch$/.test(e)?'Watches':/Advisory$/.test(e)?'Advisories':'Statements';
 const ALERT_CATS=['Warnings','Watches','Advisories','Statements'];
 const defaultAlertOff=()=>Object.keys(ALERT_COLORS).filter(e=>/Advisory$|Statement$/.test(e)&&e!=='Special Weather Statement');
@@ -976,7 +982,7 @@ let fillT,filling=false;function queueZones(){clearTimeout(fillT);fillT=setTimeo
 async function fillZones(){
   if(filling||alerts.sample||alerts.status!=='ok'){return}filling=true;
   const want=new Map();
-  show.scenes.filter(s=>s.type==='radar').forEach(sc=>{const allowed=sc.region==='us'?null:NE_ZONE_ST;
+  show.scenes.filter(s=>s.type==='radar').forEach(sc=>{const allowed=zoneStates(sc.region);
     alerts.list.forEach(a=>{if(a.rings||!alertOn(sc,a.event))return;const r=alertRank(a.event);
       (a.zones||[]).forEach(u=>{const st=u.split('/').pop().slice(0,2);if(allowed&&!allowed.has(st))return;if(!want.has(u)||want.get(u)>r)want.set(u,r)})})});
   show.scenes.filter(s=>s.type==='briefing'&&s.fromAlert).forEach(sc=>{const a=alerts.list.find(x=>x.id===sc.fromAlert);if(a&&!a.rings)(a.zones||[]).forEach(u=>want.set(u,-1))});
