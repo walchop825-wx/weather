@@ -1,11 +1,11 @@
-name: CT data relay
+name: Data relay
 on:
   schedule:
     - cron: '*/10 * * * *'
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['tools/ct-traffic.mjs', 'tools/ct-outages.mjs', '.github/workflows/ct-traffic.yml']
+    paths: ['tools/ct-traffic.mjs', 'tools/ct-outages.mjs', 'tools/closings.mjs', '.github/workflows/ct-traffic.yml']
 permissions:
   contents: write
 concurrency:
@@ -26,6 +26,8 @@ jobs:
         env:
           CTROADS_KEY: ${{ secrets.CTROADS_KEY }}
       - run: node tools/ct-outages.mjs
+        continue-on-error: true
+      - run: node tools/closings.mjs
         continue-on-error: true
       - name: Publish to the data branch (single commit)
         run: |
