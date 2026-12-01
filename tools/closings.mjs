@@ -1,4 +1,5 @@
-// Relay for school and business closings: WGAL (Harrisburg, Lancaster, York), WTAE (Pittsburgh) and WFSB (Connecticut).
+// Relay for school and business closings: WGAL and abc27 (Harrisburg, Lancaster, York), WTAE (Pittsburgh),
+// 28/22 News (Scranton, Wilkes-Barre), WFSB and WTNH (Connecticut).
 // Station pages block browser requests from other sites, so this runs in GitHub Actions and writes slim JSON.
 import fs from 'node:fs';
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36';
@@ -40,8 +41,22 @@ async function gray(key, url, state) {
     out.sources[key] = { status: 'ok', count: n, updated: upd };
   } catch (e) { out.sources[key] = { status: 'error', error: String(e.message || e).slice(0, 120) }; }
 }
+// Nexstar stations block their pages but serve the list from WordPress: /wp-json/nxd_app/v1/closings_alerts
+async function nexstar(key, site, state) {
+  try {
+    const r = await fetch(`https://www.${site}/wp-json/nxd_app/v1/closings_alerts`, { headers: { 'User-Agent': UA, Accept: 'application/json' } });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const arr = await r.json();
+    if (!Array.isArray(arr)) throw new Error('not a list');
+    arr.forEach(x => out.items.push({ n: clean(x.content), st: [clean(x.status), clean(x.comments_line1)].filter(Boolean).join(' · '), type: x.category || '', state, county: clean(x.county), city: clean(x.city), upd: null, src: key }));
+    out.sources[key] = { status: 'ok', count: arr.length };
+  } catch (e) { out.sources[key] = { status: 'error', error: String(e.message || e).slice(0, 120) }; }
+}
 await hearst('wgal', 'https://www.wgal.com/weather/closings', 'PA');
 await hearst('wtae', 'https://www.wtae.com/weather/closings', 'PA');
+await nexstar('abc27', 'abc27.com', 'PA');
+await nexstar('wbre', '2822news.com', 'PA');
+await nexstar('wtnh', 'wtnh.com', 'CT');
 await gray('wfsb', 'https://webpubcontent.gray.tv/wfsb/xml/WFSBclosings.html', 'CT');
 fs.mkdirSync('out', { recursive: true });
 fs.writeFileSync('out/closings.json', JSON.stringify(out));
