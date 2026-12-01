@@ -244,7 +244,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-11-30 · 187</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-01 · 188</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -1002,7 +1002,14 @@ const alertLayerCache={};
 function alertLayer(sc){
   const key=sc.region+'|'+alertsVer+'|'+alerts.list.length+'|'+(sc.alertOff||[]).join(',');if(alertLayerCache[sc.id]&&alertLayerCache[sc.id].key===key)return alertLayerCache[sc.id].c;
   const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');const P=proj(sc.region);const path=rs=>{const p=new Path2D();rs.forEach(r=>polyPath(P,r,p));return p};g.lineJoin='round';
-  alerts.list.filter(a=>!a.rings&&a.zrings&&a.zrings.length&&alertOn(sc,a.event)).sort((a,b)=>alertRank(b.event)-alertRank(a.event)).forEach(a=>{const col=alertColor(a.event),p=path(a.zrings);g.fillStyle=hexA(col,.26);g.fill(p);g.strokeStyle=hexA(col,.9);g.lineWidth=sc.region==='us'?1.2:2;g.stroke(p)});
+  {/* Zone alerts: where two overlap, only the higher-priority one shows (like the NWS national map). Paint from the top priority down; each lower alert only fills and outlines what is still uncovered. */
+    const grp=new Map();alerts.list.filter(a=>!a.rings&&a.zrings&&a.zrings.length&&alertOn(sc,a.event)).forEach(a=>{let p=grp.get(a.event);if(!p){p=new Path2D();grp.set(a.event,p)}a.zrings.forEach(r=>polyPath(P,r,p))});
+    if(grp.size){const mk=()=>{const x=document.createElement('canvas');x.width=W;x.height=H;return x},F=mk(),O=mk(),C=mk(),T=mk(),fg=F.getContext('2d'),og=O.getContext('2d'),cg=C.getContext('2d'),tg=T.getContext('2d');tg.lineJoin='round';
+      [...grp.keys()].sort((a,b)=>alertRank(a)-alertRank(b)).forEach(ev=>{const p=grp.get(ev),col=alertColor(ev);
+        tg.globalCompositeOperation='source-over';tg.clearRect(0,0,W,H);tg.fillStyle=col;tg.fill(p);tg.globalCompositeOperation='destination-out';tg.drawImage(C,0,0);fg.drawImage(T,0,0);
+        tg.globalCompositeOperation='source-over';tg.clearRect(0,0,W,H);tg.strokeStyle=col;tg.lineWidth=sc.region==='us'?1.2:2;tg.stroke(p);tg.globalCompositeOperation='destination-out';tg.drawImage(C,0,0);og.drawImage(T,0,0);
+        cg.fillStyle='#000';cg.fill(p)});
+      g.save();g.globalAlpha=.26;g.drawImage(F,0,0);g.globalAlpha=.9;g.drawImage(O,0,0);g.restore()}}
   alerts.list.filter(a=>a.rings&&alertOn(sc,a.event)&&a.event!=='Tornado Warning').sort((a,b)=>alertRank(b.event)-alertRank(a.event)).forEach(a=>{const col=alertColor(a.event),p=path(a.rings);
     g.fillStyle=hexA(col,.16);g.fill(p);g.strokeStyle='rgba(0,0,0,.75)';g.lineWidth=sc.region==='us'?5:8;g.stroke(p);g.strokeStyle=col;g.lineWidth=sc.region==='us'?2.8:4.5;g.stroke(p)});
   alertLayerCache[sc.id]={key,c};return c;
@@ -1680,12 +1687,14 @@ function zoomToAlert(sc,a){const rs=[...(a.rings||[]),...(a.zrings||[])];if(!rs.
 /* ---------- Alert detail card ---------- */
 const HAIL={'0.75':'Penny','0.88':'Nickel','1.00':'Quarter','1.25':'Half Dollar','1.50':'Ping Pong Ball','1.75':'Golf Ball','2.00':'Hen Egg','2.50':'Tennis Ball','2.75':'Baseball','3.00':'Teacup','4.00':'Softball'};
 function pip(lon,lat,r){let ins=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const[xi,yi]=r[i],[xj,yj]=r[j];if(((yi>lat)!==(yj>lat))&&lon<(xj-xi)*(lat-yi)/((yj-yi)||1e-9)+xi)ins=!ins}return ins}
+function alertsAt(sc,lon,lat){const on=alerts.list.filter(a=>alertOn(sc,a.event)),by=(a,b)=>alertRank(a.event)-alertRank(b.event);
+  return on.filter(a=>a.rings&&a.rings.some(r=>pip(lon,lat,r))).sort(by).concat(on.filter(a=>!a.rings&&a.zrings&&a.zrings.some(r=>pip(lon,lat,r))).sort(by))}
 function alertAt(sc,lon,lat){const on=alerts.list.filter(a=>alertOn(sc,a.event));
   return on.filter(a=>a.rings&&a.rings.some(r=>pip(lon,lat,r))).sort((a,b)=>alertRank(a.event)-alertRank(b.event))[0]
    ||on.filter(a=>!a.rings&&a.zrings&&a.zrings.some(r=>pip(lon,lat,r))).sort((a,b)=>alertRank(a.event)-alertRank(b.event))[0]||null}
 const findAlert=id=>id&&alerts.list.find(a=>a.id===id);
 let alertSelStart=0;
-function selectAlert(sc,a){sc.alertSel=a?a.id:null;alertSelStart=performance.now()/1000;save();renderInspector();queueThumbs()}
+function selectAlert(sc,a){if(!a||!(sc.alertHere||[]).includes(a.id))sc.alertHere=null;sc.alertSel=a?a.id:null;alertSelStart=performance.now()/1000;save();renderInspector();queueThumbs()}
 function alertDetails(a){
   const d=(a.desc||'').replace(/\r/g,'');const clean=x=>x?x.replace(/\s+/g,' ').trim():null;
   const grab=k=>{const m=d.match(new RegExp(k+'\\.\\.\\.([\\s\\S]*?)(?:\\n\\n|$)'));return m?clean(m[1]):null};
@@ -1717,6 +1726,10 @@ function drawAlertCard(g,sc,t){
   text(g,name,x+28,y+66,`800 ${fs}px ${FD}`,dark?'#0b1a38':'#ffffff','left','alphabetic',1.5);void nf;
   let yy=y+136;text(g,'UNTIL '+untilText(a.expires),x+28,yy,`800 34px ${FD}`,'#ffffff','left','alphabetic',2);
   {const iss=alertIssued(a),ln=[iss&&isFinite(iss)?'ISSUED '+untilText(iss):'',a.sender?a.sender.toUpperCase():''].filter(Boolean).join('  ·  ');if(ln){yy+=30;text(g,ln,x+28,yy,`600 20px ${FD}`,'#8fb0e0','left','alphabetic',1.5)}}
+  {const H2=(sc.alertHere||[]).map(findAlert).filter(Boolean);const i=H2.findIndex(x=>x.id===a.id);if(H2.length>1&&i>=0){const oth=[...new Set(H2.filter(x=>x.id!==a.id&&x.event!==a.event).map(x=>x.event))];yy+=36;
+      const tag=(i+1)+' OF '+H2.length+' HERE',tf=`800 18px ${FD}`,tw=measure(g,tag,tf,1.5)+20;g.fillStyle='#ffb21e';rr(g,x+28,yy-22,tw,30,7);g.fill();text(g,tag,x+38,yy,tf,'#0b1a38','left','alphabetic',1.5);
+      text(g,'CLICK AGAIN FOR THE NEXT',x+28+tw+14,yy,`700 16px ${FD}`,'#8fb0e0','left','alphabetic',1.5);
+      if(oth.length){yy+=34;text(g,'ALSO IN EFFECT',x+28,yy,`700 18px ${FD}`,'#ffb21e','left','alphabetic',2.5);const L2=wrapLines(g,oth.map(e=>e.toUpperCase()).join(' · '),`700 22px ${FD}`,w-56,2);L2.forEach((l,k)=>text(g,l,x+28,yy+28+k*28,`700 22px ${FD}`,'#ffffff','left','alphabetic',1));yy+=L2.length*28}}}
   yy+=20;
   if(D.chips.length){let cx=x+28;yy+=12;D.chips.forEach(([k,v])=>{const lab=k+' ',f1=`700 20px ${FD}`,f2=`800 24px ${FD}`;const wd=measure(g,lab,f1,1.5)+measure(g,String(v).toUpperCase(),f2,1)+28;
       if(cx+wd>x+w-28){cx=x+28;yy+=50}g.fillStyle='rgba(255,255,255,.1)';rr(g,cx,yy,wd,40,8);g.fill();text(g,lab,cx+14,yy+27,f1,'#ffb21e','left','alphabetic',1.5);text(g,String(v).toUpperCase(),cx+14+measure(g,lab,f1,1.5),yy+28,f2,'#ffffff','left','alphabetic',1);cx+=wd+10});yy+=58}
@@ -4610,7 +4623,7 @@ if(dragging&&dragging.kind==='pan'){const dx=p[0]-dragging.sx,dy=p[1]-dragging.s
   if(tool==='select'){const over=(sc.type==='temps'&&hits.labels.some(h=>inside(p,h)))||(sc.type==='snow'&&hits.totals.some(h=>inside(p,h)));cv.style.cursor=over?'grab':'default'}
 });
 const endPtr=(e)=>{const sc=scene();if(dragging&&dragging.kind==='bpan'){const d=dragging;dragging=null;cv.style.cursor='';if(d.last)bpanAt(sc,d,d.last);save();renderInspector();queueThumbs();return}
-  if(dragging&&dragging.kind==='pan'){const d=dragging;dragging=null;cv.style.cursor='grab';if(d.moved){clearTimeout(pvT);commitView()}else if(sc.type==='quake'){if(sc.eqSel){sc.eqSel=null;save();renderInspector();queueThumbs()}}else if(sc.type==='stormreports'){if(sc.repSel){sc.repSel=null;save();renderInspector();queueThumbs()}}else if(sc.type==='radar'){if(onAlertCard(sc,d.sx,d.sy)){selectAlert(sc,null);return}const P2=radarClickProj(sc);if(isEU(sc.region)){const iso=euCountryAt(sc,P2.lon(d.sx),P2.lat(d.sy));sc.euSel=iso||null;alertSelStart=performance.now()/1000;save();renderInspector();queueThumbs()}else{const lo=P2.lon(d.sx),la=P2.lat(d.sy);const a=alertAt(sc,lo,la);if(a){sc.spcSel=null;selectAlert(sc,a)}else{const o=spcAt(sc,lo,la);if(o&&o.id!==sc.spcSel){sc.spcSel=o.id;spcSelStart=performance.now()/1000;if(sc.alertSel)selectAlert(sc,null);else{save();renderInspector();queueThumbs()}}else if(sc.alertSel||sc.spcSel){sc.spcSel=null;selectAlert(sc,null)}}}}return}
+  if(dragging&&dragging.kind==='pan'){const d=dragging;dragging=null;cv.style.cursor='grab';if(d.moved){clearTimeout(pvT);commitView()}else if(sc.type==='quake'){if(sc.eqSel){sc.eqSel=null;save();renderInspector();queueThumbs()}}else if(sc.type==='stormreports'){if(sc.repSel){sc.repSel=null;save();renderInspector();queueThumbs()}}else if(sc.type==='radar'){if(onAlertCard(sc,d.sx,d.sy)){selectAlert(sc,null);return}const P2=radarClickProj(sc);if(isEU(sc.region)){const iso=euCountryAt(sc,P2.lon(d.sx),P2.lat(d.sy));sc.euSel=iso||null;alertSelStart=performance.now()/1000;save();renderInspector();queueThumbs()}else{const lo=P2.lon(d.sx),la=P2.lat(d.sy);const here=alertsAt(sc,lo,la);let a=here[0]||null;if(a&&sc.alertSel&&here.length>1){const i=here.findIndex(x=>x.id===sc.alertSel);if(i>=0)a=here[(i+1)%here.length]}if(a){sc.alertHere=here.map(x=>x.id);sc.spcSel=null;selectAlert(sc,a)}else{const o=spcAt(sc,lo,la);if(o&&o.id!==sc.spcSel){sc.spcSel=o.id;spcSelStart=performance.now()/1000;if(sc.alertSel)selectAlert(sc,null);else{save();renderInspector();queueThumbs()}}else if(sc.alertSel||sc.spcSel){sc.spcSel=null;selectAlert(sc,null)}}}}return}
   if(draft&&draft.kind==='tele'){const s=draft.s;if(s.pts.length>1||s.tool==='pen'){if(s.pts.length===1)s.pts.push([s.pts[0][0]+1,s.pts[0][1]+1]);sc.tele.push(s);save();queueThumbs()}}
   if(draft&&draft.kind==='band'){if(draft.pts.length>=6){let pts=draft.pts;if(pts.length>80){const k=Math.ceil(pts.length/80);pts=pts.filter((_,i)=>i%k===0)}sc.bands.push({r:draft.r,pts});sel={kind:'band',i:sc.bands.length-1};save();renderInspector();queueThumbs()}else toast('Trace a larger closed shape to make a contour.')}
   if(draft&&draft.kind==='svpath'){const d=draft;draft=null;if(d.len<40||d.pts.length<3){toast('Drag along the map to draw the path.');return}let pts=d.pts;if(pts.length>150){const k=Math.ceil(pts.length/150);pts=pts.filter((_,i)=>i%k===0||i===d.pts.length-1)}pts=pts.map(([a,b])=>[+a.toFixed(4),+b.toFixed(4)]);
