@@ -244,7 +244,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-11-30 · 185</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-11-30 · 186</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -2515,7 +2515,7 @@ function closAutoUI(st){const D=closLoad(),S=D.sources||{},nm={wgal:'WGAL',abc27
   return`<label class="chk"><input type="checkbox" data-s="closAuto"${st.closAuto!==false?' checked':''}>Add closings automatically from TV stations</label>${st.closAuto!==false?`<label class="f">Area<select data-s="closArea">${opts([['all','Pennsylvania and Connecticut'],['PA','Pennsylvania (WGAL, abc27, WTAE, 28/22)'],['CT','Connecticut (WFSB, WTNH)']],st.closArea||'all')}</select></label><label class="chk"><input type="checkbox" data-s="closSchools"${st.closSchools!==false?' checked':''}>Schools only</label><p class="note">${D.status==='ok'?closAutoList().length+' showing from the stations'+(D.at?', checked '+fmtTime(D.at):'')+(src?' ('+src+' listed)':'')+'.':D.status==='fail'?'The closings relay did not load.':'Loading…'} Your GitHub Action copies the station lists every 10 minutes. A school listed by two stations shows once. Anything you type above is added too and wins over a station entry with the same name.</p>`:''}`}
 function renderClosings(g,sc,t){blurBg(g,sc.region||'pa');const L=closingsList();const per=8,pages=Math.max(1,Math.ceil(L.length/per));const pg=Math.floor(Math.max(0,t-.3)/(+sc.pageSecs||5))%pages;const items=L.slice(pg*per,pg*per+per);
   if(!L.length){centerMsg(g,'NO CLOSINGS OR DELAYS REPORTED');drawHeader(g,sc.title||DEF_TITLES.closings,sc.sub||autoSub(sc),t);return}
-  const x0=120,y0=250,rh=78,w=W-240;const lt=(t-.3)%(+sc.pageSecs||5);
+  const x0=120,y0=250,rh=78,w=W-240;const lt=pages>1?(t-.3)%(+sc.pageSecs||5):t-.3;
   items.forEach((it,i)=>{const p=ease((lt-i*.05)/.4);if(p<=0)return;const y=y0+i*rh;g.save();g.globalAlpha=p;g.fillStyle=i%2?'rgba(14,30,66,.9)':'rgba(22,44,92,.92)';rr(g,x0+40*(1-p),y,w,rh-8,8);g.fill();
     let nm=it[0].toUpperCase();while(measure(g,nm,`800 34px ${FD}`,1)>w*.58&&nm.length>6)nm=nm.slice(0,-2)+'…';text(g,nm,x0+30,y+48,`800 34px ${FD}`,'#ffffff','left','alphabetic',1);
     text(g,it[1].toUpperCase(),x0+w-30,y+48,`800 30px ${FD}`,'#ffb21e','right','alphabetic',2);g.restore()});
