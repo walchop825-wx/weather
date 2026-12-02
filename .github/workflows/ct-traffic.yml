@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['tools/ct-traffic.mjs', 'tools/ct-outages.mjs', 'tools/closings.mjs', 'tools/radar_extras.py', '.github/workflows/ct-traffic.yml']
+    paths: ['tools/**', '.github/workflows/ct-traffic.yml']
 permissions:
   contents: write
 concurrency:
@@ -29,6 +29,12 @@ jobs:
         continue-on-error: true
       - run: node tools/closings.mjs
         continue-on-error: true
+      - run: node tools/cameras.mjs
+        continue-on-error: true
+        timeout-minutes: 2
+      - run: node tools/tropical.mjs
+        continue-on-error: true
+        timeout-minutes: 2
       - name: Rotation tracks, hail swaths and lightning
         run: |
           pip install -q pygrib netCDF4 numpy pillow

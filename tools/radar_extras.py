@@ -17,7 +17,15 @@ PRODUCTS = {
   'rot60': ('RotationTrack60min', [(10,'#3a8dff'),(13,'#ffe14d'),(16,'#ff9a1a'),(20,'#ff2b2b'),(28,'#ff2bd6')]),
   'mesh60': ('MESH_Max_60min', [(6.35,'#9be36b'),(12.7,'#3ec23e'),(19.05,'#ffe14d'),(25.4,'#ffa21a'),(38.1,'#ff3b3b'),(50.8,'#d93bff'),(63.5,'#ffffff')]),
   'mesh1440': ('MESH_Max_1440min', [(6.35,'#9be36b'),(12.7,'#3ec23e'),(19.05,'#ffe14d'),(25.4,'#ffa21a'),(38.1,'#ff3b3b'),(50.8,'#d93bff'),(63.5,'#ffffff')]),
+  # Echo tops (18 dBZ) in km: 20, 25, 30, 35, 40, 45, 50 thousand feet
+  'et18': ('EchoTop_18', [(6.1,'#4a6cff'),(7.6,'#00b4ff'),(9.1,'#00d890'),(10.7,'#ffe600'),(12.2,'#ffa000'),(13.7,'#ff3c00'),(15.2,'#ff2bd6')]),
+  # Vertically integrated liquid, kg/m2
+  'vil': ('VIL', [(5,'#4a6cff'),(10,'#00b4ff'),(20,'#00d890'),(30,'#ffe600'),(40,'#ffa000'),(50,'#ff3c00'),(65,'#ff2bd6')]),
+  # Observed precip type (categories, not thresholds): see PTYPE below
+  'ptype': ('PrecipFlag', [(0.5,'#000000')]),
 }
+# MRMS PrecipFlag codes: 1 warm stratiform rain, 3 snow, 6 convective rain, 7 rain with hail, 10 cold stratiform rain, 91/96 tropical rain
+PTYPE = {1: '#3ec23e', 10: '#3ec23e', 91: '#3ec23e', 6: '#1f8f1f', 96: '#1f8f1f', 3: '#4d9bff', 7: '#ff3b3b'}
 def hexrgb(h): return tuple(int(h[i:i+2], 16) for i in (1, 3, 5))
 try:
     import pygrib
@@ -29,13 +37,16 @@ try:
             lats, lons = m.latlons(); la0, la1 = float(lats.min()), float(lats.max()); lo0, lo1 = float(lons.min()) - 360, float(lons.max()) - 360
             if lats[0, 0] < lats[-1, 0]: v = v[::-1]          # north at the top
             f = 4; H, W = (v.shape[0] // f) * f, (v.shape[1] // f) * f
-            v = v[:H, :W].reshape(H // f, f, W // f, f).max(axis=(1, 3))
+            v = v[:H:f, :W:f] if key == 'ptype' else v[:H, :W].reshape(H // f, f, W // f, f).max(axis=(1, 3))
             # Drop isolated pixels (radar noise): keep a cell only if 2+ of its 8 neighbours also pass the lowest threshold
             on = v >= scale[0][0]; pad = np.pad(on, 1); nb = sum(pad[1 + dy:pad.shape[0] - 1 + dy, 1 + dx:pad.shape[1] - 1 + dx].astype(np.int8) for dy in (-1, 0, 1) for dx in (-1, 0, 1) if dy or dx)
             v = np.where(on & (nb < 2), -1, v)
             rgba = np.zeros(v.shape + (4,), np.uint8)
-            for thr, col in scale:
-                rgba[v >= thr] = hexrgb(col) + (235,)
+            if key == 'ptype':
+                for code, col in PTYPE.items(): rgba[v == code] = hexrgb(col) + (235,)
+            else:
+                for thr, col in scale:
+                    rgba[v >= thr] = hexrgb(col) + (235,)
             Image.fromarray(rgba, 'RGBA').save(f'{OUT}/mrms-{key}.png', optimize=True)
             meta['mrms'][key] = {'status': 'ok', 'valid': m.validDate.isoformat() + 'Z', 'bounds': [lo0, la0, lo1, la1], 'max': float(v.max()), 'size': [int(v.shape[1]), int(v.shape[0])]}
         except Exception as e:

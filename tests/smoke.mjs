@@ -3,6 +3,10 @@ import { chromium } from 'playwright';
 import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
 
+import { readFileSync } from 'node:fs';
+// Two functions with the same name silently replace each other in one script; this has broken features before.
+const dupes = Object.entries((readFileSync('index.html', 'utf8').match(/function [A-Za-z_$][\w$]*\(/g) || []).reduce((m, f) => (m[f] = (m[f] || 0) + 1, m), {})).filter(([, n]) => n > 1).map(([f]) => f);
+if (dupes.length) { console.error('Duplicate function names: ' + dupes.join(', ')); process.exit(1); }
 const url = pathToFileURL(resolve('index.html')).href;
 const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
 const page = await browser.newPage({ viewport: { width: 1600, height: 1000 } });
