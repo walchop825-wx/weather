@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['tools/ct-traffic.mjs', 'tools/ct-outages.mjs', 'tools/closings.mjs', '.github/workflows/ct-traffic.yml']
+    paths: ['tools/ct-traffic.mjs', 'tools/ct-outages.mjs', 'tools/closings.mjs', 'tools/radar_extras.py', '.github/workflows/ct-traffic.yml']
 permissions:
   contents: write
 concurrency:
@@ -14,7 +14,7 @@ concurrency:
 jobs:
   relay:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
         with:
@@ -29,6 +29,12 @@ jobs:
         continue-on-error: true
       - run: node tools/closings.mjs
         continue-on-error: true
+      - name: Rotation tracks, hail swaths and lightning
+        run: |
+          pip install -q pygrib netCDF4 numpy pillow
+          python3 tools/radar_extras.py
+        continue-on-error: true
+        timeout-minutes: 4
       - name: Publish to the data branch (single commit)
         run: |
           cd out
