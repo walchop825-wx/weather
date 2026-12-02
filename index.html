@@ -113,6 +113,7 @@ label.chk{display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer}
 .menu{position:relative}.menu>summary{list-style:none;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:7px 11px;cursor:pointer;user-select:none}.menu>summary::-webkit-details-marker{display:none}.menu>summary::after{content:" ▾";color:var(--muted)}.menu[open]>summary{border-color:var(--accent)}
 .menu .pop{position:absolute;right:0;top:calc(100% + 6px);z-index:30;min-width:220px;display:grid;gap:6px;padding:10px;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 30px rgba(0,0,0,.5)}.menu .pop button{justify-content:flex-start}.menu .pop hr{border:0;border-top:1px solid var(--line);margin:2px 0;width:100%}
 .updbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:#10304f;border:1px solid #4fb3ff;border-radius:10px;padding:8px 12px;margin-bottom:12px}
+.gestbox{position:fixed;z-index:45;left:max(12px,env(safe-area-inset-left,0px));bottom:12px;width:250px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;display:grid;gap:6px;font-size:12px;box-shadow:0 16px 40px rgba(0,0,0,.6)}.gestbox video{width:100%;aspect-ratio:4/3;border-radius:8px;transform:scaleX(-1);background:#000;object-fit:cover}.gestbox .gb-t{display:flex;justify-content:space-between;gap:8px;align-items:baseline}#gestMsg{color:#9fb4d8;text-align:right}#gestMsg.hit{color:#ffb21e;font-weight:700}
 .statuspop{position:fixed;z-index:40;top:70px;left:max(16px,env(safe-area-inset-left,0px));width:min(560px,calc(100% - 32px));max-height:70vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;box-shadow:0 16px 40px rgba(0,0,0,.6)}
 .sp-h{display:flex;gap:8px;align-items:center;margin-bottom:8px}.storypop{left:auto;right:max(16px,env(safe-area-inset-right,0px))}.si{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line)}.si>div{min-width:0}.si button{flex:none}.sp-h b{flex:1;font-family:var(--display);letter-spacing:.08em;text-transform:uppercase}
 .strow{display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:8px;align-items:start;padding:6px 0;border-top:1px solid var(--line);font-size:13px}.strow i{width:10px;height:10px;border-radius:50%;margin-top:4px}.strow small{color:var(--muted);display:block}
@@ -161,6 +162,7 @@ button.pill{cursor:pointer;background:transparent}
       <button id="bProg" title="Open a clean output window for a second screen, projector or OBS">Program window</button>
       <button id="bObs" title="Step-by-step setup for OBS">OBS setup</button>
       <button id="bL3" title="Show or hide the name lower third on air">Lower third</button>
+      <button id="bGest" title="Run the show with your hand in front of the webcam">Hand gestures</button>
       <button id="bSafe" title="Show title and action safe guides">Safe guides</button>
       <button id="bLoop" title="Loop the rundown">Loop</button>
     </div></details>
@@ -171,6 +173,7 @@ button.pill{cursor:pointer;background:transparent}
 </header>
 <div id="updBar" class="updbar" hidden><span>A new version of the studio is ready.</span><button id="bReload" class="primary">Reload now</button><button id="bUpdLater">Later</button></div>
 <div id="storyPop" class="statuspop storypop" hidden><div class="sp-h"><b>Story ideas</b><span class="note" style="flex:1">For the station bug city</span><button id="bStoryRe">Refresh</button><button id="bStoryClose" aria-label="Close">×</button></div><div id="storyBody"></div></div>
+<div id="gestBox" class="gestbox" hidden><video id="gestVid" playsinline muted></video><div class="gb-t"><b>Hand gestures</b><span id="gestMsg"></span></div><div class="note">Swipe left: next scene · Swipe right: back · Point one finger: on-air pointer · Hold a fist: play or pause</div><button id="gestOff">Turn off</button></div>
 <div id="statusPop" class="statuspop" hidden><div class="sp-h"><b>Data status</b><button id="bRefresh" class="primary">Refresh data</button><button id="bStatClose" aria-label="Close">×</button></div><div id="statusBody"></div></div>
 <div id="addPick" class="pick" hidden role="dialog" aria-label="Add scenes"><div class="pick-in"><div class="pick-h"><div class="tabs2"><button data-ptab="scenes" class="on">Scenes</button><button data-ptab="templates">Show templates</button></div><button id="bPickClose" aria-label="Close">×</button></div><div id="pickBody"></div></div></div>
 <div id="breaking" class="breaking" hidden role="alert"><div><b class="bt"></b><div class="ba"></div></div><div class="grp"><button id="bTakeAlert" class="primary">Take to air</button><button id="bDismiss">Dismiss</button></div></div>
@@ -244,7 +247,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-02 · 192</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-02 · 193</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -4228,7 +4231,7 @@ function frameBody(ms){
     const lc=lonSpanOf(vc),lp=lonSpanOf(pv);const pW=pv.lon-lp/2,pN=pv.lat+pv.latSpan/2,cW=vc.lon-lc/2,cN=vc.lat+vc.latSpan/2;
     ctx.fillStyle='#071226';ctx.fillRect(0,0,W,H);ctx.drawImage(buf,(cW-pW)/lp*W,(pN-cN)/pv.latSpan*H,lc/lp*W,vc.latSpan/pv.latSpan*H);
   }else renderScene(ctx,scene(),T-sceneStart,{interactive:true,animTele:playing});
-  drawChrome(ctx,T);feedProgram(T);
+  drawChrome(ctx,T);drawGestPtr(ctx);feedProgram(T);
   if(recorder&&recVert)(recVert.height===1080?composeSquare:composeVertical)(cv,recVert);
 }
 /* 3D fly-in: the old scene pushes in and fades while the new one swings down from a tilted, pulled-back view. Perspective is drawn as thin horizontal strips. */
@@ -4956,6 +4959,32 @@ $('#bReload').addEventListener('click',()=>location.reload());$('#bUpdLater').ad
 setInterval(checkUpdate,180000);setTimeout(checkUpdate,20000);
 
 /* lower third button */
+/* ---------- Hand gestures: MediaPipe hand tracking from the webcam, loaded only when turned on ---------- */
+const MP_VER='0.10.14',GEST={on:false,rec:null,video:null,stream:null,raf:0,last:'',since:0,fired:0,trail:[],ptr:null,ptrAt:0,sx:null,sy:null,status:'',msg:'',hitAt:0};let gestLT=-1;
+function gestUI(){const b=$('#gestBox'),bt=$('#bGest');if(b)b.hidden=!GEST.on&&!GEST.status;if(bt){bt.classList.toggle('on',GEST.on);bt.textContent=GEST.on?'Hand gestures: on':'Hand gestures'}gestShow(GEST.status||GEST.msg)}
+function gestShow(m,hit){const now=performance.now();if(hit)GEST.hitAt=now;else if(now-GEST.hitAt<1200)return;const el=$('#gestMsg');if(!el)return;if(el.textContent!==m)el.textContent=m||'';el.classList.toggle('hit',!!hit)}
+async function gestStart(){if(GEST.on)return;GEST.on=true;GEST.status='Loading the hand tracker';gestUI();
+  try{const V=await import(`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VER}/vision_bundle.mjs`);const fset=await V.FilesetResolver.forVisionTasks(`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VER}/wasm`);
+    if(!GEST.rec)GEST.rec=await V.GestureRecognizer.createFromOptions(fset,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task',delegate:'GPU'},runningMode:'VIDEO',numHands:1});
+    if(!GEST.on)return;GEST.status='Asking for the camera';gestUI();
+    GEST.stream=await navigator.mediaDevices.getUserMedia({video:{width:640,height:480,facingMode:'user'},audio:false});if(!GEST.on){GEST.stream.getTracks().forEach(t=>t.stop());return}
+    const v=$('#gestVid');v.srcObject=GEST.stream;await v.play();GEST.video=v;GEST.status='';GEST.msg='Show your hand';gestUI();gestLoop()}
+  catch(e){const blocked=e&&(e.name==='NotAllowedError'||e.name==='SecurityError');gestStop();GEST.status=blocked?'Camera blocked. Allow the camera for this site, then turn this on again.':'Could not start the hand tracker: '+String(e&&e.message||e).slice(0,120);gestUI()}}
+function gestStop(){GEST.on=false;cancelAnimationFrame(GEST.raf);if(GEST.stream)GEST.stream.getTracks().forEach(t=>t.stop());GEST.stream=null;GEST.ptr=null;GEST.status='';gestUI()}
+function gestLoop(){if(!GEST.on)return;GEST.raf=requestAnimationFrame(gestLoop);const v=GEST.video;if(!v||v.readyState<2||v.currentTime===gestLT)return;gestLT=v.currentTime;const now=performance.now();
+  GEST.ts=Math.max(now,(GEST.ts||0)+1);let r;try{r=GEST.rec.recognizeForVideo(v,GEST.ts)}catch(e){return}
+  const lm=r.landmarks&&r.landmarks[0],top=r.gestures&&r.gestures[0]&&r.gestures[0][0],gn=top&&top.score>.6?top.categoryName:'None';
+  if(!lm){GEST.trail=[];GEST.last='';if(now-GEST.ptrAt>400)GEST.ptr=null;gestShow('No hand in view');return}
+  if(gn==='Pointing_Up'){const tip=lm[8];GEST.ptr={x:clamp((1-tip.x-.15)/.7,0,1),y:clamp((tip.y-.1)/.7,0,1)};GEST.ptrAt=now}else if(now-GEST.ptrAt>400)GEST.ptr=null;
+  const wx=1-lm[0].x;GEST.trail.push([now,wx]);GEST.trail=GEST.trail.filter(p=>now-p[0]<380);
+  if(gn!=='Pointing_Up'&&gn!=='Closed_Fist'&&now-GEST.fired>1000&&GEST.trail.length>3){const dx=wx-GEST.trail[0][1];if(Math.abs(dx)>.25){GEST.fired=now;GEST.trail=[];if(dx<0){takeNext();gestShow('Swipe left: next scene',1)}else{goTo(Math.max(0,cur-1),true);gestShow('Swipe right: back',1)}return}}
+  if(gn!==GEST.last){GEST.last=gn;GEST.since=now}
+  if(gn==='Closed_Fist'&&now-GEST.since>800&&now-GEST.fired>1500){GEST.fired=now;GEST.since=now+1e9;if(playing){stopPlay();gestShow('Fist: paused',1)}else{startPlay();gestShow('Fist: playing',1)}return}
+  gestShow(gn==='Pointing_Up'?'Pointer on':gn==='Closed_Fist'?'Fist: keep holding':gn==='Open_Palm'?'Open hand: swipe to change scenes':'Hand found')}
+function drawGestPtr(g){if(!GEST.ptr){GEST.sx=null;return}const x=GEST.ptr.x*W,y=GEST.ptr.y*H;if(GEST.sx==null){GEST.sx=x;GEST.sy=y}GEST.sx+=(x-GEST.sx)*.35;GEST.sy+=(y-GEST.sy)*.35;
+  const X=GEST.sx,Y=GEST.sy,p=.5+.5*Math.sin(performance.now()/180);g.save();const gr=g.createRadialGradient(X,Y,0,X,Y,46+p*8);gr.addColorStop(0,'rgba(255,90,40,.95)');gr.addColorStop(.35,'rgba(255,90,40,.55)');gr.addColorStop(1,'rgba(255,90,40,0)');g.fillStyle=gr;g.beginPath();g.arc(X,Y,56,0,7);g.fill();g.fillStyle='#fff';g.beginPath();g.arc(X,Y,8,0,7);g.fill();g.restore()}
+$('#bGest').addEventListener('click',()=>{if(GEST.on)gestStop();else if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){GEST.status='This browser has no camera access here.';gestUI()}else gestStart()});
+$('#gestOff').addEventListener('click',()=>{gestStop()});
 function updL3(){const b=$('#bL3');if(b){b.classList.toggle('on',!!show.settings.l3On);b.textContent=show.settings.l3On?'Lower third: on':'Lower third'}}
 $('#bL3').addEventListener('click',()=>{show.settings.l3On=!show.settings.l3On;show.settings.l3At=Date.now();save();updL3();if(!show.settings.l3Name)toast('Set the name and title under Show settings.')});setInterval(updL3,1000);
 
