@@ -255,7 +255,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-03 · 214</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-03 · 215</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -2036,24 +2036,24 @@ function drawCells(g,sc,P,t,tick){const D=stormCells();if(!D.list.length)return;
       if(c.kt>=3&&isFinite(c.drct))outlinedText(g,(compass(c.drct+180)+' '+Math.round(c.kt*1.15078)+' MPH'),x+18,y+24,`700 15px ${FD}`,'#dfe8f7')}});
   g.restore();
   if(sc.cellKey!==false&&vis.length){const lines=[vis.length+' STORM'+(vis.length===1?'':'S')+' TRACKED',nWarn?nWarn+' IN NWS WARNINGS':'',nTvs?nTvs+' RADAR TORNADO SIGNATURE'+(nTvs>1?'S':''):'',nRot?nRot+' WITH RADAR ROTATION':'',nHail?nHail+' WITH RADAR-INDICATED HAIL':''].filter(Boolean);const kq=ease((t-1)/.5);if(kq>0){const f=`700 17px ${FD}`,w=Math.max(300,...lines.map(l=>measure(g,l,f,1.5)))+40,h=54+lines.length*26;RKEYS.cells={w,h,side:'l',draw:(g,x,y)=>{g.save();g.globalAlpha=kq;glass(g,x,y,w,h,12);text(g,'NEXRAD STORM TRACKS',x+20,y+32,`800 17px ${FD}`,'#ffb21e','left','alphabetic',2);lines.forEach((l,i)=>text(g,l,x+20,y+60+i*26,f,'#ffffff','left','alphabetic',1.5));g.restore()}}}}}
-function drawTracks(g,sc,P,t){
+function drawTracks(g,sc,P,t,sm=1){
   const q=ease((t-.8)/1);if(q<=0)return;
   (sc.tracks||[]).forEach(tr=>{const L=tr.mph*tr.mins/60*q;const left=[],right=[],mid=[];
     for(let i=0;i<=30;i++){const d=L*i/30;const h=coneHalf(d);const a=trackPoint(tr,d,-h),b=trackPoint(tr,d,h),c=trackPoint(tr,d);left.push([P.x(a[0]),P.y(a[1])]);right.push([P.x(b[0]),P.y(b[1])]);mid.push([P.x(c[0]),P.y(c[1])])}
     g.save();g.lineJoin='round';g.lineCap='round';const p=new Path2D();left.forEach(([x,y],i)=>i?p.lineTo(x,y):p.moveTo(x,y));right.slice().reverse().forEach(([x,y])=>p.lineTo(x,y));p.closePath();
     const gr=g.createLinearGradient(mid[0][0],mid[0][1],mid[30][0],mid[30][1]);gr.addColorStop(0,'rgba(255,178,30,.42)');gr.addColorStop(1,'rgba(255,178,30,.1)');g.fillStyle=gr;g.fill(p);
-    g.setLineDash([12,9]);g.strokeStyle='rgba(255,210,120,.9)';g.lineWidth=2.5;g.stroke(p);g.setLineDash([]);
-    const ln=new Path2D();mid.forEach(([x,y],i)=>i?ln.lineTo(x,y):ln.moveTo(x,y));g.strokeStyle='rgba(0,0,0,.7)';g.lineWidth=9;g.stroke(ln);g.strokeStyle='#ffffff';g.lineWidth=4.5;g.stroke(ln);
-    const e=mid[30],e2=mid[27];const an=Math.atan2(e[1]-e2[1],e[0]-e2[0]);g.fillStyle='#ffffff';g.beginPath();g.moveTo(e[0]+Math.cos(an)*18,e[1]+Math.sin(an)*18);g.lineTo(e[0]+Math.cos(an+2.4)*18,e[1]+Math.sin(an+2.4)*18);g.lineTo(e[0]+Math.cos(an-2.4)*18,e[1]+Math.sin(an-2.4)*18);g.closePath();g.fill();
+    g.setLineDash([12*sm,9*sm]);g.strokeStyle='rgba(255,210,120,.9)';g.lineWidth=2.5*sm;g.stroke(p);g.setLineDash([]);
+    const ln=new Path2D();mid.forEach(([x,y],i)=>i?ln.lineTo(x,y):ln.moveTo(x,y));g.strokeStyle='rgba(0,0,0,.7)';g.lineWidth=9*sm;g.stroke(ln);g.strokeStyle='#ffffff';g.lineWidth=4.5*sm;g.stroke(ln);
+    const e=mid[30],e2=mid[27];const an=Math.atan2(e[1]-e2[1],e[0]-e2[0]);g.fillStyle='#ffffff';g.beginPath();g.moveTo(e[0]+Math.cos(an)*18*sm,e[1]+Math.sin(an)*18*sm);g.lineTo(e[0]+Math.cos(an+2.4)*18*sm,e[1]+Math.sin(an+2.4)*18*sm);g.lineTo(e[0]+Math.cos(an-2.4)*18*sm,e[1]+Math.sin(an-2.4)*18*sm);g.closePath();g.fill();
     for(let m=15;m<=tr.mins;m+=15){const d=tr.mph*m/60;if(d>L)break;const c=trackPoint(tr,d),s1=trackPoint(tr,d,-coneHalf(d)*.5),s2=trackPoint(tr,d,coneHalf(d)*.5);
-      g.strokeStyle='#ffffff';g.lineWidth=3;g.beginPath();g.moveTo(P.x(s1[0]),P.y(s1[1]));g.lineTo(P.x(s2[0]),P.y(s2[1]));g.stroke();
-      const lp=trackPoint(tr,d,coneHalf(d)+2);g.save();g.shadowColor='rgba(0,0,0,.9)';g.shadowBlur=6;text(g,fmtTime(tr.t0+m*60e3),P.x(lp[0]),P.y(lp[1]),`800 24px ${FD}`,'#ffd27a','center','middle',1);g.restore()}
-    const s=[P.x(tr.lon),P.y(tr.lat)];g.fillStyle='#d7263d';g.strokeStyle='#ffffff';g.lineWidth=3.5;g.beginPath();g.arc(s[0],s[1],11,0,7);g.fill();g.stroke();g.restore()});
+      g.strokeStyle='#ffffff';g.lineWidth=3*sm;g.beginPath();g.moveTo(P.x(s1[0]),P.y(s1[1]));g.lineTo(P.x(s2[0]),P.y(s2[1]));g.stroke();
+      const lp=trackPoint(tr,d,coneHalf(d)+2);g.save();g.shadowColor='rgba(0,0,0,.9)';g.shadowBlur=6;text(g,fmtTime(tr.t0+m*60e3),P.x(lp[0]),P.y(lp[1]),`800 ${Math.round(24*sm)}px ${FD}`,'#ffd27a','center','middle',1);g.restore()}
+    const s=[P.x(tr.lon),P.y(tr.lat)];g.fillStyle='#d7263d';g.strokeStyle='#ffffff';g.lineWidth=3.5*sm;g.beginPath();g.arc(s[0],s[1],11*sm,0,7);g.fill();g.stroke();g.restore()});
   if(q>=1&&sc.showEtas!==false)etaShown(sc,8).forEach(e=>{const x=P.x(e.lon),y=P.y(e.lat);const tm=fmtTime(e.eta);const f=`800 22px ${FD}`;const w=measure(g,tm,f,1)+18;
-    void w;g.fillStyle='#ffb21e';g.strokeStyle='#0a1a3a';g.lineWidth=3;g.beginPath();g.arc(x,y,9,0,7);g.fill();g.stroke();if(!CITIES[e.k]&&P.north-P.south<2.6)outlinedText(g,e.n.toUpperCase(),x-14,y-4,`700 20px ${FD}`,'#ffffff','right')});
+    void w;g.fillStyle='#ffb21e';g.strokeStyle='#0a1a3a';g.lineWidth=3*sm;g.beginPath();g.arc(x,y,9*sm,0,7);g.fill();g.stroke();if(!CITIES[e.k]&&P.north-P.south<2.6)outlinedText(g,e.n.toUpperCase(),x-14*sm,y-4*sm,`700 ${Math.round(20*sm)}px ${FD}`,'#ffffff','right')});
 }
-function drawEtaBox(g,sc,t){if(!(sc.tracks||[]).length||sc.showEtas===false)return;const q=ease((t-1.3)/.5);if(q<=0)return;const list=etaShown(sc,7);
-  const x=70,y=226,w=430,rh=46,h=64+Math.max(1,list.length)*rh;g.save();g.globalAlpha=q;g.translate(-40*(1-q),0);glass(g,x,y,w,h,12);
+function drawEtaBox(g,sc,t){if(!(sc.tracks||[]).length||sc.showEtas===false)return;const q=ease((t-1.3)/.5);if(q<=0)return;const four=+sc.split===4&&splitOn(sc);const list=etaShown(sc,four?4:7);
+  const x=70,y=226,w=430,rh=46,h=64+Math.max(1,list.length)*rh;g.save();g.globalAlpha=q;g.translate(-40*(1-q),0);if(four){g.translate(x,y);g.scale(.72,.72);g.translate(-x,-y)}glass(g,x,y,w,h,12);
   text(g,'STORM ARRIVAL',x+26,y+40,`800 26px ${FD}`,'#ffb21e','left','alphabetic',3);
   if(!list.length)text(g,'NO TOWNS IN THE PATH',x+26,y+92,`700 24px ${FD}`,'#c8d4e8','left','alphabetic',1.5);
   list.forEach((e,i)=>{const yy=y+56+i*rh;if(i)g.fillStyle='rgba(255,255,255,.06)',g.fillRect(x+20,yy,w-40,1);let nm=e.n.toUpperCase();const f=`700 28px ${FD}`;while(measure(g,nm,f,1)>w-190&&nm.length>4)nm=nm.slice(0,-2)+'…';
@@ -2179,11 +2179,11 @@ function renderRadarMap(g,sc,t,o){
     if(im&&im.complete&&im.naturalWidth){g.globalAlpha*=.95;g.drawImage(im,0,0,W,H)}else if(S.ok===false){g.globalCompositeOperation='source-over';g.imageSmoothingEnabled=true;g.drawImage(satSim(rk),0,0,W,H);hud.sim=true}
     hud.tag=hud.sim?'SATELLITE · SIMULATED':'GOES-EAST '+SAT_NAME[prod];hud.time=hud.sim?fmtTime(Date.now()):'LATEST';hud.live=!hud.sim}
   g.restore();
-  g.drawImage(mapOverlay(rk),0,0);drawCounties(g,sc);if(sc.bold!==false)g.drawImage(radarBorders(rk),0,0);if(EUR)drawEuWarnings(g,sc,t);else{drawSpc(g,sc,P,t);drawAlerts(g,sc,t);drawAlertHighlight(g,sc,t)}if(!o.noLabels){drawFronts(g,sc,P,o,t);g._fr=1;}drawTracks(g,sc,P,t);
+  g.drawImage(mapOverlay(rk),0,0);drawCounties(g,sc);if(sc.bold!==false)g.drawImage(radarBorders(rk),0,0);if(EUR)drawEuWarnings(g,sc,t);else{drawSpc(g,sc,P,t);drawAlerts(g,sc,t);drawAlertHighlight(g,sc,t)}if(!o.noLabels){drawFronts(g,sc,P,o,t);g._fr=1;}drawTracks(g,sc,P,t,o.split===4?1.7:1);
   if(!o.noCities)radarCities(rk).forEach(c=>drawCityLabel(g,c));if(!EUR)drawRadarExtras(g,sc,P,t);if(!EUR&&sc.autoMarks)drawAutoMarks(g,sc,P,t,o);if(sc.cells&&!EUR&&((prod==='composite'&&radarState(sc).mode==='live')||isSite(prod)))drawCells(g,sc,P,t);
   if(isSite(prod)&&RADAR_SITES[sc.site||'CCX']){const s=RADAR_SITES[sc.site||'CCX'];const x=P.x(s[2]),y=P.y(s[1]);g.save();g.strokeStyle='#ffffff';g.lineWidth=3;g.beginPath();g.moveTo(x-9,y);g.lineTo(x+9,y);g.moveTo(x,y-9);g.lineTo(x,y+9);g.stroke();g.restore()}
   if(!o.noLabels)drawMapLabels(g,sc,P,o,t);if(hud.siteDown)centerMsg(g,hud.siteDown);
-  if(o.interactive&&draft&&draft.kind==='track'){g.save();g.strokeStyle='#ffb21e';g.lineWidth=5;g.setLineDash([12,8]);g.beginPath();g.moveTo(draft.a[0],draft.a[1]);g.lineTo(draft.b[0],draft.b[1]);g.stroke();g.restore()}
+  if(o.interactive&&draft&&draft.kind==='track'){const sm=o.split===4?1.7:1;g.save();g.strokeStyle='#ffb21e';g.lineWidth=5*sm;g.setLineDash([12*sm,8*sm]);g.beginPath();g.moveTo(draft.a[0],draft.a[1]);g.lineTo(draft.b[0],draft.b[1]);g.stroke();g.restore()}
   return hud;
 }
 function renderRadarHud(g,sc,t,o,hud,sc0){
@@ -2223,6 +2223,10 @@ function radarClickProj(sc){const cr=cardRegion(sc);return proj(cr?cr.key:region
 function onAlertCard(sc,x,y){return sc.showCard!==false&&!!findAlert(sc.alertSel)&&x>W-690&&y>200&&y<H-(tickOn()?64:0)-120}
 /* Split-screen radar: 2 or 4 synced panels of different products over the same view */
 const spBufs=[],SPLIT_NAME={composite:'RADAR',siteref:'REFLECTIVITY',sitevel:'VELOCITY',sitesrv:'STORM-RELATIVE',sitecc:'DEBRIS (CC)',sitezdr:'DROP SHAPE',sitehca:'PRECIP TYPE'};
+/* Split radar: map a screen point in a pane back to the full-frame map that pane shows (2 panes crop the middle half, 4 panes are scaled by half) */
+const splitOn=sc=>!!sc&&sc.type==='radar'&&+sc.split>1&&!cardRegion(sc);
+function splitPane(sc,p){if(!splitOn(sc))return-1;return(p[0]<W/2?0:1)+(+sc.split===2?0:p[1]<H/2?0:2)}
+function splitPt(sc,p,i){if(i==null)i=splitPane(sc,p);if(i<0)return p;const px=(i%2)*W/2;if(+sc.split===2)return[p[0]-px+W/4,p[1]];const py=Math.floor(i/2)*H/2;return[(p[0]-px)*2,(p[1]-py)*2]}
 const splitProds=sc=>{const d=+sc.split===2?['siteref','sitesrv']:['siteref','sitesrv','sitecc','sitehca'];return d.map((p,i)=>(sc.splitP&&sc.splitP[i])||p)};
 function renderRadar(g,sc0,t,o){RKEYS={};
   const fl=flightState(sc0,t,o);let sHud,hud;const cr=fl?null:cardRegion(sc0);
@@ -5025,8 +5029,8 @@ cv.addEventListener('pointerdown',e=>{
   if(tool==='erase'&&isMapType(sc.type)){const P2=sceneProj(sc);const ci=(sc.centers||[]).findIndex(C=>Math.hypot(P2.x(C.lon)-p[0],P2.y(C.lat)-p[1])<64);if(ci>=0){sc.centers.splice(ci,1);sel=null;save();renderInspector();queueThumbs();return}
     const fi=(sc.fronts||[]).findIndex(F=>{const q=chaikin(F.pts.map(([lo,la])=>[P2.x(lo),P2.y(la)]),2);return q.some(([x,y])=>Math.hypot(x-p[0],y-p[1])<28)});if(fi>=0){sc.fronts.splice(fi,1);sel=null;save();renderInspector();queueThumbs();return}}
   if(tool==='erase'){const i=sc.tele.findIndex(s=>s.pts.some(q=>Math.hypot(q[0]-p[0],q[1]-p[1])<28)||(s.tool!=='pen'&&s.tool!=='arrow'&&near(s,p)));if(i>=0){sc.tele.splice(i,1);save();queueThumbs()}return}
-  if(tool==='track'){if(sc.type==='radar')draft={kind:'track',a:p,b:p};return}
-  if(tool==='probe'&&isMapType(sc.type)){const P2=sceneProj(sc);sc.probe={lon:P2.lon(p[0]),lat:P2.lat(p[1])};loadProbe(sc.probe);save();renderInspector();queueThumbs();return}
+  if(tool==='track'){if(sc.type==='radar'){const pn=splitPane(sc,p),q=splitPt(sc,p,pn);draft={kind:'track',a:q,b:q,pane:pn}}return}
+  if(tool==='probe'&&isMapType(sc.type)){const P2=sceneProj(sc),q=splitPt(sc,p);sc.probe={lon:P2.lon(q[0]),lat:P2.lat(q[1])};loadProbe(sc.probe);save();renderInspector();queueThumbs();return}
   if(tool==='svpath'&&sc.type==='survey'){const P2=sceneProj(sc);draft={kind:'svpath',id:sc.id,pts:[[P2.lon(p[0]),P2.lat(p[1])]],last:p,len:0};return}
   if(tool==='front'&&isMapType(sc.type)){const P2=sceneProj(sc);const k=$('#frontKind').value||'cold';const lon=P2.lon(p[0]),lat=P2.lat(p[1]);
     if(k==='H'||k==='L'){sc.centers=sc.centers||[];sc.centers.push({kind:k,lon,lat,mb:''});sel={kind:'center',i:sc.centers.length-1};dragging={kind:'center',i:sel.i,dx:0,dy:0};save();renderInspector();queueThumbs();return}
@@ -5039,7 +5043,7 @@ cv.addEventListener('pointerdown',e=>{
   if(tool==='total'){sc.totals.push({lon:P.lon(p[0]),lat:P.lat(p[1]),v:window._totVal||'4"'});sel={kind:'total',i:sc.totals.length-1};dragging={kind:'total',i:sel.i,dx:0,dy:0};save();renderInspector();queueThumbs();return}
   if(tool==='select'&&sc.type==='briefing'&&p[0]>824&&p[1]>220){dragging={kind:'bpan',sx:p[0],sy:p[1],P0:proj(brfRegion(sc)),lon0:+sc.plon||0,lat0:+sc.plat||0,t:0};cv.style.cursor='grabbing';return}
   const startPan=()=>{dragging={kind:'pan',sx:p[0],sy:p[1],v0:pendingView&&pendingView.id===sc.id?pendingView.view:getView(sc),moved:false};cv.style.cursor='grabbing'};
-  if(sc.type==='radar'){dragging={kind:'pan',sx:p[0],sy:p[1],v0:pendingView&&pendingView.id===sc.id?pendingView.view:getView(sc),moved:false};cv.style.cursor='grabbing';return}
+  if(sc.type==='radar'){const pn=splitPane(sc,p),q=splitPt(sc,p,pn);dragging={kind:'pan',pane:pn,sx:q[0],sy:q[1],v0:pendingView&&pendingView.id===sc.id?pendingView.view:getView(sc),moved:false};cv.style.cursor='grabbing';return}
   if(sc.type==='temps'){for(let i=hits.labels.length-1;i>=0;i--){const h=hits.labels[i];if(inside(p,h)){const o=sc.offsets[h.k]||[0,-70];dragging={kind:'label',k:h.k,sx:p[0],sy:p[1],o:[...o]};return}}}
   if(sc.type==='snow'){for(let i=hits.totals.length-1;i>=0;i--){const h=hits.totals[i];if(inside(p,h)){sel={kind:'total',i:h.i};const t=sc.totals[h.i];dragging={kind:'total',i:h.i,dx:P.x(t.lon)-p[0],dy:P.y(t.lat)-p[1]};renderInspector();return}}
     const order=sc.bands.map((b,i)=>({b,i})).sort((a,b)=>b.b.r-a.b.r);const hit=order.find(({b})=>ctx.isPointInPath(smoothPath(b.pts.map(([lo,la])=>[P.x(lo),P.y(la)])),p[0],p[1]));
@@ -5054,13 +5058,13 @@ cv.addEventListener('pointermove',e=>{
   const p=toCanvas(e);const sc=scene();
   if(draft&&draft.kind==='tele'){const s=draft.s;if(s.tool==='line'||s.tool==='circle'){s.pts[1]=p}else{const l=s.pts[s.pts.length-1];if(Math.hypot(p[0]-l[0],p[1]-l[1])>4)s.pts.push(p)}return}
   if(draft&&draft.kind==='band'){if(Math.hypot(p[0]-draft.last[0],p[1]-draft.last[1])>9){const P=sceneProj(sc);draft.pts.push([P.lon(p[0]),P.lat(p[1])]);draft.last=p}return}
-  if(draft&&draft.kind==='track'){draft.b=p;return}
+  if(draft&&draft.kind==='track'){draft.b=splitPt(sc,p,draft.pane);return}
   if(draft&&draft.kind==='svpath'){const dd=Math.hypot(p[0]-draft.last[0],p[1]-draft.last[1]);if(dd>8){const P2=sceneProj(sc);draft.pts.push([P2.lon(p[0]),P2.lat(p[1])]);draft.last=p;draft.len+=dd}return}
   if(draft&&draft.kind==='front'){const dd=Math.hypot(p[0]-draft.last[0],p[1]-draft.last[1]);if(dd>10){const P2=sceneProj(sc);draft.pts.push([P2.lon(p[0]),P2.lat(p[1])]);draft.last=p;draft.len+=dd}return}
   if(dragging&&dragging.kind==='center'){const P2=sceneProj(sc);const C=(sc.centers||[])[dragging.i];if(C){C.lon=P2.lon(p[0]+dragging.dx);C.lat=P2.lat(p[1]+dragging.dy)}return}
   if(dragging&&dragging.kind==='mlabel'){const P2=sceneProj(sc);const L=sc.labels[dragging.i];if(L){L.lon=P2.lon(p[0]+dragging.dx);L.lat=P2.lat(p[1]+dragging.dy)}return}
   if(dragging&&dragging.kind==='bpan'){dragging.last=p;const now=performance.now();if(now-dragging.t>110){dragging.t=now;bpanAt(sc,dragging,p)}return}
-if(dragging&&dragging.kind==='pan'){const dx=p[0]-dragging.sx,dy=p[1]-dragging.sy;if(!dragging.moved&&Math.hypot(dx,dy)>6)dragging.moved=true;if(dragging.moved){const v=dragging.v0;setPending(sc,clampView({lon:v.lon-dx/W*lonSpanOf(v),lat:v.lat+dy/H*v.latSpan,latSpan:v.latSpan}))}return}
+if(dragging&&dragging.kind==='pan'){if(dragging.pane>=0)p=splitPt(sc,p,dragging.pane);const dx=p[0]-dragging.sx,dy=p[1]-dragging.sy;if(!dragging.moved&&Math.hypot(dx,dy)>6)dragging.moved=true;if(dragging.moved){const v=dragging.v0;setPending(sc,clampView({lon:v.lon-dx/W*lonSpanOf(v),lat:v.lat+dy/H*v.latSpan,latSpan:v.latSpan}))}return}
   if(dragging&&dragging.kind==='label'){sc.offsets[dragging.k]=[Math.round(dragging.o[0]+p[0]-dragging.sx),Math.round(dragging.o[1]+p[1]-dragging.sy)];return}
   if(dragging&&dragging.kind==='total'){const P=sceneProj(sc);const t=sc.totals[dragging.i];t.lon=P.lon(p[0]+dragging.dx);t.lat=P.lat(p[1]+dragging.dy);t.auto=false;return}
   if(tool==='select'&&sc.type==='radar'){if(onAlertCard(sc,p[0],p[1])){cv.style.cursor='pointer';return}const R2=radarClickProj(sc);const hitA=isEU(sc.region)?euCountryAt(sc,R2.lon(p[0]),R2.lat(p[1])):alertAt(sc,R2.lon(p[0]),R2.lat(p[1]));cv.style.cursor=hitA?'pointer':'grab';return}
@@ -5081,7 +5085,7 @@ const endPtr=(e)=>{const sc=scene();if(dragging&&dragging.kind==='bpan'){const d
     const P2=sceneProj(sc);const lon=P2.lon(d.a[0]),lat=P2.lat(d.a[1]),lon2=P2.lon(d.b[0]),lat2=P2.lat(d.b[1]);const ex=(lon2-lon)*Math.cos(lat*Math.PI/180),ny=lat2-lat;
     const dir=(Math.atan2(ex,ny)*180/Math.PI+360)%360;sc.tracks=sc.tracks||[];sc.tracks.push({id:uid(),lon,lat,dir:Math.round(dir),mph:+(window._trackMph||30),t0:Date.now(),mins:sc.trackMins||60});save();renderInspector();queueThumbs();return}
   if(dragging){save();queueThumbs()}draft=null;dragging=null};
-cv.addEventListener('wheel',e=>{const sc=scene();if(!canPan(sc)||(playing&&clickMode()))return;e.preventDefault();const p=toCanvas(e);const v=pendingView&&pendingView.id===sc.id?pendingView.view:getView(sc);setPending(sc,zoomAt(v,p[0],p[1],Math.exp(clamp(e.deltaY,-120,120)*.0025)))},{passive:false});
+cv.addEventListener('wheel',e=>{const sc=scene();if(!canPan(sc)||(playing&&clickMode()))return;e.preventDefault();const p=splitPt(sc,toCanvas(e));const v=pendingView&&pendingView.id===sc.id?pendingView.view:getView(sc);setPending(sc,zoomAt(v,p[0],p[1],Math.exp(clamp(e.deltaY,-120,120)*.0025)))},{passive:false});
 cv.addEventListener('pointerup',endPtr);cv.addEventListener('pointercancel',endPtr);
 cv.addEventListener('dblclick',e=>{const sc=scene();if(sc.type!=='temps'||tool!=='select')return;const p=toCanvas(e);const h=hits.labels.find(h=>inside(p,h));if(h){sc.cityList=mapCities(sc).filter(x=>x!==h.k);save();renderInspector();queueThumbs()}});
 function deleteSel(){const sc=scene();if(!sel)return;if(sel.kind==='mlabel')sc.labels.splice(sel.i,1);if(sel.kind==='band')sc.bands.splice(sel.i,1);if(sel.kind==='total')sc.totals.splice(sel.i,1);if(sel.kind==='center')(sc.centers||[]).splice(sel.i,1);if(sel.kind==='front')(sc.fronts||[]).splice(sel.i,1);sel=null;save();renderInspector();queueThumbs()}
