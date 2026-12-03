@@ -16,6 +16,8 @@ Broadcast-style weather graphics app for PA, the Northeast, the US and Europe. O
 - Phone remote relays commands through ntfy.sh (topic `wgs-<code>`); the studio only acts on messages marked from the remote.
 - My forecast (`show.settings.myFc[city][YYYY-MM-DD]`) overrides the daily forecast through `getDaily()` and bends hourly temps through `getHourly()`. Read forecasts through those two, not `data.daily`/`data.hourly`.
 - Spanish mode (`show.settings.lang='es'`) translates through `tr()` inside `text()` and `measure()`; add new on-air labels to `ES_DICT`.
+- Channel mode (`show.settings.chOn`): the rundown always loops, `chanNext()` skips scenes outside their day parts (`sc.parts`) or with nothing to show (`sceneEmpty()`), and a breaking cut-in holds for `chHold` minutes. Read the next scene through `nextIdx()`.
+- Solo recording (File menu) can add the microphone and studio sounds (`SND.recDest`) and burn live captions into the picture (`drawCaptions`).
 - Saved shows live in localStorage key `wgs-show-v2`. New default scenes for existing users go in through a one-time `show.settings.<flag>` migration. New devices start with an empty show (`blankShow()`, all migration flags set); Show > Reset to starter rundown loads the sample show.
 
 ## Tests
