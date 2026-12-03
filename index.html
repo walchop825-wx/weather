@@ -255,7 +255,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-03 · 215</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-03 · 216</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -2235,7 +2235,7 @@ function renderRadar(g,sc0,t,o){RKEYS={};
     g.fillStyle='#071226';g.fillRect(0,0,W,H);drawViewInto(g,fbA,fl.A,fl.V,1);drawViewInto(g,fbB,fl.B,fl.V,clamp((fl.u-.25)/.5));sHud=sB}
   else if(cr){const q=cr.card?ease(Math.min(t-.6,performance.now()/1000-alertSelStart)/.5):1;sHud=Object.assign({},sc0,{region:cr.key});g.save();g.fillStyle='#071226';g.fillRect(0,0,W,H);g.translate(cr.dx*(1-q),0);hud=renderRadarMap(g,sHud,t,o);g.restore()}
   else if(+sc0.split>1){sHud=sceneAt(sc0,sc0.view);const n=+sc0.split===2?2:4,prods=splitProds(sc0);if(!spBufs[0])for(let i=0;i<4;i++){const c=document.createElement('canvas');c.width=W;c.height=H;spBufs.push(c)}
-    g.fillStyle='#071226';g.fillRect(0,0,W,H);prods.slice(0,n).forEach((p,i)=>{const c=spBufs[i],gg=c.getContext('2d');gg.setTransform(1,0,0,1,0,0);gg.clearRect(0,0,W,H);const h2=renderRadarMap(gg,Object.assign({},sHud,{product:p}),t,Object.assign({},o,{noLabels:i>0,split:n}));if(i===0)hud=h2;
+    g.fillStyle='#071226';g.fillRect(0,0,W,H);prods.slice(0,n).forEach((p,i)=>{const c=spBufs[i],gg=c.getContext('2d');gg.setTransform(1,0,0,1,0,0);gg.clearRect(0,0,W,H);const h2=renderRadarMap(gg,Object.assign({},sHud,{product:p}),t,Object.assign({},o,{split:n}));if(i===0)hud=h2;
       const pw=W/2,ph=n===2?H:H/2,px=(i%2)*pw,py=n===2?0:Math.floor(i/2)*ph;if(n===2)g.drawImage(c,W/4,0,W/2,H,px,py,pw,ph);else g.drawImage(c,0,0,W,H,px,py,pw,ph);
       const lab=SPLIT_NAME[p]||p.toUpperCase(),lf=`800 ${n===2?24:20}px ${FD}`,lw=measure(g,lab,lf,2)+28,ly=py+(n===2?H-(tickOn()?64:0)-60:ph-50);g.fillStyle='rgba(7,18,38,.82)';rr(g,px+18,ly,lw,36,8);g.fill();g.fillStyle=BA();g.fillRect(px+18,ly,5,36);text(g,lab,px+32,ly+26,lf,'#ffffff','left','alphabetic',2)});
     g.fillStyle='rgba(255,255,255,.85)';g.fillRect(W/2-2,0,4,H);if(n===4)g.fillRect(0,H/2-2,W,4);hud=Object.assign({},hud,{prod:'__split',covered:false,ub:false})}
@@ -5023,14 +5023,17 @@ cv.addEventListener('pointermove',e=>{if(e.pointerType!=='touch'||!touchPts.has(
   const dx=I.m[0]-pinch.m0[0],dy=I.m[1]-pinch.m0[1];if(dx||dy)v=clampView({lon:v.lon-dx/W*lonSpanOf(v),lat:v.lat+dy/H*v.latSpan,latSpan:v.latSpan});setPending(sc,v)},{capture:true});
 const endTouch=e=>{if(e.pointerType!=='touch')return;touchPts.delete(e.pointerId);if(pinch){e.stopImmediatePropagation();if(touchPts.size<2){pinch=null;dragging=null;cv.style.cursor=''}}};
 cv.addEventListener('pointerup',endTouch,{capture:true});cv.addEventListener('pointercancel',endTouch,{capture:true});
+let ptrPane=-1;
 cv.addEventListener('pointerdown',e=>{
-  const p=toCanvas(e);const sc=scene();if(playing&&clickMode()){takeNext();return}if(stepRunning()&&(playing||tool==='select')){advanceStep();return}cv.setPointerCapture(e.pointerId);if(trans)return;
+  let p=toCanvas(e);const sc=scene();if(playing&&clickMode()){takeNext();return}if(stepRunning()&&(playing||tool==='select')){advanceStep();return}cv.setPointerCapture(e.pointerId);if(trans)return;
   if(['pen','arrow','line','circle'].includes(tool)){draft={kind:'tele',s:{tool,color:penColor,w:+$('#penW').value,pts:[p]}};return}
+  // Split radar: everything placed on the map works in the full-frame map coordinates of the panel that was clicked
+  const ps=p;ptrPane=splitPane(sc,p);if(ptrPane>=0)p=splitPt(sc,p,ptrPane);
   if(tool==='erase'&&isMapType(sc.type)){const P2=sceneProj(sc);const ci=(sc.centers||[]).findIndex(C=>Math.hypot(P2.x(C.lon)-p[0],P2.y(C.lat)-p[1])<64);if(ci>=0){sc.centers.splice(ci,1);sel=null;save();renderInspector();queueThumbs();return}
     const fi=(sc.fronts||[]).findIndex(F=>{const q=chaikin(F.pts.map(([lo,la])=>[P2.x(lo),P2.y(la)]),2);return q.some(([x,y])=>Math.hypot(x-p[0],y-p[1])<28)});if(fi>=0){sc.fronts.splice(fi,1);sel=null;save();renderInspector();queueThumbs();return}}
-  if(tool==='erase'){const i=sc.tele.findIndex(s=>s.pts.some(q=>Math.hypot(q[0]-p[0],q[1]-p[1])<28)||(s.tool!=='pen'&&s.tool!=='arrow'&&near(s,p)));if(i>=0){sc.tele.splice(i,1);save();queueThumbs()}return}
-  if(tool==='track'){if(sc.type==='radar'){const pn=splitPane(sc,p),q=splitPt(sc,p,pn);draft={kind:'track',a:q,b:q,pane:pn}}return}
-  if(tool==='probe'&&isMapType(sc.type)){const P2=sceneProj(sc),q=splitPt(sc,p);sc.probe={lon:P2.lon(q[0]),lat:P2.lat(q[1])};loadProbe(sc.probe);save();renderInspector();queueThumbs();return}
+  if(tool==='erase'){const i=sc.tele.findIndex(s=>s.pts.some(q=>Math.hypot(q[0]-ps[0],q[1]-ps[1])<28)||(s.tool!=='pen'&&s.tool!=='arrow'&&near(s,ps)));if(i>=0){sc.tele.splice(i,1);save();queueThumbs()}return}
+  if(tool==='track'){if(sc.type==='radar')draft={kind:'track',a:p,b:p};return}
+  if(tool==='probe'&&isMapType(sc.type)){const P2=sceneProj(sc);sc.probe={lon:P2.lon(p[0]),lat:P2.lat(p[1])};loadProbe(sc.probe);save();renderInspector();queueThumbs();return}
   if(tool==='svpath'&&sc.type==='survey'){const P2=sceneProj(sc);draft={kind:'svpath',id:sc.id,pts:[[P2.lon(p[0]),P2.lat(p[1])]],last:p,len:0};return}
   if(tool==='front'&&isMapType(sc.type)){const P2=sceneProj(sc);const k=$('#frontKind').value||'cold';const lon=P2.lon(p[0]),lat=P2.lat(p[1]);
     if(k==='H'||k==='L'){sc.centers=sc.centers||[];sc.centers.push({kind:k,lon,lat,mb:''});sel={kind:'center',i:sc.centers.length-1};dragging={kind:'center',i:sel.i,dx:0,dy:0};save();renderInspector();queueThumbs();return}
@@ -5043,7 +5046,7 @@ cv.addEventListener('pointerdown',e=>{
   if(tool==='total'){sc.totals.push({lon:P.lon(p[0]),lat:P.lat(p[1]),v:window._totVal||'4"'});sel={kind:'total',i:sc.totals.length-1};dragging={kind:'total',i:sel.i,dx:0,dy:0};save();renderInspector();queueThumbs();return}
   if(tool==='select'&&sc.type==='briefing'&&p[0]>824&&p[1]>220){dragging={kind:'bpan',sx:p[0],sy:p[1],P0:proj(brfRegion(sc)),lon0:+sc.plon||0,lat0:+sc.plat||0,t:0};cv.style.cursor='grabbing';return}
   const startPan=()=>{dragging={kind:'pan',sx:p[0],sy:p[1],v0:pendingView&&pendingView.id===sc.id?pendingView.view:getView(sc),moved:false};cv.style.cursor='grabbing'};
-  if(sc.type==='radar'){const pn=splitPane(sc,p),q=splitPt(sc,p,pn);dragging={kind:'pan',pane:pn,sx:q[0],sy:q[1],v0:pendingView&&pendingView.id===sc.id?pendingView.view:getView(sc),moved:false};cv.style.cursor='grabbing';return}
+  if(sc.type==='radar'){dragging={kind:'pan',sx:p[0],sy:p[1],v0:pendingView&&pendingView.id===sc.id?pendingView.view:getView(sc),moved:false};cv.style.cursor='grabbing';return}
   if(sc.type==='temps'){for(let i=hits.labels.length-1;i>=0;i--){const h=hits.labels[i];if(inside(p,h)){const o=sc.offsets[h.k]||[0,-70];dragging={kind:'label',k:h.k,sx:p[0],sy:p[1],o:[...o]};return}}}
   if(sc.type==='snow'){for(let i=hits.totals.length-1;i>=0;i--){const h=hits.totals[i];if(inside(p,h)){sel={kind:'total',i:h.i};const t=sc.totals[h.i];dragging={kind:'total',i:h.i,dx:P.x(t.lon)-p[0],dy:P.y(t.lat)-p[1]};renderInspector();return}}
     const order=sc.bands.map((b,i)=>({b,i})).sort((a,b)=>b.b.r-a.b.r);const hit=order.find(({b})=>ctx.isPointInPath(smoothPath(b.pts.map(([lo,la])=>[P.x(lo),P.y(la)])),p[0],p[1]));
@@ -5055,16 +5058,17 @@ cv.addEventListener('pointerdown',e=>{
 function near(s,p){const a=s.pts[0],b=s.pts[s.pts.length-1];if(s.tool==='circle'){const cx=(a[0]+b[0])/2,cy=(a[1]+b[1])/2,rx=Math.abs(b[0]-a[0])/2||1,ry=Math.abs(b[1]-a[1])/2||1;const d=Math.hypot((p[0]-cx)/rx,(p[1]-cy)/ry);return Math.abs(d-1)<.15}
   const l2=(b[0]-a[0])**2+(b[1]-a[1])**2||1;const t=clamp(((p[0]-a[0])*(b[0]-a[0])+(p[1]-a[1])*(b[1]-a[1]))/l2);return Math.hypot(p[0]-(a[0]+t*(b[0]-a[0])),p[1]-(a[1]+t*(b[1]-a[1])))<24}
 cv.addEventListener('pointermove',e=>{
-  const p=toCanvas(e);const sc=scene();
+  let p=toCanvas(e);const sc=scene();
   if(draft&&draft.kind==='tele'){const s=draft.s;if(s.tool==='line'||s.tool==='circle'){s.pts[1]=p}else{const l=s.pts[s.pts.length-1];if(Math.hypot(p[0]-l[0],p[1]-l[1])>4)s.pts.push(p)}return}
+  {const pn=draft||dragging?ptrPane:splitPane(sc,p);if(pn>=0&&splitOn(sc))p=splitPt(sc,p,pn)}
   if(draft&&draft.kind==='band'){if(Math.hypot(p[0]-draft.last[0],p[1]-draft.last[1])>9){const P=sceneProj(sc);draft.pts.push([P.lon(p[0]),P.lat(p[1])]);draft.last=p}return}
-  if(draft&&draft.kind==='track'){draft.b=splitPt(sc,p,draft.pane);return}
+  if(draft&&draft.kind==='track'){draft.b=p;return}
   if(draft&&draft.kind==='svpath'){const dd=Math.hypot(p[0]-draft.last[0],p[1]-draft.last[1]);if(dd>8){const P2=sceneProj(sc);draft.pts.push([P2.lon(p[0]),P2.lat(p[1])]);draft.last=p;draft.len+=dd}return}
   if(draft&&draft.kind==='front'){const dd=Math.hypot(p[0]-draft.last[0],p[1]-draft.last[1]);if(dd>10){const P2=sceneProj(sc);draft.pts.push([P2.lon(p[0]),P2.lat(p[1])]);draft.last=p;draft.len+=dd}return}
   if(dragging&&dragging.kind==='center'){const P2=sceneProj(sc);const C=(sc.centers||[])[dragging.i];if(C){C.lon=P2.lon(p[0]+dragging.dx);C.lat=P2.lat(p[1]+dragging.dy)}return}
   if(dragging&&dragging.kind==='mlabel'){const P2=sceneProj(sc);const L=sc.labels[dragging.i];if(L){L.lon=P2.lon(p[0]+dragging.dx);L.lat=P2.lat(p[1]+dragging.dy)}return}
   if(dragging&&dragging.kind==='bpan'){dragging.last=p;const now=performance.now();if(now-dragging.t>110){dragging.t=now;bpanAt(sc,dragging,p)}return}
-if(dragging&&dragging.kind==='pan'){if(dragging.pane>=0)p=splitPt(sc,p,dragging.pane);const dx=p[0]-dragging.sx,dy=p[1]-dragging.sy;if(!dragging.moved&&Math.hypot(dx,dy)>6)dragging.moved=true;if(dragging.moved){const v=dragging.v0;setPending(sc,clampView({lon:v.lon-dx/W*lonSpanOf(v),lat:v.lat+dy/H*v.latSpan,latSpan:v.latSpan}))}return}
+if(dragging&&dragging.kind==='pan'){const dx=p[0]-dragging.sx,dy=p[1]-dragging.sy;if(!dragging.moved&&Math.hypot(dx,dy)>6)dragging.moved=true;if(dragging.moved){const v=dragging.v0;setPending(sc,clampView({lon:v.lon-dx/W*lonSpanOf(v),lat:v.lat+dy/H*v.latSpan,latSpan:v.latSpan}))}return}
   if(dragging&&dragging.kind==='label'){sc.offsets[dragging.k]=[Math.round(dragging.o[0]+p[0]-dragging.sx),Math.round(dragging.o[1]+p[1]-dragging.sy)];return}
   if(dragging&&dragging.kind==='total'){const P=sceneProj(sc);const t=sc.totals[dragging.i];t.lon=P.lon(p[0]+dragging.dx);t.lat=P.lat(p[1]+dragging.dy);t.auto=false;return}
   if(tool==='select'&&sc.type==='radar'){if(onAlertCard(sc,p[0],p[1])){cv.style.cursor='pointer';return}const R2=radarClickProj(sc);const hitA=isEU(sc.region)?euCountryAt(sc,R2.lon(p[0]),R2.lat(p[1])):alertAt(sc,R2.lon(p[0]),R2.lat(p[1]));cv.style.cursor=hitA?'pointer':'grab';return}
