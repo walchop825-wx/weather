@@ -251,7 +251,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-02 · 206</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-03 · 207</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -2628,12 +2628,14 @@ function camPick(sc){const L=camD.list;if(!L.length)return[];const skip=sc.camSk
 function camImage(c){const k=camKey(c),slot=Math.floor(Date.now()/60e3);const E=camImg[k]||(camImg[k]={});if(E.slot!==slot&&!E.loading){E.loading=true;E.slot=slot;const im=new Image();im.crossOrigin='anonymous';im.onload=()=>{E.im=im;E.at=Date.now();E.loading=false;E.err=false;camCheck(E,im);queueThumbs()};im.onerror=()=>{E.loading=false;E.err=true;E.state='offline';E.why='not responding'};im.src=c.img+(c.img.includes('?')?'&':'?')+'t='+slot}return E}
 function renderCams(g,sc,t){blurBg(g,regionFor(sc.city));const D=camLoad(),cams=camPick(sc),title=sc.title||DEF_TITLES.cams,sub=sc.sub||autoSub(sc);
   if(!cams.length){centerMsg(g,D.status==='fail'?'THE CAMERA LIST IS NOT AVAILABLE RIGHT NOW':D.status==='ok'&&sc.camIds&&sc.camIds.length?'ALL PICKED CAMERAS ARE OFFLINE RIGHT NOW':'LOADING CAMERAS');drawHeader(g,title,sub,t);return}
-  const n=cams.length,cols=n<=1?1:n<=4?2:3,rows=Math.ceil(n/cols),x0=70,y0=236,bw=W-140,bh=H-y0-(tickOn()?64:0)-130,gap=22,cw=(bw-gap*(cols-1))/cols,ch=(bh-gap*(rows-1))/rows;
-  cams.forEach((c,i)=>{const col=i%cols,row=(i/cols)|0,x=x0+col*(cw+gap),y=y0+row*(ch+gap),q=ease((t-.3-i*.12)/.5);if(q<=0)return;g.save();g.globalAlpha=q;glass(g,x,y,cw,ch,12);
-    const E=camImage(c),ix=x+10,iy=y+10,iw=cw-20,ih=ch-62;g.save();rr(g,ix,iy,iw,ih,8);g.clip();g.fillStyle='#050a16';g.fillRect(ix,iy,iw,ih);
-    if(E.im&&E.state!=='offline'){const r=Math.max(iw/E.im.naturalWidth,ih/E.im.naturalHeight),dw=E.im.naturalWidth*r,dh=E.im.naturalHeight*r;g.drawImage(E.im,ix+(iw-dw)/2,iy+(ih-dh)/2,dw,dh)}else text(g,E.state==='offline'?'CAMERA OFFLINE':'LOADING',ix+iw/2,iy+ih/2+10,`800 26px ${FD}`,'#9fb4d8','center','alphabetic',2);g.restore();
+  // DOT cameras are 4:3 (320x240 and 640x480), so size the tiles to 4:3 and pick the grid that makes the pictures biggest
+  const n=cams.length,AR=4/3,CAP=62,bw0=W-140,bh0=H-236-(tickOn()?64:0)-130,gap=22;let best=null;for(let c=1;c<=n;c++){const r=Math.ceil(n/c),iw=Math.min((bw0-gap*(c-1))/c-20,((bh0-gap*(r-1))/r-20-CAP)*AR);if(!best||iw>best.iw)best={c,r,iw}}
+  const cols=best.c,rows=best.r,cw=best.iw+20,ch=best.iw/AR+20+CAP,x0=70+(bw0-(cw*cols+gap*(cols-1)))/2,y0=236+Math.max(0,(bh0-(ch*rows+gap*(rows-1)))/2);
+  cams.forEach((c,i)=>{const col=i%cols,row=(i/cols)|0,inRow=Math.min(cols,n-row*cols),x=x0+(cols-inRow)*(cw+gap)/2+col*(cw+gap),y=y0+row*(ch+gap),q=ease((t-.3-i*.12)/.5);if(q<=0)return;g.save();g.globalAlpha=q;glass(g,x,y,cw,ch,12);
+    const E=camImage(c),ix=x+10,iy=y+10,iw=cw-20,ih=ch-20-CAP;g.save();rr(g,ix,iy,iw,ih,8);g.clip();g.fillStyle='#050a16';g.fillRect(ix,iy,iw,ih);
+    if(E.im&&E.state!=='offline'){const r=Math.min(iw/E.im.naturalWidth,ih/E.im.naturalHeight),dw=E.im.naturalWidth*r,dh=E.im.naturalHeight*r;g.drawImage(E.im,ix+(iw-dw)/2,iy+(ih-dh)/2,dw,dh)}else text(g,E.state==='offline'?'CAMERA OFFLINE':'LOADING',ix+iw/2,iy+ih/2+10,`800 26px ${FD}`,'#9fb4d8','center','alphabetic',2);g.restore();
     if(E.im&&E.state!=='offline'){const fz=E.state==='frozen',tg=fz?'LAST IMAGE · '+fmtTime(E.fpAt):'LIVE · '+fmtTime(E.at),tw=measure(g,tg,`800 16px ${FD}`,1.5)+20;g.fillStyle=fz?'rgba(200,130,0,.92)':'rgba(200,20,20,.9)';rr(g,ix+12,iy+12,tw,28,6);g.fill();text(g,tg,ix+22,iy+32,`800 16px ${FD}`,'#ffffff','left','alphabetic',1.5)}
-    const fs=cols>2?20:24,cf=`800 ${fs}px ${FD}`,badge=c.s==='PA'?'PENNDOT':'CTDOT',bwid=measure(g,badge,`700 16px ${FD}`,1.5);text(g,fitStr(g,(c.n||c.r||'Camera').toUpperCase(),cw-56-bwid,cf,1),x+18,y+ch-20,cf,'#ffffff','left','alphabetic',1);text(g,badge,x+cw-18,y+ch-20,`700 16px ${FD}`,'#9fb4d8','right','alphabetic',1.5);g.restore()});
+    const fs=cw<520?20:24,cf=`800 ${fs}px ${FD}`,badge=cw<640?'':c.s==='PA'?'PENNDOT':'CTDOT',bwid=badge?measure(g,badge,`700 16px ${FD}`,1.5):-20;text(g,fitStr(g,(c.n||c.r||'Camera').toUpperCase(),cw-56-bwid,cf,1),x+18,y+ch-20,cf,'#ffffff','left','alphabetic',1);text(g,badge,x+cw-18,y+ch-20,`700 16px ${FD}`,'#9fb4d8','right','alphabetic',1.5);g.restore()});
   drawHeader(g,title,sub,t)}
 function camSec(sc){const D=camLoad(),sel=sc.camIds||[],q=(sc.camQ||'').toLowerCase().trim(),st=sc.camSt||'';const L=D.list.filter(c=>(!st||c.s===st)&&(!q||(c.n+' '+c.r).toLowerCase().includes(q))&&!sel.includes(camKey(c))).slice(0,80);
   return`<div class="sec"><h3>Traffic cameras</h3>${sel.length?'':`<label class="f">How many<select data-k="camN">${opts([[1,'1'],[2,'2'],[4,'4'],[6,'6'],[9,'9']],sc.camN||4)}</select></label>`}
