@@ -19,7 +19,7 @@ html,body{background:var(--bg);color:var(--fg)}
 body{font-family:var(--body);font-size:14px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:12px 20px}
 *{box-sizing:border-box}
 button,select,input,textarea{font:inherit;color:inherit}
-button{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:7px 11px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+button,label.btn{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:7px 11px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 button:hover{border-color:#3a4868;background:#1d2842}
 button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 button.primary{background:var(--accent);color:#1a1300;border-color:var(--accent);font-weight:700}
@@ -75,6 +75,7 @@ label.chk{display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer}
 .sw.on{outline:2px solid #fff;outline-offset:2px}
 .insp .body{padding:12px 14px;display:grid;gap:12px}
 .insp .sec{display:grid;gap:10px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.insp .jump{display:flex;flex-wrap:wrap;gap:6px;padding:4px 0 12px;border-bottom:1px solid var(--line);margin-bottom:6px}.insp .jump button{font-size:11.5px;padding:4px 9px;border-radius:999px;min-height:0}
 .insp .tabs{position:sticky;top:-12px;z-index:2;display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:4px;padding:10px 14px;margin:-12px -14px 4px;background:var(--panel);border-bottom:1px solid var(--line)}
 @media (min-width:1181px){.insp{position:sticky;top:12px;align-self:start;max-height:calc(100vh - 24px);display:flex;flex-direction:column}.insp .body{overflow:auto;overscroll-behavior:contain}}
 .insp .tabs button{justify-content:center;padding:8px 6px;font-weight:600}
@@ -243,7 +244,7 @@ button.pill{cursor:pointer;background:transparent}
   </section>
 
   <aside class="col insp" aria-label="Inspector">
-    <h2>Scene</h2>
+    <h2 id="inspHead">Scene</h2>
     <div class="body" id="insp"></div>
   </aside>
 </main>
@@ -251,7 +252,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-03 · 208</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-03 · 209</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -952,7 +953,7 @@ function myFcSec(st){const k=CITIES[st.myFcCity]?st.myFcCity:(st.bugCity||'harri
   <label class="f">City<select id="s-myc">${cityOpts(k)}</select></label>${cities.length?`<p class="note">Your numbers are set for ${cities.map(x=>esc(cityFull(x))).join(', ')}.</p>`:''}
   <div style="display:grid;gap:8px;margin-top:6px">${[0,1,2,3,4,5,6].map(i=>{const d=new Date(t0.getTime()+i*864e5),key=isoDay(d),o=M[key]||{},b=B.find(x=>isoDay(x.date)===key)||{};const ph=v=>v==null?'':Math.round(v);
     return`<div style="display:grid;grid-template-columns:44px 1fr;gap:6px;align-items:start;border-top:1px solid #1d2842;padding-top:8px"><b style="font-size:12px;letter-spacing:.06em;padding-top:8px${Object.keys(o).length?';color:#ffb21e':''}">${i===0?'TODAY':DOW[d.getDay()]}</b><div style="display:grid;gap:6px">
-    <select data-my="${key}" data-f="code" aria-label="Sky"><option value="">Sky: model (${esc((CODE_OPTS.find(c=>c[0]===b.code)||[0,WMO[b.code]||'--'])[1])})</option>${opts(CODE_OPTS,o.code??'')}</select>
+    <select data-my="${key}" data-f="code" aria-label="Sky" style="font-size:13px"><option value="">Sky: model (${esc((CODE_OPTS.find(c=>c[0]===b.code)||[0,WMO[b.code]||'--'])[1])})</option>${opts(CODE_OPTS,o.code??'')}</select>
     <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px"><label class="f" style="font-size:11px">High<input type="number" data-my="${key}" data-f="hi" value="${esc(o.hi??'')}" placeholder="${ph(b.hi)}"></label><label class="f" style="font-size:11px">Low<input type="number" data-my="${key}" data-f="lo" value="${esc(o.lo??'')}" placeholder="${ph(b.lo)}"></label><label class="f" style="font-size:11px">Precip %<input type="number" min="0" max="100" step="10" data-my="${key}" data-f="pop" value="${esc(o.pop??'')}" placeholder="${ph(b.pop)}"></label><label class="f" style="font-size:11px">Snow<input type="text" data-my="${key}" data-f="snow" value="${esc(o.snow??'')}" placeholder='1-3"'></label></div>
     <input type="text" data-my="${key}" data-f="desc" value="${esc(o.desc??'')}" placeholder="Words under the icon (optional)" aria-label="Description"></div></div>`}).join('')}</div>
   <div class="grp" style="margin-top:8px"><button id="s-myclr">Clear ${esc(CITIES[k][0])}</button></div><p class="note">Fill in only what you want to change. Blank boxes keep the model value shown in gray. Your numbers flow to the 7-day, conditions, hour by hour, meteogram, maps of highs and lows, and briefings. Days drop off on their own once they pass.</p></div>`}
@@ -1330,7 +1331,7 @@ function defaultShow(){
   ]};
   const pa=s.scenes.find(x=>x.region==='pa'&&x.type==='snow');
   s.scenes.filter(x=>x.region==='paonly'||x.region==='epa').forEach(x=>{x.bands=JSON.parse(JSON.stringify(pa.bands));x.totals=JSON.parse(JSON.stringify(pa.totals)).filter(t=>x.region!=='epa'||t.lon>-77.6)});
-  return s;
+  ['paMapsAdded','ctMapAdded','nationalAdded','usLayout2','usLayout3','rainAdded','snowfallAdded','euAdded','autoRatio','accuWally'].forEach(k=>s.settings[k]=true);return s;
 }
 const STORE='wgs-show-v2';
 function loadShow(){try{const s=JSON.parse(localStorage.getItem(STORE)||'null');if(s&&Array.isArray(s.scenes)){s.scenes=s.scenes.map(x=>newScene(x.type,x));return s}}catch(e){}return null}
@@ -1343,9 +1344,11 @@ function saveNow(){clearTimeout(saveT);saveT=null;const str=JSON.stringify(show)
 function save(){if(appReady&&!fileDirty){fileDirty=true;try{localStorage.setItem('wgs-dirty','1')}catch(e){}updSaveBtn()}clearTimeout(saveT);saveT=setTimeout(()=>{saveNow();if(typeof snapShow==='function')snapShow();if(typeof ensureCoverage==='function')ensureCoverage()},400)}
 /* never lose the last change to a quick refresh or a closed tab */
 window.addEventListener('pagehide',()=>{if(saveT)saveNow()});document.addEventListener('visibilitychange',()=>{if(document.hidden&&saveT)saveNow()});
-function blankShow(){const s=defaultShow();s.scenes=[];s.settings.ticker='';s.settings.showTicker=false;['paMapsAdded','ctMapAdded','nationalAdded','usLayout2','usLayout3','rainAdded','snowfallAdded','euAdded','autoRatio','l3Name','accuWally'].forEach(k=>s.settings[k]=true);return s}
+function blankShow(){const s=defaultShow();s.scenes=[];s.settings.ticker='';s.settings.showTicker=false;return s}
 let show=loadShow()||blankShow();
-show.settings.breaking=show.settings.breaking||{on:true,auto:false,events:['Tornado Warning','Severe Thunderstorm Warning','Flash Flood Warning','Snow Squall Warning'],areas:{PA:[]}};
+// Settings every show needs, filled in wherever a show is loaded, opened, reset or undone (a show without them crashed the Show panel)
+function ensureShow(s){s=s||show;s.settings=s.settings||{};s.settings.breaking=s.settings.breaking||{on:true,auto:false,events:['Tornado Warning','Severe Thunderstorm Warning','Flash Flood Warning','Snow Squall Warning'],areas:{PA:[]}};const b=s.settings.breaking;b.events=b.events||[];b.areas=b.areas||{};if(s.settings.l3Name===true)s.settings.l3Name='';return s}
+ensureShow();
 if(!show.settings.paMapsAdded){
   const src=show.scenes.find(s=>s.type==='snow');
   const cp=x=>JSON.parse(JSON.stringify(x||[])).map(t=>(t.lon!=null&&CITY_KEYS.some(k=>Math.abs(CITIES[k][1]-t.lat)<.01&&Math.abs(CITIES[k][2]-t.lon)<.01))?Object.assign(t,{lat:t.lat+.17}):t);
@@ -4545,17 +4548,19 @@ function euInspector(sc){const v=euCountriesInView(sc);const types=[...new Set(O
   ${v.length?`<div style="display:grid;gap:6px">${v.sort((a,b)=>euMax(b[1])-euMax(a[1])).map(([iso,l])=>`<div data-eusel="${iso}" tabindex="0" role="button" style="display:grid;grid-template-columns:12px 1fr;gap:8px;font-size:12px;cursor:pointer;padding:4px;border-radius:6px;${sc.euSel===iso?'background:#1d2842;':''}"><i style="width:12px;height:12px;border-radius:3px;margin-top:2px;background:${AW_LV[euMax(l)][1]}"></i><div><b>${esc(MA_NAME[iso]||iso)}</b> · ${esc(AW_LV[euMax(l)][0].toLowerCase())}<div class="note">${esc([...new Set(l.map(w=>AW_TYPES[w.type]||w.event))].join(', '))}</div></div></div>`).join('')}</div>`:'<p class="note">No warnings in this view.</p>'}
   ${sc.euSel?`<label class="chk"><input type="checkbox" id="i-card" data-k="showCard"${sc.showCard!==false?' checked':''}>Show the warning card on air</label><button data-euclear>Clear selection</button>`:''}</div>`}
 const INSP_TABS=[['scene','Scene'],['map','Map'],['alerts','Alerts'],['show','Show']];
-const TAB_OF={'Branding':'show','Phone remote':'show','Auto refresh':'show','Lower third':'show','Show file':'show','Map':'map','Cities':'map','Map labels':'map','Storm reports':'scene','Damage survey':'scene','Weather map':'scene','Event forecast':'scene','Drought monitor':'scene','Fronts and pressure':'map','Point forecast':'map','Fly-in':'map','Camera moves':'map','Storm tracks':'map','Watches and warnings':'alerts','European warnings':'alerts','Breaking alerts':'alerts','Show settings':'show','Data sources':'show'};
+const TAB_OF={'Branding':'show','Phone remote':'show','Auto refresh':'show','Lower third':'show','Show file':'show','Map':'map','Cities':'map','Map labels':'map','Storm reports':'scene','Damage survey':'scene','Weather map':'scene','Event forecast':'scene','Drought monitor':'scene','Fronts and pressure':'map','Point forecast':'map','Fly-in':'map','Camera moves':'map','Storm tracks':'map','Watches and warnings':'alerts','European warnings':'alerts','Breaking alerts':'alerts','Show settings':'show','Data sources':'show','Sound':'show','My forecast':'show','Getting started':'show'};
 let inspTab=(()=>{try{return localStorage.getItem('wgs-tab')||'scene'}catch(e){return'scene'}})();
 function tabify(el){const panels={};INSP_TABS.forEach(([k])=>{const d=document.createElement('div');d.className='tabp';d.dataset.tab=k;panels[k]=d});
   [...el.querySelectorAll('.sec')].filter(x=>!x.parentElement.closest('.sec')&&!x.closest('[hidden]')).forEach(sec=>{const h3=sec.querySelector('h3');const k=TAB_OF[h3?h3.textContent.trim():'']||'scene';panels[k].appendChild(sec)});
-  const ss=[...panels.show.children].find(x=>(x.querySelector('h3')||{}).textContent==='Show settings');if(ss)panels.show.prepend(ss);
+  const ss=[...panels.show.children].find(x=>(x.querySelector('h3')||{}).textContent==='Show settings');if(ss)panels.show.prepend(ss);const gs=[...panels.show.children].find(x=>(x.querySelector('h3')||{}).textContent==='Getting started');if(gs)panels.show.prepend(gs);
   const bar=document.createElement('div');bar.className='tabs';bar.setAttribute('role','tablist');const has=INSP_TABS.filter(([k])=>panels[k].children.length);if(!has.some(([k])=>k===inspTab))inspTab='scene';
   has.forEach(([k,n])=>{const b=document.createElement('button');b.type='button';b.textContent=n;b.setAttribute('role','tab');b.setAttribute('aria-selected',k===inspTab);if(k===inspTab)b.classList.add('on');b.addEventListener('click',()=>{inspTab=k;try{localStorage.setItem('wgs-tab',k)}catch(e){}el.querySelectorAll('.tabs button').forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-selected',on)});el.querySelectorAll('.tabp').forEach(p=>p.hidden=p.dataset.tab!==k);el.scrollTop=0});bar.appendChild(b)});
   const rest=[...el.childNodes];const hold=document.createElement('div');hold.hidden=true;rest.forEach(n=>hold.appendChild(n));
+  INSP_TABS.forEach(([k])=>{const secs=[...panels[k].children].filter(x=>x.classList.contains('sec'));if(secs.length<4)return;const nav=document.createElement('div');nav.className='jump';secs.forEach(sec=>{const t=(sec.querySelector('h3')||{}).textContent;if(!t)return;const b=document.createElement('button');b.type='button';b.textContent=t;b.addEventListener('click',()=>{el.scrollTop+=sec.getBoundingClientRect().top-el.getBoundingClientRect().top-64});nav.appendChild(b)});panels[k].prepend(nav)});
   el.appendChild(bar);INSP_TABS.forEach(([k])=>{panels[k].hidden=k!==inspTab;el.appendChild(panels[k])});el.appendChild(hold)}
 function renderInspector(){syncClrTrack();
-  const sc=scene();if(!sc)return;let h=`<div class="sec"><h3>${TYPE_NAMES[sc.type]} scene</h3>
+  // With an empty rundown, build the panel around a stand-in scene and keep only the Show tab, so settings stay reachable
+  let sc=scene();const ghost=!sc;if(ghost)sc=newScene('conditions',{});let h=`<div class="sec"><h3>${TYPE_NAMES[sc.type]} scene</h3>
   <label class="f">Title<input type="text" id="i-title" data-k="title" value="${esc(sc.title)}" placeholder="${esc(sceneTitle({...sc,title:''}))}"></label>
   <label class="f">Rundown segment header above this scene<input type="text" id="i-seg" data-k="segment" value="${esc(sc.segment||'')}" placeholder="Optional, like A Block or Storm Coverage"></label>
   <label class="f">Subtitle<input type="text" id="i-sub" data-k="sub" value="${esc(sc.sub)}" placeholder="${esc(autoSub(sc))}"></label>
@@ -4812,7 +4817,8 @@ function renderInspector(){syncClrTrack();
     <div class="sec"><h3>Show file</h3>
     <div class="row2"><button id="bSave">Save show file</button><button id="bLoad">Open show file</button></div>
     <button id="bReset">Reset to starter rundown</button><div id="resetConfirm" hidden class="row2"><button id="bResetYes" class="primary">Replace my rundown</button><button id="bResetNo">Keep it</button></div></div>`;
-  const el=$('#insp');const keepScroll=el.scrollTop;el.innerHTML=h;tabify(el);el.scrollTop=keepScroll;
+  if(ghost)h=`<div class="sec"><h3>Getting started</h3><p class="note">Your rundown is empty. Add scenes, open a saved show, or load the sample rundown to see what the studio can do. The settings below apply to every scene you add.</p><div class="grp"><button class="primary" id="bGsAdd">+ Add scenes</button><button id="bGsOpen">Open show</button><button id="bStarter">Load sample rundown</button></div></div>`+h;
+  const el=$('#insp');const keepScroll=el.scrollTop;el.innerHTML=h;if(ghost)inspTab='show';tabify(el);{const hd=$('#inspHead');if(hd)hd.textContent=ghost?'Settings':'Scene'}if(ghost){el.querySelectorAll('.tabs').forEach(b=>b.remove());el.querySelectorAll('.tabp').forEach(p=>{if(p.dataset.tab!=='show')p.remove()});const on2=(id,f)=>{const b=el.querySelector(id);if(b)b.addEventListener('click',f)};on2('#bGsAdd',()=>$('#bAddOpen').click());on2('#bGsOpen',()=>$('#bOpenTop').click());on2('#bStarter',()=>{show=ensureShow(defaultShow());cur=0;save();goTo(0);renderRundown();renderInspector();queueThumbs()})}el.scrollTop=keepScroll;
   {const sp=el.querySelector('[data-ascope]');if(sp)sp.addEventListener('change',()=>{alertScopeSel=sp.value;renderInspector()})}
   el.querySelectorAll('[data-aday]').forEach(c=>c.addEventListener('change',()=>{const k=c.dataset.aday,S=aset(curScope(sc));S.dates=(S.dates||[]).filter(x=>x!==k&&x>=isoDay(new Date()));if(c.checked)S.dates.push(k);S.dates.sort();Object.keys(S.hours||{}).forEach(x=>{if(x.startsWith(k))delete S.hours[x]});save();queueThumbs();renderInspector()}));
   {const prune=()=>{const now=hourKey(new Date(Date.now()-3*3600e3));Object.values(alertSets()).forEach(S=>{S.hours=S.hours||{};Object.keys(S.hours).forEach(x=>{if(x<now)delete S.hours[x]})})};
@@ -4909,7 +4915,7 @@ function renderInspector(){syncClrTrack();
   on('#bBrandReset',()=>{delete show.settings.brandPrimary;delete show.settings.brandAccent;delete show.settings.hdrStyle;save();queueThumbs();renderInspector()});
   on('#bLoad',()=>$('#fileIn').click());
   on('#bReset',()=>{el.querySelector('#resetConfirm').hidden=false});on('#bResetNo',()=>{el.querySelector('#resetConfirm').hidden=true});
-  on('#bResetYes',()=>{show=defaultShow();cur=0;save();goTo(0)});
+  on('#bResetYes',()=>{show=ensureShow(defaultShow());cur=0;save();goTo(0);renderRundown();renderInspector();queueThumbs()});
 }
 let fileDirty=(()=>{try{return localStorage.getItem('wgs-dirty')==='1'}catch(e){return false}})(),undoShow=null,undoT;
 function updSaveBtn(){const f=$('#sumFile');if(f)f.textContent=fileDirty?'File •':'File';const b=$('#bSaveTop');if(!b)return;b.textContent=fileDirty?'Save show •':'Save show';b.title=fileDirty?'You have changes that are not in a saved show file yet':'Save your rundown, drawings and settings to a file'}
@@ -4919,11 +4925,11 @@ function exportShow(){const c=JSON.parse(JSON.stringify(show));delete c.settings
   saveFile(new Blob([JSON.stringify(c,null,1)],{type:'application/json'}),name).then(ok=>{if(!ok)return;fileDirty=false;try{localStorage.setItem('wgs-dirty','0')}catch(e){}updSaveBtn()})}
 $('#fileIn').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const s=JSON.parse(await f.text());if(!Array.isArray(s.scenes)||!s.scenes.length)throw 0;
   undoShow=JSON.stringify(show);s.scenes=s.scenes.map(x=>newScene(x.type,x));s.settings=Object.assign(defaultShow().settings,s.settings||{});delete s.settings.brkTest;const when=s.savedAt?new Date(s.savedAt):null;delete s.app;delete s.savedAt;
-  alerts.list=alerts.list.filter(a=>!a.test);show=s;cur=0;cued=null;save();fileDirty=false;try{localStorage.setItem('wgs-dirty','0')}catch(x){}updSaveBtn();goTo(0);renderRundown();renderInspector();queueThumbs();if(typeof updTestBtn==='function')updTestBtn();
+  alerts.list=alerts.list.filter(a=>!a.test);show=ensureShow(s);cur=0;cued=null;save();fileDirty=false;try{localStorage.setItem('wgs-dirty','0')}catch(x){}updSaveBtn();goTo(0);renderRundown();renderInspector();queueThumbs();if(typeof updTestBtn==='function')updTestBtn();
   const u=$('#bUndoOpen');u.hidden=false;clearTimeout(undoT);undoT=setTimeout(()=>{u.hidden=true;undoShow=null},120000);
   toast('Opened your show'+(when&&!isNaN(when)?' saved '+when.toLocaleString([], {weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'')+'. Undo open is available for 2 minutes.')}catch(err){toast('That file is not a Weather Graphics Studio show.')}e.target.value=''});
 $('#bSaveTop').addEventListener('click',exportShow);$('#bOpenTop').addEventListener('click',()=>$('#fileIn').click());
-$('#bUndoOpen').addEventListener('click',()=>{if(!undoShow)return;const s=JSON.parse(undoShow);s.scenes=s.scenes.map(x=>newScene(x.type,x));show=s;undoShow=null;$('#bUndoOpen').hidden=true;cur=0;save();goTo(0);renderRundown();renderInspector();queueThumbs();toast('Back to the show you had before.')});
+$('#bUndoOpen').addEventListener('click',()=>{if(!undoShow)return;const s=JSON.parse(undoShow);s.scenes=s.scenes.map(x=>newScene(x.type,x));show=ensureShow(s);undoShow=null;$('#bUndoOpen').hidden=true;cur=0;save();goTo(0);renderRundown();renderInspector();queueThumbs();toast('Back to the show you had before.')});
 updSaveBtn();setTimeout(()=>appReady=true,1500);
 
 /* ---------- Tools & canvas interaction ---------- */
@@ -5184,7 +5190,7 @@ $('#bCompact').addEventListener('click',()=>{compact=!compact;try{localStorage.s
 const undoStack=[],redoStack=[];let lastSnap=null;
 function normShow(){try{alertSets()}catch(e){}}
 function snapShow(){normShow();const now=JSON.stringify(show);if(lastSnap==null){lastSnap=now;return}if(now!==lastSnap){undoStack.push(lastSnap);if(undoStack.length>80)undoStack.shift();redoStack.length=0;lastSnap=now}updUndo()}
-function applySnap(str){const s=JSON.parse(str);const id=scene()&&scene().id;s.scenes=s.scenes.map(x=>newScene(x.type,x));show=s;normShow();lastSnap=JSON.stringify(show);saveNow();
+function applySnap(str){const s=JSON.parse(str);const id=scene()&&scene().id;s.scenes=s.scenes.map(x=>newScene(x.type,x));show=ensureShow(s);normShow();lastSnap=JSON.stringify(show);saveNow();
   const i=show.scenes.findIndex(x=>x.id===id);cur=i>=0?i:Math.min(cur,show.scenes.length-1);sel=null;draft=null;mstep=null;renderRundown();renderInspector();queueThumbs();updClickAdv();updUndo()}
 /* another tab changed the rundown: take its version so this tab does not save an older copy over it */
 setTimeout(cacheMigrate,8000);
