@@ -255,7 +255,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-05 · 235</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-05 · 236</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -1658,6 +1658,21 @@ function skyBadges(g,k,day,x,y,w,h){const X=dayDetail(k,day.date);if(!X)return;c
   if(X.gust>=28){const lb=X.gust>=40?'Windy':'Breezy';text(g,lb,x+w*.5,y+h*.24,f,'#ffffff','center');g.strokeStyle='#ffffff';g.lineWidth=3;g.lineCap='round';const wx=x+w*.5+measure(g,lb,f)/2+8,wy=y+h*.17;g.beginPath();g.moveTo(wx,wy);g.lineTo(wx+22,wy);g.arc(wx+22,wy-6,6,Math.PI/2,-Math.PI*.9,true);g.moveTo(wx,wy+9);g.lineTo(wx+30,wy+9);g.arc(wx+30,wy+15,6,-Math.PI/2,Math.PI*.9);g.stroke()}
   const tm=dayTiming(X.parts);if(tm){const lb=tm;const bx=x+w-24,by=y+h*.66;if(X.snow>X.rain){g.fillStyle='#ffffff';g.beginPath();g.arc(bx,by-18,9,0,7);g.fill()}else{flatDrop(g,bx,by-18,10,'#69c3ff')}text(g,lb,bx+6,by+16,f,col,'right')}
   g.restore()}
+function skyNight(g,kind,px,py,pw,ph,t,seed=11){g.save();g.beginPath();g.rect(px,py,pw,ph);g.clip();g.fillStyle='rgba(8,14,38,.62)';g.fillRect(px,py,pw,ph);let sd=seed;const r=()=>(sd=sd*16807%2147483647)/2147483647;if(['sun','msun','partly'].includes(kind)){g.fillStyle='#ffffff';const n=Math.round(pw*ph/3000);for(let i=0;i<n;i++){g.globalAlpha=.3+.6*Math.abs(Math.sin(t*1.5+i));g.beginPath();g.arc(px+pw*r(),py+ph*r()*.8,1.1+r()*1.2,0,7);g.fill()}g.globalAlpha=1}g.restore()}
+/* Hour by hour in the flat look: white cards with moving sky pictures (darkened with stars at night), rain chance band, temperature and wind */
+function renderHourlyFlat(g,sc,t){g.drawImage(contourBg(),0,0,W,H);const h=getHourly(sc.city),navy=shade(BP(),-.35),blue=shade(BP(),.12);
+  if(!h){nsMsg(g,'Hourly forecast is not available');flatTitleBar(g,sc.title||'Hour By Hour',sc.sub||(CITIES[sc.city]?CITIES[sc.city][0]:''),t);return}
+  const step=+sc.step||2,n=+sc.flatN||8,i0=hourStart(h),x0=90,gap=12,cw=(W-180-gap*(n-1))/n,y0=196,hh=96,ph=250,bnd=40,lowH=250;
+  for(let c=0;c<n;c++){const idx=i0+c*step,d=h.time[idx];if(!d)break;const p=ease((t-.3-c*.06)/.45);if(p<=0)continue;const x=x0+c*(cw+gap),y=y0+40*(1-p),hr=d.getHours(),night=hr<6||hr>=18,AD=isAlertHour(d,sc.city);g.save();g.globalAlpha=p;
+    g.save();g.shadowColor='rgba(0,10,40,.35)';g.shadowBlur=24;g.shadowOffsetY=8;g.fillStyle='#ffffff';g.fillRect(x,y,cw,hh+ph+bnd+lowH);g.restore();
+    const now=c===0;g.fillStyle=AD?ADRED:now?navy:'#ffffff';g.fillRect(x,y,cw,hh);const top=now?'NOW':hrLbl(d),sub=(now||hr===0)?DOW[d.getDay()]:'';
+    if(sub)text(g,sub,x+cw/2,y+30,`700 22px ${FF}`,now||AD?'#dfe8ff':navy,'center');let tf=44;while(tf>24&&measure(g,top,`800 ${tf}px ${FF}`)>cw-16)tf-=2;text(g,top,x+cw/2,y+hh-(sub?20:32),`800 ${tf}px ${FF}`,now||AD?'#ffffff':navy,'center');
+    const code=h.code?h.code[idx]:2,kind=+code===1?'msun':iconKind(code);drawSky(g,kind,x,y+hh,cw,ph,t,c,skyLvl({code,snow:0}),null);if(night)skyNight(g,kind,x,y+hh,cw,ph,t,c*7+3);
+    g.fillStyle=navy;g.fillRect(x,y+hh+ph,cw,bnd);const pop=h.pop?h.pop[idx]:null;text(g,pop==null?'--':Math.round(pop/10)*10+'%',x+cw/2,y+hh+ph+29,`700 26px ${FF}`,'#ffffff','center');
+    const ly=y+hh+ph+bnd,tv=h.temp[idx];let desc=night&&+code<=1?'Clear':+code===0?'Sunny':+code===1?'Mostly Sunny':flatDesc({code});let df=26;while(df>16&&measure(g,desc,`600 ${df}px ${FF}`)>cw-16)df--;
+    text(g,desc,x+cw/2,ly+44,`600 ${df}px ${FF}`,navy,'center');text(g,(tv==null?'--':Math.round(tv))+'°',x+cw/2+8,ly+150,`800 92px ${FF}`,navy,'center');
+    const ws=h.wind?h.wind[idx]:null,wd=h.wdir?h.wdir[idx]:null;if(ws!=null)text(g,(wd!=null?compass(wd)+' ':'')+Math.round(ws)+' mph',x+cw/2,ly+212,`600 26px ${FF}`,blue,'center');g.restore()}
+  flatTitleBar(g,sc.title||'Hour By Hour',sc.sub||(CITIES[sc.city]?CITIES[sc.city][0]:''),t)}
 /* Today, tonight or tomorrow on one big panel: sky picture, chance of precip, wording, temperature, winds and sunrise or sunset */
 function renderDayPanel(g,sc,t){g.drawImage(contourBg(),0,0,W,H);const k=sc.city||'harrisburg',C=CITIES[k],D=getDaily(k)||[],per=sc.src||'tomorrow',night=per==='tonight';const day=D[per==='tomorrow'?1:0];
   const navy=shade(BP(),-.35),blue=shade(BP(),.12),x=120,y=210,w=W-240,h=500,p=ease((t-.25)/.45);
@@ -1667,7 +1682,7 @@ function renderDayPanel(g,sc,t){g.drawImage(contourBg(),0,0,W,H);const k=sc.city
     if(ws.length){wind=Math.round(ws.reduce((s,v)=>s+v,0)/ws.length);const sx=dr.reduce((s,v)=>s+Math.sin(v*AST.r),0),cx=dr.reduce((s,v)=>s+Math.cos(v*AST.r),0);dir=compass((Math.atan2(sx,cx)/AST.r+360)%360);if(night)pop=Math.max(...pp)}}
   g.save();g.globalAlpha=p;g.translate(0,30*(1-p));g.save();g.shadowColor='rgba(0,10,40,.35)';g.shadowBlur=24;g.shadowOffsetY=8;g.fillStyle='#ffffff';g.fillRect(x,y,w,h);g.restore();
   const px=x+24,py=y+24,pw=w*.5,ph=h-48,kind=+day.code===1?'msun':iconKind(day.code);drawSky(g,kind,px,py,pw,ph,t,0,skyLvl(day),null);
-  if(night){g.save();g.beginPath();g.rect(px,py,pw,ph);g.clip();g.fillStyle='rgba(8,14,38,.62)';g.fillRect(px,py,pw,ph);let sd=11;const r=()=>(sd=sd*16807%2147483647)/2147483647;if(['sun','msun','partly'].includes(kind)){g.fillStyle='#ffffff';for(let i=0;i<70;i++){g.globalAlpha=.3+.6*Math.abs(Math.sin(t*1.5+i));g.beginPath();g.arc(px+pw*r(),py+ph*r()*.8,1.2+r()*1.2,0,7);g.fill()}g.globalAlpha=1}g.restore()}
+  if(night)skyNight(g,kind,px,py,pw,ph,t,11);
   const tx=px+pw+60,tw=x+w-tx-40;text(g,'CHANCE OF PRECIPITATION: '+(pop??0)+'%',tx,y+110,`700 26px ${FF}`,navy,'left');
   const desc=(sc.desc||(night?flatDesc(Object.assign({},day,{code:day.code})).replace('Sunny','Clear'):smartDesc(k,day))).toUpperCase();let df=70;while(df>34&&measure(g,desc,`800 ${df}px ${FF}`)>tw)df-=2;text(g,desc,tx,y+190,`800 ${df}px ${FF}`,navy,'left');
   text(g,(temp??'--')+'°',tx-8,y+h-60,`800 250px ${FF}`,navy,'left');g.restore();
@@ -2739,7 +2754,7 @@ function renderTimeline(g,sc,t){
 }
 
 /* ---------- Hour by hour ---------- */
-function renderHourly(g,sc,t){
+function renderHourly(g,sc,t){if(flatLook())return renderHourlyFlat(g,sc,t);
   blurBg(g,regionFor(sc.city));const h=getHourly(sc.city);const step=+sc.step||2,n=12;
   if(!h){centerMsg(g,'HOURLY DATA IS NOT AVAILABLE');drawHeader(g,sc.title||DEF_TITLES.hourly,sc.sub||autoSub(sc),t);return}
   const i0=hourStart(h),x0=70,gap=12,cw=(W-140-gap*(n-1))/n,y0=260,ch=652;
@@ -5150,6 +5165,7 @@ function renderInspector(){syncClrTrack();
   if(sc.type==='forecast7'){h+=`<div class="sec"><h3>Forecast source</h3><label class="f">Forecast<select id="i-f7m" data-k="mode">${opts([['model','Model or NWS (set under Show)'],['custom','My own forecast']],sc.mode||'model')}</select></label>${sc.mode==='custom'?customTable(sc):''}</div>`}
   if(sc.type==='forecast7'){const yr=new Date().getFullYear();h+=`<div class="sec"><h3>Holidays</h3><label class="chk"><input type="checkbox" data-k="holidays"${sc.holidays!==false?' checked':''}>Holiday graphics on the 7-Day</label>${sc.holidays!==false?`<div class="chips">${HOL_DEF.map(([n,,,f])=>`<label><input type="checkbox" data-holoff="${esc(n)}"${(sc.holOff||[]).includes(n)?'':' checked'}>${esc(n)} <span style="opacity:.6">${(d=>(d.getMonth()+1)+'/'+d.getDate())(f(yr))}</span></label>`).join('')}</div><label class="f">Your own dates, one per line<textarea data-k="holExtra" rows="3" placeholder="12/6 Holiday Parade [tree]&#10;3/30 Opening Day">${esc(sc.holExtra||'')}</textarea></label><label class="chk"><input type="checkbox" data-k="holStar"${sc.holStar!==false?' checked':''}>Gold star for your own dates</label>`:''}<p class="note">The day's card gets a colored name bar in place of the date and an icon badge under it. Alert days keep the red alert bar and still get the badge. Your own dates use a gold star (turn it off above to show the name bar only), or add an icon in brackets at the end: [tree], [gift], [pumpkin], [turkey], [heart], [shamrock], [egg], [flag], [firework], [flower], [bag], [groundhog], [dove], [tie], [burst].</p></div>`}
   if(sc.type==='forecast7'||sc.type==='hourly')h+=alertDaysSec(sc);
+  if(sc.type==='hourly'&&flatLook())h+=`<div class="sec"><h3>Flat look</h3><label class="f">Cards<select data-k="flatN">${opts([['6','6'],['8','8'],['10','10']],sc.flatN||'8')}</select></label><label class="f">Hours between cards<select data-k="step">${opts([['1','1'],['2','2'],['3','3']],String(sc.step||2))}</select></label></div>`;
   if(sc.type==='hourly')h+=alertHoursSec(sc);
   if(sc.type==='timeline')h+=`<div class="sec"><h3>Storm timeline</h3><label class="f">Hours<select id="i-tlh" data-k="hours">${opts([[24,'Next 24 hours'],[48,'Next 48 hours'],[72,'Next 72 hours']],sc.hours)}</select></label><p class="note">Bars show when rain, mix or snow falls in each city, from the GFS, ECMWF and ICON blend. Up to 8 cities show. Pick them under Cities.</p></div>`;
   if(sc.type==='cams')h+=camSec(sc);
