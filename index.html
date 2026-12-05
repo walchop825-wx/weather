@@ -255,7 +255,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-04 · 219</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-04 · 220</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -940,7 +940,9 @@ async function loadNws(){
   const st=show.settings;const jobs=[];
   if(st.currentSource==='nws')jobs.push(loadNwsObs());else nws.obsStatus='off';
   if(st.forecastSource==='nws'){nws.fcStatus='loading';const ks=[...new Set(show.scenes.flatMap(s=>s.type==='forecast7'||s.type==='conditions'?[s.city]:s.type==='travel'?s.cities:[]))];
-    jobs.push((async()=>{let ok=0;await pool(ks,4,async k=>{try{await nwsForecast(k);ok++}catch(e){}});nws.fcStatus=ok?'ok':'fail'})())}else nws.fcStatus='off';
+    jobs.push((async()=>{let ok=0;await pool(ks,4,async k=>{try{await nwsForecast(k);ok++}catch(e){}});nws.fcStatus=ok?'ok':'fail'})())}else{nws.fcStatus='off';
+    const ks=[...new Set(show.scenes.flatMap(s=>s.type==='forecast7'||s.type==='conditions'?[s.city]:s.type==='towns'?(s.towns||[]):s.type==='travel'?s.cities:[]))].filter(k=>CITIES[k]&&CITIES[k][2]<-30&&omShort(k));
+    if(ks.length)jobs.push(pool(ks,4,async k=>{try{await nwsForecast(k)}catch(e){}}))}
   await Promise.all(jobs);queueThumbs();renderInspector();
 }
 function getCur(k){const b=data.cur[k];const o=show.settings.currentSource==='nws'&&nws.obs[k];if(!o)return b;const m=Object.assign({},b,o);if(o.code==null&&b)m.code=b.code;return m}
@@ -949,7 +951,9 @@ let myFcVer=0;const myFcC={},myHrC={};
 /* Days before today are dropped, so saved data from an earlier day never shows yesterday as TODAY */
 const pastCut=new WeakMap();
 function dropPast(a){if(!a||!a.length)return a||[];const t=new Date();t.setHours(0,0,0,0);const d0=a[0].date;if(!(d0 instanceof Date)||d0>=t)return a;const c=pastCut.get(a);if(c&&c.t===+t)return c.out;const out=a.filter(d=>!(d.date instanceof Date)||d.date>=t);pastCut.set(a,{t:+t,out});return out}
-const baseDaily=k=>dropPast((show.settings.forecastSource==='nws'&&nws.fc[k])||data.daily[k]||[]);
+// Open-Meteo first; when its saved days run short (old data that could not refresh), the NWS forecast fills in
+function omShort(k){const a=dropPast(data.daily[k]||[]);return a.length<7}
+const baseDaily=k=>{if(show.settings.forecastSource==='nws'&&nws.fc[k])return dropPast(nws.fc[k]);const a=dropPast(data.daily[k]||[]);if(a.length<7&&nws.fc[k]){const b=dropPast(nws.fc[k]);if(b.length>a.length)return b}return a};
 const myFcMap=k=>show.settings.myFcOn!==false&&show.settings.myFc&&show.settings.myFc[k]&&Object.keys(show.settings.myFc[k]).length?show.settings.myFc[k]:null;
 const myNum=x=>x===''||x==null||isNaN(+x)?null:+x;
 function getDaily(k){const base=baseDaily(k),M=myFcMap(k);if(!M)return base;const c=myFcC[k];if(c&&c.base===base&&c.v===myFcVer)return c.out;
