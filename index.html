@@ -255,7 +255,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-05 · 246</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-05 · 247</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -1719,16 +1719,17 @@ function impactItems(sc){const T=TH();const k=sc.city||'harrisburg',D=(getDaily(
     else if(d.pop>=60){sc2=30+d.pop/5;wx=when(snowC?'Snow':'Rain');det.push(Math.round(d.pop/10)*10+'% chance of '+(snowC?'snow':'rain'))}
     let wind='';if(X&&X.gust>=35){wind=X.gust>=45?'Windy':'Breezy';sc2+=X.gust/2;det.push('Gusts to '+Math.round(X.gust)+' mph')}
     let tw='';if(N&&d.hi!=null){const dv=d.hi-N.hi;if(Math.abs(dv)>=12){tw=dv>0?(d.hi>=90?'Hot':'Unusually Warm'):(d.hi<=25?'Bitter Cold':'Much Colder');sc2+=Math.abs(dv);det.push('High '+d.hi+'°, '+Math.abs(dv)+'° '+(dv>0?'above':'below')+' normal')}}
-    if(AI){sc2+=30;det.unshift((show.settings.alertDayLabel||'Alert Day').replace(/\b\w/g,m=>m.toUpperCase()))}
+    if(AI)sc2+=30;
     const head=nm+': '+(wx?(wind?wx+' & '+(wind==='Windy'?'Wind':'Breezy'):wx):wind&&tw?tw+' & '+wind:wind||tw||'');
+    if(AI&&head.length<=nm.length+2){out.push({head:nm+': '+flatDesc(d),detail:'High '+(d.hi??'--')+'°, low '+(d.lo??'--')+'°',day:d,score:sc2});return}
     if(sc2>0&&head.length>nm.length+2)out.push({head,detail:det.slice(0,2).join(' · '),day:d,score:sc2})});
   out.sort((a,b)=>b.score-a.score);const top=out.slice(0,4).sort((a,b)=>a.day.date-b.day.date);
   if(!top.length)return D.slice(0,3).map((d,i)=>({head:dn(d,i)+': '+flatDesc(d),detail:'High '+(d.hi??'--')+'°, low '+(d.lo??'--')+'°',day:d,quiet:true}));return top}
 function renderImpactCards(g,sc,t){const T=TH();thBg(g,sc);const L=impactItems(sc),navy=T.ink,blue=T.ink2;const n=Math.max(1,L.length),top=196,bot=H-(tickOn()?64:0)-(show.settings.showBug!==false?150:60),gap=18,rh=Math.min(170,(bot-top-(n-1)*gap)/n),x=110,w=W-220;
   L.forEach((it,i)=>{const p=ease((t-.3-i*.12)/.45);if(p<=0)return;const y=top+i*(rh+gap);g.save();g.globalAlpha=p;g.translate(50*(1-p),0);thCard(g,x,y,w,rh);
     const pw=Math.round(rh*1.9),kind=+it.day.code===1?'msun':iconKind(it.day.code);thSky(g,kind,it.day.code,x,y,pw,rh,t,i,skyLvl(it.day),sc.tempMood===false?null:skyTemp(it.day),false);
-    const AI=it.day.date&&dayAlertInfo(it.day.date,sc.city||'harrisburg');if(AI){g.fillStyle=ADRED;g.fillRect(x+pw,y,10,rh)}
-    const tx=x+pw+40,tw=w-pw-70;let hf=Math.min(64,rh*.4);const hd=it.head.toUpperCase();while(hf>26&&measure(g,hd,`800 ${hf}px ${T.F}`)>tw)hf-=2;text(g,hd,tx,y+rh*.46,`800 ${hf}px ${T.F}`,navy,'left');
+    const AI=it.day.date&&dayAlertInfo(it.day.date,sc.city||'harrisburg');if(AI){g.fillStyle=ADRED;g.fillRect(x+pw,y,14,rh);const al=(show.settings.alertDayText||'First Alert Weather Day').toUpperCase(),af=`800 ${Math.round(Math.min(22,rh*.14))}px ${T.F}`,aw=measure(g,al,af,1)+28,ah=Math.min(34,rh*.22);g.fillStyle=ADRED;g.fillRect(x+w-aw-16,y+14,aw,ah);text(g,al,x+w-16-aw/2,y+14+ah*.7,af,'#ffffff','center','alphabetic',1)}
+    const tx=x+pw+40,tw=w-pw-70-(AI?320:0);let hf=Math.min(64,rh*.4);const hd=it.head.toUpperCase();while(hf>26&&measure(g,hd,`800 ${hf}px ${T.F}`)>tw)hf-=2;text(g,hd,tx,y+rh*.46,`800 ${hf}px ${T.F}`,navy,'left');
     if(it.detail){let df=Math.min(34,rh*.22);while(df>16&&measure(g,it.detail,`600 ${df}px ${T.F}`)>tw)df--;text(g,it.detail,tx,y+rh*.8,`600 ${df}px ${T.F}`,blue,'left')}g.restore()});
   thTitle(g,sc.title||'Weather Headlines',sc.sub||(CITIES[sc.city]?CITIES[sc.city][0]:''),t)}
 /* Today, tonight or tomorrow on one big panel: sky picture, chance of precip, wording, temperature, winds and sunrise or sunset */
