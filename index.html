@@ -255,7 +255,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-04 · 217</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-04 · 218</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -770,10 +770,14 @@ function hotCities(){const S=new Set([show.settings.bugCity,...tcCities()].filte
   modelCities().forEach(add);return S}
 function omCities(){const eu=show.scenes.some(sc=>isEU(sc.region)||(sc.city&&CITIES[sc.city]&&CITIES[sc.city][2]>=-30)||(sc.type==='travel'&&Array.isArray(sc.cities)&&sc.cities.some(k=>CITIES[k]&&CITIES[k][2]>=-30))||(sc.type==='extremes'&&sc.area==='eu'));return CITY_KEYS.filter(k=>eu||CITIES[k][2]<-30)}
 /* Only one studio tab in this browser calls Open-Meteo; the others read its saved data. */
-let omLeader=!(navigator.locks&&navigator.locks.request);try{if(!omLeader)navigator.locks.request('wgs-om-leader',()=>{omLeader=true;setTimeout(()=>{try{refresh()}catch(e){}},300);return new Promise(()=>{})})}catch(e){omLeader=true}
+let omLeader=!(navigator.locks&&navigator.locks.request);
+function omLock(steal){try{navigator.locks.request('wgs-om-leader',steal?{steal:true}:{},()=>{omLeader=true;if(!steal)setTimeout(()=>{try{refresh()}catch(e){}},300);return new Promise(()=>{})}).catch(()=>{omLeader=false})}catch(e){omLeader=true}}
+if(!omLeader)omLock(false);
+/* If the tab that loads data has stopped saving new data (asleep, frozen or an old build), this tab takes over */
+function omTakeOver(C){if(omLeader||!navigator.locks)return false;const at=C.c1&&C.c1.at;if(at&&Date.now()-at<45*60e3)return false;omLeader=true;omLock(true);return true}
 let omBusy=false;const omQ=(keys,tz)=>`latitude=${keys.map(k=>CITIES[k][1]).join(',')}&longitude=${keys.map(k=>CITIES[k][2]).join(',')}&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=${tz}`;
 async function loadLive(force){
-  const qFor=omQ;const C=await omRead(),now=Date.now();data.omErr=null;
+  const qFor=omQ;const C=await omRead(),now=Date.now();data.omErr=null;omTakeOver(C);
   const NA=CITY_KEYS.filter(k=>CITIES[k][2]<-30),EU=CITY_KEYS.filter(k=>CITIES[k][2]>=-30);
   const applyCD=cd=>{data.cur=Object.assign({},cd.cur);data.daily={};for(const k in cd.daily)data.daily[k]=cd.daily[k].map(d=>Object.assign({},d,{date:new Date(d.date)}))};
   const hs=hotCities(),HOT=NA.filter(k=>hs.has(k)),COLD=NA.filter(k=>!hs.has(k)&&!LAZY_CITIES.has(k));const cur={},daily={};
