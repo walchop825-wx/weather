@@ -38,6 +38,12 @@ jobs:
       - run: node tools/faa.mjs
         continue-on-error: true
         timeout-minutes: 2
+      - run: node tools/rail.mjs
+        continue-on-error: true
+        timeout-minutes: 2
+      - run: node tools/launches.mjs
+        continue-on-error: true
+        timeout-minutes: 2
       - name: Rotation tracks, hail swaths and lightning
         run: |
           pip install -q pygrib netCDF4 numpy pillow
