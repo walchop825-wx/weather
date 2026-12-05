@@ -255,7 +255,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-04 · 218</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-04 · 219</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -761,7 +761,7 @@ function cacheMigrate(){try{const ks=[];for(let i=0;i<localStorage.length;i++){c
 async function omRead(){return(await idb.get(OMC))||{}}
 async function omWrite(C){await idb.set(OMC,C)}
 const revD=a=>a.map(x=>new Date(x));
-function omErrText(e){const m=String(e&&e.message||e);return/Paid key: HTTP 429/.test(m)?"Open-Meteo's paid plan limit is used up for now (too many requests)":/429/.test(m)?"Open-Meteo's free limit is used up for now (too many requests)":/abort/i.test(m)?'Open-Meteo did not answer in time':/Failed to fetch|NetworkError|Load failed/i.test(m)?'Could not reach Open-Meteo':'Open-Meteo error: '+m}
+function omErrText(e){const m=String(e&&e.message||e);return/Paid key: HTTP 429/.test(m)?"Open-Meteo's paid plan limit is used up for now (too many requests)":/429/.test(m)?"Open-Meteo's free limit is used up for now (too many requests)":/abort/i.test(m)?'Open-Meteo did not answer in time':/Failed to fetch|NetworkError|Load failed/i.test(m)?(location.hostname.endsWith('github.io')?'Could not reach Open-Meteo':'This copy of the studio cannot reach Open-Meteo. Open walchop825-wx.github.io/weather for live data'):'Open-Meteo error: '+m}
 function modelCities(){const S=new Set();show.scenes.forEach(sc=>{if(['futuremap','rainfall','snowfall','snow','timeline'].includes(sc.type)){try{candCities(sc.region).forEach(k=>S.add(k));mapCities(sc).forEach(k=>S.add(k))}catch(e){}}if(sc.type==='briefing'&&['ptype','rain','snow'].includes(sc.bmap||'ptype')){try{candCities(sc.region).forEach(k=>S.add(k))}catch(e){}}if(['hourly','models','meteo','snowday'].includes(sc.type)&&CITIES[sc.city])S.add(sc.city)});return CITY_KEYS.filter(k=>S.has(k))}
 function usedCities(){const S=new Set(modelCities());S.add(show.settings.bugCity||'harrisburg');show.scenes.forEach(sc=>{if(sc.city&&CITIES[sc.city])S.add(sc.city);if(isMapType(sc.type)&&sc.region!=='us'){try{mapCities(sc).forEach(k=>S.add(k))}catch(e){}}if(['travel','ustemps'].includes(sc.type)&&Array.isArray(sc.cities))sc.cities.forEach(k=>S.add(k));if(sc.type==='towns'&&Array.isArray(sc.towns))sc.towns.forEach(k=>{if(CITIES[k])S.add(k)})});return CITY_KEYS.filter(k=>S.has(k))}
 function hotCities(){const S=new Set([show.settings.bugCity,...tcCities()].filter(k=>CITIES[k]));const add=k=>{if(CITIES[k])S.add(k)};
@@ -865,7 +865,9 @@ async function refresh(){
 }
 function updateStatus(){
   const live=data.source==='live',nw=data.source==='nws';const p=$('#dataPill');p.className='pill '+(live&&!data.omErr?'live':'sample');
-  $('#dataTxt').textContent=(live?(data.omErr?'Saved live data · ':'Live data · '):nw?'NWS backup · ':data.nwsFb?'Loading NWS · ':'Sample data · ')+(data.updated?data.updated.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}):'');
+  // Saved data more than an hour old says how old it is, so stale forecasts never look live
+  const old=live&&data.liveAt&&Date.now()-data.liveAt>60*60e3;if(old)p.className='pill sample';
+  $('#dataTxt').textContent=old?'Old data from '+data.liveAt.toLocaleString([], {weekday:'short',hour:'numeric',minute:'2-digit'}):(live?(data.omErr?'Saved live data · ':'Live data · '):nw?'NWS backup · ':data.nwsFb?'Loading NWS · ':'Sample data · ')+(data.updated?data.updated.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}):'');
   $('#srcNote').textContent=data.note;
 }
 function startIndex(series){if(!series)return 0;const now=Date.now()-40*60e3;const i=series.time.findIndex(d=>d.getTime()>=now);return i<0?0:i}
