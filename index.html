@@ -255,7 +255,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-05 · 240</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-05 · 241</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -1655,10 +1655,15 @@ function smartDesc(k,day){const base=flatDesc(day);const X=dayDetail(k,day.date)
   if(X){ww=X.gust>=40?'Windy':X.gust>=28?'Breezy':null;const tm=dayTiming(X.parts);if(tm!==null){const kind=X.storm>=2?'Storms':X.snow>X.rain?(X.snow>=6?'Snow':'Snow Showers'):X.rain>=8?'Rain':'Showers';wx=tm===''?kind:tm==='Late'?kind+' Late':tm==='Night'?'Night '+kind:tm==='Early'?'Early '+kind:tm+' '+kind}}
   const one=ww==='Windy'?'Windy':tw||ww;if(!one)return wx;if(/Sunny|Clear|Cloudy/.test(wx))return wx+', '+one;return one+', '+wx}
 /* Little notes on the sky picture: a wind gust symbol with "Breezy", or a raindrop or snowflake with the timing */
-function skyBadges(g,k,day,x,y,w,h){const X=dayDetail(k,day.date);if(!X)return;const col='#c8f04a',f=`italic 800 ${Math.round(Math.min(26,w*.12))}px ${FF}`;g.save();g.shadowColor='rgba(0,0,0,.6)';g.shadowBlur=6;
-  if(X.gust>=28){const lb=X.gust>=40?'Windy':'Breezy';text(g,lb,x+w*.5,y+h*.24,f,'#ffffff','center');g.strokeStyle='#ffffff';g.lineWidth=3;g.lineCap='round';const wx=x+w*.5+measure(g,lb,f)/2+8,wy=y+h*.17;g.beginPath();g.moveTo(wx,wy);g.lineTo(wx+22,wy);g.arc(wx+22,wy-6,6,Math.PI/2,-Math.PI*.9,true);g.moveTo(wx,wy+9);g.lineTo(wx+30,wy+9);g.arc(wx+30,wy+15,6,-Math.PI/2,Math.PI*.9);g.stroke()}
-  const tm=dayTiming(X.parts);if(tm){const lb=tm;const bx=x+w-24,by=y+h*.66;if(X.snow>X.rain){g.fillStyle='#ffffff';g.beginPath();g.arc(bx,by-18,9,0,7);g.fill()}else{flatDrop(g,bx,by-18,10,'#69c3ff')}text(g,lb,bx+6,by+16,f,col,'right')}
-  g.restore()}
+function skyBadges(g,k,day,x,y,w,h){const X=dayDetail(k,day.date);if(!X)return;const chips=[];const tm=dayTiming(X.parts);
+  if(tm){const w2=X.snow>X.rain?'SNOW':X.storm>=2?'STORMS':'RAIN';chips.push([tm==='Early'?'EARLY '+w2:tm==='AM'?'AM '+w2:tm==='PM'?'PM '+w2:tm==='Late'?w2+' LATE':w2+' AT NIGHT',X.snow>X.rain?'snow':'rain'])}
+  if(X.gust>=28)chips.push([X.gust>=40?'WINDY':'BREEZY','wind']);if(!chips.length)return;
+  // small solid tags along the bottom of the picture, one per line, so they never crowd the sky
+  let fs=Math.round(Math.min(19,w*.095));const f=`800 ${fs}px ${FF}`,ch=fs+14;let yy=y+h-10-ch*chips.length-(chips.length-1)*6;
+  chips.forEach(([lb,ic])=>{let tw=measure(g,lb,f,.5)+ch+12;if(tw>w-16){tw=w-16}const bx=x+(w-tw)/2;g.fillStyle='rgba(8,24,64,.82)';rr(g,bx,yy,tw,ch,ch/2);g.fill();
+    const ix=bx+ch/2+2,iy=yy+ch/2;g.strokeStyle='#ffffff';g.fillStyle='#8fd0ff';g.lineWidth=2;g.lineCap='round';
+    if(ic==='rain')flatDrop(g,ix,iy+2,fs*.22,'#8fd0ff');else if(ic==='snow'){g.fillStyle='#ffffff';g.beginPath();g.arc(ix,iy,fs*.22,0,7);g.fill()}else{[[-.35,-.2,.6],[-.45,.15,.75]].forEach(([ox,oy,l])=>{g.beginPath();g.moveTo(ix+ox*fs,iy+oy*fs);g.lineTo(ix+(ox+l)*fs,iy+oy*fs);g.stroke()})}
+    text(g,lb,bx+ch+4,yy+ch/2+fs*.36,f,'#ffffff','left','alphabetic',.5);yy+=ch+6})}
 function skyNight(g,kind,px,py,pw,ph,t,seed=11){g.save();g.beginPath();g.rect(px,py,pw,ph);g.clip();g.fillStyle='rgba(8,14,38,.62)';g.fillRect(px,py,pw,ph);let sd=seed;const r=()=>(sd=sd*16807%2147483647)/2147483647;if(['sun','msun','partly'].includes(kind)){g.fillStyle='#ffffff';const n=Math.round(pw*ph/3000);for(let i=0;i<n;i++){g.globalAlpha=.3+.6*Math.abs(Math.sin(t*1.5+i));g.beginPath();g.arc(px+pw*r(),py+ph*r()*.8,1.1+r()*1.2,0,7);g.fill()}g.globalAlpha=1}g.restore()}
 /* Hour by hour in the flat look: white cards with moving sky pictures (darkened with stars at night), rain chance band, temperature and wind */
 function renderHourlyFlat(g,sc,t){g.drawImage(contourBg(),0,0,W,H);const h=getHourly(sc.city),navy=shade(BP(),-.35),blue=shade(BP(),.12);
