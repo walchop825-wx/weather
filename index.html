@@ -255,7 +255,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-05 · 230</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-05 · 231</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -1443,7 +1443,7 @@ function flatMoon(g,cx,cy,s){g.save();g.beginPath();g.rect(cx-s,cy-s,s*2,s*2);g.
 function flatDrop(g,x,y,r,col){g.fillStyle=col;g.beginPath();g.moveTo(x,y-r*1.7);g.quadraticCurveTo(x+r*1.05,y-r*.2,x+r,y+r*.15);g.arc(x,y+r*.15,r,0,Math.PI);g.quadraticCurveTo(x-r*1.05,y-r*.2,x,y-r*1.7);g.fill()}
 function drawIconFlat(g,k,cx,cy,s,night){g.save();
   if(k==='sun'){night?flatMoon(g,cx,cy,s*1.25):flatSun(g,cx,cy,s*1.1)}
-  else if(k==='partly'){night?flatMoon(g,cx+s*.16,cy-s*.16,s*.9):flatSun(g,cx+s*.16,cy-s*.16,s*.85);flatCloud(g,cx-s*.06,cy+s*.06,s*.9,'#ffffff')}
+  else if(k==='partly'){night?flatMoon(g,cx+s*.24,cy-s*.22,s*1.05):flatSun(g,cx+s*.16,cy-s*.16,s*.85);flatCloud(g,cx-s*.06,cy+s*.06,s*.9,'#ffffff')}
   else if(k==='cloud'){flatCloud(g,cx+s*.16,cy-s*.13,s*.68,'#9aa9c2');flatCloud(g,cx-s*.04,cy+s*.04,s*.92,'#ffffff')}
   else if(k==='fog'){g.strokeStyle='#d6deea';g.lineWidth=s*.08;g.lineCap='round';[-.16,0,.16].forEach((o,i)=>{g.beginPath();g.moveTo(cx-s*.36+(i%2)*s*.1,cy+o*s);g.lineTo(cx+s*.36-(i%2?0:s*.1),cy+o*s);g.stroke()})}
   else{const dark=k==='storm';flatCloud(g,cx,cy-s*.14,s*.95,dark?'#7d8aa3':'#ffffff');
@@ -1588,11 +1588,15 @@ function contourBg(){const key=BP();if(contourCv&&contourKey===key)return contou
 const skyCache={};
 /* Moving skies: a still background (gradient, sun) plus a cloud layer twice the panel width that tiles seamlessly and drifts,
    with rain, snow, lightning and fog drawn fresh each frame. Seeded, so every loop looks the same. */
-function skyLayers(kind,w,h){const key=kind+'|'+Math.round(w)+'x'+Math.round(h);if(skyCache[key])return skyCache[key];
+/* Intensity 1 light, 2 moderate, 3 heavy, from the weather code (and the snowfall total for snow) */
+function skyLvl(day){const c=+day.code;let l=[51,56,61,66,71,77,80,85].includes(c)?1:[53,63,73,81,95].includes(c)?2:[55,57,65,67,75,82,86,96,99].includes(c)?3:2;if(day.snow>=6)l=3;else if(day.snow>=2)l=Math.max(l,2);return l}
+/* Temperature mood: hot, very hot, cold, bitter cold (shown on the sky panel) */
+function skyTemp(day){const hi=day.hi,lo=day.lo;if(hi!=null&&hi>=95)return['VERY HOT',2];if(hi!=null&&hi>=90)return['HOT',1];if(lo!=null&&lo<=0)return['BITTER COLD',-2];if(hi!=null&&hi<=25)return['COLD',-1];return null}
+function skyLayers(kind,w,h,lvl=2){const key=kind+'|'+lvl+'|'+Math.round(w)+'x'+Math.round(h);if(skyCache[key])return skyCache[key];
   let seed=[...kind].reduce((a,ch)=>a*31+ch.charCodeAt(0),7)%2147483647||1;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
   const mk=(cw,ch)=>{const c=document.createElement('canvas');c.width=Math.round(cw);c.height=Math.round(ch);return c};
   const SKY={sun:['#2f6fc4','#8cc2ee'],partly:['#3a78c8','#a9cdee'],cloud:['#7f8ea3','#c3ccd8'],fog:['#8f9aa6','#c9d0d7'],rain:['#4a5668','#8792a3'],ice:['#5b6678','#a3adbb'],snow:['#a9b4c2','#e3e8ee'],storm:['#2c3242','#5d6478']}[kind]||['#3a78c8','#a9cdee'];
-  const base=mk(w,h),g=base.getContext('2d');const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,SKY[0]);gr.addColorStop(1,SKY[1]);g.fillStyle=gr;g.fillRect(0,0,w,h);
+  const wet=['rain','ice','snow','storm'].includes(kind),dk2=wet?(lvl-2)*.14:0;const base=mk(w,h),g=base.getContext('2d');const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,shade(SKY[0],-dk2));gr.addColorStop(1,shade(SKY[1],-dk2*.8));g.fillStyle=gr;g.fillRect(0,0,w,h);
   const puff=(g2,x,y,r,col,alpha)=>{const p=g2.createRadialGradient(x,y,0,x,y,r);p.addColorStop(0,col.replace('A',alpha));p.addColorStop(1,col.replace('A',0));g2.fillStyle=p;g2.beginPath();g2.arc(x,y,r,0,7);g2.fill()};
   if(kind==='sun'){puff(g,w*.55,h*.42,h*.7,'rgba(255,250,225,A)',.55)}
   // cloud layer: 2w wide, every puff also drawn one layer-width to each side so the edges join
@@ -1604,17 +1608,26 @@ function skyLayers(kind,w,h){const key=kind+'|'+Math.round(w)+'x'+Math.round(h);
   if(['cloud','rain','ice','storm','snow'].includes(kind)){const dk=kind==='storm'?'40,44,60':kind==='cloud'?'110,122,140':'80,90,108';for(let i=0;i<60;i++){const x=LW*rnd(),y=h*(rnd()*.75),r=h*(.18+rnd()*.3);P(x,y,r,'rgba('+dk+',A)',.45);P(x,y-r*.15,r*.7,'rgba(230,235,242,A)',kind==='cloud'?.35:kind==='snow'?.45:.18)}speed=kind==='storm'?18:9}
   if(kind==='fog'){for(let i=0;i<9;i++){const x=LW*rnd(),y=h*(.1+.85*rnd());[-LW,0,LW].forEach(o=>{c2.save();c2.translate(x+o,y);c2.scale(5,.6);puff(c2,0,0,h*.22,'rgba(235,240,245,A)',.5);c2.restore()})}speed=7}
   // falling things: fixed starting spots, moved by time when drawn
-  const drops=kind==='rain'||kind==='ice'||kind==='storm'?Array.from({length:kind==='storm'?150:120},()=>[rnd(),rnd(),.8+rnd()*.5]):[];
-  const flakes=kind==='snow'||kind==='ice'?Array.from({length:kind==='snow'?150:45},()=>[rnd(),rnd(),.8+rnd()*2.6,rnd()*6.28]):[];
+  const drops=kind==='rain'||kind==='ice'||kind==='storm'?Array.from({length:[0,55,120,230][lvl]+(kind==='storm'?30:0)},()=>[rnd(),rnd(),.8+rnd()*.5]):[];
+  const flakes=kind==='snow'||kind==='ice'?Array.from({length:kind==='snow'?[0,60,150,300][lvl]:[0,25,45,80][lvl]},()=>[rnd(),rnd(),(.7+rnd()*2.4)*(kind==='snow'?[1,.8,1,1.25][lvl]:1),rnd()*6.28]):[];
   const bolt=[];{let x=.62,y=.22;bolt.push([x,y]);for(let i=0;i<6;i++){x+=(rnd()-.5)*.14*h/w;y+=.11;bolt.push([x,y])}}
-  return skyCache[key]={base,L,speed,drops,flakes,bolt}}
-function drawSky(g,kind,x,y,w,h,t,i){const S=skyLayers(kind,w,h);g.save();g.beginPath();g.rect(x,y,w,h);g.clip();g.drawImage(S.base,x,y);
+  return skyCache[key]={base,L,speed,drops,flakes,bolt,lvl}}
+function drawSky(g,kind,x,y,w,h,t,i,lvl=2,temp=null){const S=skyLayers(kind,w,h,lvl);g.save();g.beginPath();g.rect(x,y,w,h);g.clip();g.drawImage(S.base,x,y);
   const LW=S.L.width,off=((t+i*7.3)*S.speed)%LW;g.drawImage(S.L,x-off,y);g.drawImage(S.L,x-off+LW,y);
   if(kind==='sun'){const pl=.85+.15*Math.sin(t*1.6+i);const sx=x+w*.55,sy=y+h*.42,p=g.createRadialGradient(sx,sy,0,sx,sy,h*.14*pl);p.addColorStop(0,'rgba(255,255,255,1)');p.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=p;g.beginPath();g.arc(sx,sy,h*.14*pl,0,7);g.fill();g.fillStyle='#ffffff';g.beginPath();g.arc(sx,sy,h*.04,0,7);g.fill()}
-  if(S.drops.length){g.strokeStyle=kind==='ice'?'rgba(210,235,255,.5)':'rgba(220,230,245,.4)';g.lineWidth=1.4;g.beginPath();S.drops.forEach(([fx,fy,sp])=>{const yy=y+((fy*h*1.3+t*h*1.6*sp)%(h*1.3))-h*.15,xx=x+fx*w*1.2-(yy-y)*.33;g.moveTo(xx,yy);g.lineTo(xx-h*.04,yy+h*.12)});g.stroke()}
-  if(S.flakes.length){g.fillStyle='rgba(255,255,255,.92)';S.flakes.forEach(([fx,fy,r,ph])=>{const yy=y+((fy*h+t*h*.12*(r*.6))%h),xx=x+((fx*w+Math.sin(t*1.3+ph)*8)%w+w)%w;g.beginPath();g.arc(xx,yy,r,0,7);g.fill()})}
+  if(S.drops.length){g.strokeStyle=kind==='ice'?'rgba(210,235,255,.5)':'rgba(220,230,245,.4)';g.lineWidth=[0,1.1,1.4,1.8][S.lvl];const L2=[0,.08,.12,.17][S.lvl],fs=[0,1.2,1.6,2.2][S.lvl];g.beginPath();S.drops.forEach(([fx,fy,sp])=>{const yy=y+((fy*h*1.3+t*h*fs*sp)%(h*1.3))-h*.15,xx=x+fx*w*1.2-(yy-y)*.33;g.moveTo(xx,yy);g.lineTo(xx-h*L2*.33,yy+h*L2)});g.stroke()}
+  if(S.flakes.length){g.fillStyle='rgba(255,255,255,.92)';S.flakes.forEach(([fx,fy,r,ph])=>{const yy=y+((fy*h+t*h*[0,.09,.12,.17][S.lvl]*(r*.6))%h),xx=x+((fx*w+Math.sin(t*1.3+ph)*(S.lvl===3?14:8)+(S.lvl===3?t*22:0))%w+w)%w;g.beginPath();g.arc(xx,yy,r,0,7);g.fill()})}
   if(kind==='storm'){const c=(t+i*1.7)%4.2;if(c<.45){const a=c<.08||(c>.18&&c<.26)?1:.35;g.fillStyle=`rgba(230,235,255,${.28*a})`;g.fillRect(x,y,w,h);g.strokeStyle=`rgba(255,246,210,${a})`;g.lineWidth=3;g.shadowColor='#fff3c4';g.shadowBlur=18;g.beginPath();S.bolt.forEach(([bx,by],j)=>j?g.lineTo(x+bx*w,y+by*h):g.moveTo(x+bx*w,y+by*h));g.stroke();g.shadowBlur=0}}
-  const v=g.createLinearGradient(0,y+h*.7,0,y+h);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,.12)');g.fillStyle=v;g.fillRect(x,y,w,h);g.restore()}
+  const v=g.createLinearGradient(0,y+h*.7,0,y+h);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,.12)');g.fillStyle=v;g.fillRect(x,y,w,h);
+  if(temp){const hot=temp[1]>0,k=Math.abs(temp[1]);
+    if(hot){// warm haze and rising heat shimmer
+      const hz=g.createLinearGradient(0,y,0,y+h);hz.addColorStop(0,`rgba(255,170,60,${.12*k})`);hz.addColorStop(1,`rgba(255,110,30,${.22*k})`);g.fillStyle=hz;g.fillRect(x,y,w,h);
+      g.strokeStyle=`rgba(255,235,200,${.18+.08*k})`;g.lineWidth=2;for(let j=0;j<5;j++){const by=y+h*(.55+j*.09)-((t*14+j*9)%24);g.beginPath();for(let xx=0;xx<=w;xx+=6)g[xx?'lineTo':'moveTo'](x+xx,by+Math.sin(xx*.06+t*3+j)*3);g.stroke()}}
+    else{// icy tint and frost creeping in from the corners
+      g.fillStyle=`rgba(190,225,255,${.14*k})`;g.fillRect(x,y,w,h);g.strokeStyle=`rgba(255,255,255,${.35+.15*k})`;g.lineWidth=1.3;
+      const grow=Math.min(1,.4+t*.25);[[x,y,1,1],[x+w,y,-1,1],[x,y+h,1,-1],[x+w,y+h,-1,-1]].forEach(([cx,cy,sx,sy],c)=>{let sd=c*97+13;const r2=()=>(sd=sd*16807%2147483647)/2147483647;for(let b=0;b<7+k*3;b++){const a=r2()*Math.PI/2,len=h*(.12+.18*r2())*grow*(k===2?1.4:1);const ex=cx+sx*Math.cos(a)*len,ey=cy+sy*Math.sin(a)*len;g.beginPath();g.moveTo(cx,cy);g.lineTo(ex,ey);for(let q=1;q<4;q++){const px=cx+(ex-cx)*q/4,py=cy+(ey-cy)*q/4,bl=len*.18;g.moveTo(px,py);g.lineTo(px+sx*bl*Math.cos(a+.7),py+sy*bl*Math.sin(a+.7));g.moveTo(px,py);g.lineTo(px+sx*bl*Math.cos(a-.7),py+sy*bl*Math.sin(a-.7))}g.stroke()}})}
+    const f=`800 ${Math.round(Math.min(22,w*.1))}px ${FF}`,tw=measure(g,temp[0],f)+24,th=Math.min(36,h*.13);g.fillStyle=hot?(k===2?'#d6281f':'#f07a12'):(k===2?'#5b2bd6':'#1c7fd6');g.fillRect(x+10,y+h-th-10,tw,th);text(g,temp[0],x+10+tw/2,y+h-10-th*.28,f,'#ffffff','center')}
+  g.restore()}
 const flatDesc=day=>{const s=String(day.desc||WMO[day.code]||'');return s.toLowerCase().replace(/(^|[\s/(-])([a-z])/g,(m,a,c)=>a+c.toUpperCase())};
 function flatTitleBar(g,title,sub,t){const p=ease(t/.5);if(p<=0)return;const x=60,y=34,w=W-120,h=112;g.save();g.globalAlpha=p;g.fillStyle='#ffffff';g.fillRect(x,y,w*p,h);
   const lg=brandLogo();let tx=x+60;if(lg){const lh=78,lw=Math.min(300,lg.naturalWidth/lg.naturalHeight*lh);try{g.drawImage(lg,x+40,y+(h-lh)/2,lw,lh)}catch(e){}tx=x+40+lw+60}
@@ -1627,7 +1640,7 @@ function renderForecastFlat(g,sc,t){g.drawImage(contourBg(),0,0,W,H);const d=(sc
     g.save();g.shadowColor='rgba(0,10,40,.35)';g.shadowBlur=24;g.shadowOffsetY=8;g.fillStyle='#ffffff';g.fillRect(x,y,cw,hh+ph+lowH);g.restore();
     g.fillStyle=AI?ADRED:wk?navy:'#ffffff';g.fillRect(x,y,cw,hh);const lbl=three?(i===0?'TODAY':DAYN[day.date.getDay()].toUpperCase()):(i===0&&sc.todayLbl!==false?'TODAY':DOW[day.date.getDay()]);let lf=three?52:54;while(lf>28&&measure(g,lbl,`800 ${lf}px ${FF}`)>cw-24)lf-=2;
     text(g,lbl,x+cw/2,y+hh/2+lf*.36,`800 ${lf}px ${FF}`,AI||wk?'#ffffff':navy,'center');
-    const kind=iconKind(day.code);drawSky(g,kind,x,y+hh,cw,ph,t,i);
+    const kind=iconKind(day.code);drawSky(g,kind,x,y+hh,cw,ph,t,i,skyLvl(day),sc.tempMood===false?null:skyTemp(day));
     const ly=y+hh+ph;if(three){const lg2=g.createLinearGradient(0,ly,0,ly+lowH);lg2.addColorStop(0,'#ffffff');lg2.addColorStop(1,'#dff1fb');g.fillStyle=lg2;g.fillRect(x,ly,cw,lowH)}
     const desc=flatDesc(day);let df=three?34:28,lines=[desc];while(df>18){g.font=`600 ${df}px ${FF}`;lines=wrapLines(g,desc,`600 ${df}px ${FF}`,cw-24,2);if(lines.every(l=>measure(g,l,`600 ${df}px ${FF}`)<=cw-24))break;df-=2}
     const dy0=three?ly+48:ly+(lines.length>1?44:58);lines.forEach((l,j)=>text(g,l,x+cw/2,dy0+j*(df+6),`600 ${df}px ${FF}`,navy,'center'));
@@ -3055,7 +3068,7 @@ let bgScene=null,bgT=0;const bgLayers={};let bgPhotos={},bgPhotoImgs={};
 idb.get('bgphotos').then(v=>{if(v&&typeof v==='object'){bgPhotos=v;queueThumbs();if(typeof renderInspector==='function'&&document.querySelector('#insp'))renderInspector()}});
 function bgPhotoImg(id){const p=bgPhotos[id];if(!p)return null;let im=bgPhotoImgs[id];if(!im){im=bgPhotoImgs[id]=new Image();im.onload=()=>queueThumbs();im.src=p.data}return im.complete&&im.naturalWidth?im:null}
 const AUTO_BG_TYPES=['conditions'];
-const bgDefault=sc=>sc&&sc.type==='briefing'?BRF_BG[sc.preset||'rain']:sc&&AUTO_BG_TYPES.includes(sc.type)?'auto':sc&&INFO_TYPES.includes(sc.type)?'brand':'map';
+const bgDefault=sc=>sc&&sc.type!=='briefing'&&flatLook()?'brand':sc&&sc.type==='briefing'?BRF_BG[sc.preset||'rain']:sc&&AUTO_BG_TYPES.includes(sc.type)?'auto':sc&&INFO_TYPES.includes(sc.type)?'brand':'map';
 function bgChoice(sc){const v=(sc&&sc.bg)||bgDefault(sc);if(v!=='auto'&&v!=='sky')return v;const r=bgAuto(sc);return(v==='sky'||v==='auto')&&['sun','night','clouds'].includes(r)?'sky':r}
 function bgAuto(sc){const ck=sc&&sc.city&&CITIES[sc.city]&&['conditions','hourly','almanac'].includes(sc.type)?sc.city:show.settings.bugCity||CITY_KEYS[0],c=getCur(ck);if(!c)return'map';const w=c.code,C=CITIES[ck];
   const al=C?alerts.list.filter(a=>inRings(a.rings||a.zrings||[],C[2],C[1])).map(a=>a.event):[];const has=re=>al.some(e=>re.test(e));
@@ -5080,7 +5093,7 @@ function renderInspector(){syncClrTrack();
     <div class="row2"><label class="f">Units<select id="i-su" data-k="units">${opts([['in','Inches'],['mm','Centimeters']],sc.units)}</select></label><label class="f">Shade<select id="i-sclip" data-k="clip">${opts([['land','Land only'],...(REGIONS[sc.region].focus.length?[['state','Featured state only']]:[]),['none','Whole map']],sc.clip)}</select></label></div>
     <label class="chk"><input type="checkbox" id="i-scv" data-k="cityVals"${sc.cityVals!==false?' checked':''}>Show totals at cities</label>
     <p class="note">Open-Meteo hourly model snowfall, added up for each city and blended between cities. ${sc.src==='gfs_hrrr'?'The HRRR only runs 48 hours and covers North America.':'The blend averages GFS, ECMWF and ICON.'} ${sc.src==='mrms'?'':{kuchera:'Kuchera sets each hour\'s ratio from the warmest of the 2 m, 925, 850 and 700 mb temperatures: about 20:1 in very cold air, under 10:1 near freezing. Cities without temperatures aloft yet use 10:1.','10':'Every inch of melted water counts as 10 inches of snow.',model:'Open-Meteo\'s built-in snowfall, about 7:1, which runs low in most snows.'}[snowRatioMode()]} The ratio setting applies to the snow chance map too. For your own forecast, use the Snow map scene; for NWS odds, use Winter Outlook.</p></div>`}
-  if(sc.type==='forecast7'&&flatLook())h+=`<div class="sec"><h3>Flat look</h3><label class="f">Days<select data-k="ndays">${opts([['7','7 days'],['5','5 days'],['3','3 days']],sc.ndays||'7')}</select></label><label class="chk"><input type="checkbox" data-k="flatPop"${sc.flatPop?' checked':''}>Show rain chance or snow under each day</label></div>`;
+  if(sc.type==='forecast7'&&flatLook())h+=`<div class="sec"><h3>Flat look</h3><label class="f">Days<select data-k="ndays">${opts([['7','7 days'],['5','5 days'],['3','3 days']],sc.ndays||'7')}</select></label><label class="chk"><input type="checkbox" data-k="flatPop"${sc.flatPop?' checked':''}>Show rain chance or snow under each day</label><label class="chk"><input type="checkbox" data-k="tempMood"${sc.tempMood!==false?' checked':''}>Mark hot and cold days (90° and up, 25° and below, lows at 0° or colder)</label></div>`;
   if(sc.type==='forecast7'){h+=`<div class="sec"><h3>Forecast source</h3><label class="f">Forecast<select id="i-f7m" data-k="mode">${opts([['model','Model or NWS (set under Show)'],['custom','My own forecast']],sc.mode||'model')}</select></label>${sc.mode==='custom'?customTable(sc):''}</div>`}
   if(sc.type==='forecast7'){const yr=new Date().getFullYear();h+=`<div class="sec"><h3>Holidays</h3><label class="chk"><input type="checkbox" data-k="holidays"${sc.holidays!==false?' checked':''}>Holiday graphics on the 7-Day</label>${sc.holidays!==false?`<div class="chips">${HOL_DEF.map(([n,,,f])=>`<label><input type="checkbox" data-holoff="${esc(n)}"${(sc.holOff||[]).includes(n)?'':' checked'}>${esc(n)} <span style="opacity:.6">${(d=>(d.getMonth()+1)+'/'+d.getDate())(f(yr))}</span></label>`).join('')}</div><label class="f">Your own dates, one per line<textarea data-k="holExtra" rows="3" placeholder="12/6 Holiday Parade [tree]&#10;3/30 Opening Day">${esc(sc.holExtra||'')}</textarea></label><label class="chk"><input type="checkbox" data-k="holStar"${sc.holStar!==false?' checked':''}>Gold star for your own dates</label>`:''}<p class="note">The day's card gets a colored name bar in place of the date and an icon badge under it. Alert days keep the red alert bar and still get the badge. Your own dates use a gold star (turn it off above to show the name bar only), or add an icon in brackets at the end: [tree], [gift], [pumpkin], [turkey], [heart], [shamrock], [egg], [flag], [firework], [flower], [bag], [groundhog], [dove], [tie], [burst].</p></div>`}
   if(sc.type==='forecast7'||sc.type==='hourly')h+=alertDaysSec(sc);
