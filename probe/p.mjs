@@ -1,10 +1,15 @@
-import { chromium } from 'playwright';
-const b=await chromium.launch();const p=await b.newPage({viewport:{width:1600,height:1000}});const cons=[];p.on('console',m=>{if(/CORS/i.test(m.text()))cons.push(m.text().slice(0,200))});
-await p.goto('http://localhost:8080/probe/index.html');await p.waitForTimeout(3000);await p.click('#bStarter');await p.waitForTimeout(1500);
-for(const [city,n] of [['windsorlocks',2],['windsorlocks',4],['harrisburg',4]]){
- await p.evaluate(([c,n])=>{const sc=newScene('cams',{city:c});sc.camN=String(n);show.scenes.unshift(sc);goTo(0)},[city,n]);await p.waitForTimeout(20000);
- console.log(city,n,JSON.stringify(await p.evaluate(()=>{const sc=scene();const C=CITIES[sc.city],cl=Math.cos(C[1]*Math.PI/180);const near=camD.list.map(c=>[c,(c.lat-C[1])**2+((c.lon-C[2])*cl)**2]).sort((a,b)=>a[1]-b[1]).slice(0,8).map(x=>x[0]);
-  return{shown:camPick(sc).map(c=>c.id+':'+((camImg[camKey(c)]||{}).im?'img':'none')),near:near.map(c=>c.id+' '+((camImg[camKey(c)]||{}).state||'-'))}})));
- await p.screenshot({path:`shots/${city}${n}.png`});}
-console.log('CORS errors',cons.length,cons.slice(0,3));
-await b.close();
+const O={Origin:'https://walchop825-wx.github.io','User-Agent':'Mozilla/5.0'};
+const T=[
+['amtraker','https://api-v3.amtraker.com/v3/trains'],
+['amtraker-stations','https://api-v3.amtraker.com/v3/stations/HAR'],
+['septa','https://www3.septa.org/api/TrainView/index.php'],
+['septa-alerts','https://www3.septa.org/api/Alerts/index.php'],
+['ll2','https://ll.thespacedevs.com/2.2.0/launch/upcoming/?limit=5&mode=list'],
+['celestrak','https://celestrak.org/NORAD/elements/gp.php?CATNR=25544&FORMAT=TLE'],
+['marine','https://api.weather.gov/zones/forecast/ANZ335/forecast'],
+['ctplow-arcgis','https://www.arcgis.com/sharing/rest/search?q=CTDOT%20plow&f=json&num=10'],
+['pa-plow','https://www.arcgis.com/sharing/rest/search?q=PennDOT%20plow%20truck&f=json&num=10'],
+['ctroads-plow','https://ctroads.org/map/mapIcons/SnowPlows'],
+['om-uv','https://api.open-meteo.com/v1/forecast?latitude=40.27&longitude=-76.88&daily=uv_index_max&forecast_days=2&timezone=America%2FNew_York'],
+];
+for(const [n,u] of T){try{const r=await fetch(u,{headers:O,signal:AbortSignal.timeout(20000)});const t=await r.text();console.log('==',n,r.status,'ACAO:',r.headers.get('access-control-allow-origin'),'type:',r.headers.get('content-type'),'len',t.length);console.log(t.slice(0,n.includes('plow')||n==='amtraker'?2500:900).replace(/\s+/g,' '))}catch(e){console.log('==',n,'ERR',e.message)}}
