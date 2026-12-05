@@ -255,7 +255,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-04 · 225</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-04 · 226</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -4515,9 +4515,9 @@ const clDate=d=>d?d.toLocaleDateString([], {month:'short',day:'numeric'}).toUppe
 const clAgo=d=>{if(!d)return'Not on record';const n=new Date();n.setHours(0,0,0,0);const a=Math.round((n-d)/864e5);return a===0?'Today':a===1?'Yesterday':a<60?a+' days ago':a<730?Math.round(a/30.4)+' months ago':Math.round(a/365.25)+' years ago'};
 function renderClimo(g,sc,t){blurBg(g,regionFor(sc.city));const mode=sc.src||'season',C=clCalc(sc.city,mode),nm=CITIES[sc.city]?CITIES[sc.city][0]:'';
   if(C.status!=='ok'){nsMsg(g,C.status==='fail'?(C.why==='nostation'?'No long-term weather station for '+nm:'Station records are not available right now'):'Loading station records');drawHeader(g,sc.title||DEF_TITLES['climo:'+mode]||'Climate',sc.sub||nm,t);return}
-  if(mode==='season'){const p=ease((t-.3)/.5),dif=C.norm!=null?C.tot-C.norm:null;g.save();g.globalAlpha=p;glass(g,100,250,560,350,14);
+  if(mode==='season'){const p=ease((t-.3)/.5),dif=C.norm!=null?C.tot-C.norm:null;g.save();g.globalAlpha=p;glass(g,100,250,560,420,14);
     text(g,'SEASON SO FAR',130,300,`800 26px ${FD}`,'#ffb21e','left','alphabetic',2);text(g,C.tot.toFixed(1)+'"',130,430,`800 128px ${FD}`,'#ffffff','left');
-    text(g,dif==null?'':Math.abs(dif)<.05?'RIGHT AT NORMAL':(dif>0?'+':'−')+Math.abs(dif).toFixed(1)+'" '+(dif>0?'ABOVE':'BELOW')+' NORMAL',130,480,`800 32px ${FD}`,dif==null?'#fff':dif>=0?'#7fd3ff':'#ffb27a','left','alphabetic',1);
+    text(g,dif==null?'':Math.abs(dif)<.05?'RIGHT AT NORMAL':Math.abs(dif).toFixed(1)+'" '+(dif>0?'ABOVE':'BELOW')+' NORMAL',130,480,`800 32px ${FD}`,dif==null?'#fff':dif>=0?'#7fd3ff':'#ffb27a','left','alphabetic',1);
     [['Normal to date',C.norm!=null?C.norm.toFixed(1)+'"':'--'],['Last season to date',C.last.toFixed(1)+'"'],['Biggest day this season',C.big>.05?C.big.toFixed(1)+'" '+clDate(C.bigD):'--']].forEach(([a,b],i)=>{text(g,a.toUpperCase(),130,540+i*44,`700 22px ${FD}`,'#a9bcde','left','alphabetic',1);text(g,b,630,540+i*44,`800 24px ${FD}`,'#ffffff','right')});g.restore();
     // month bars: this season vs the 1991-2020 average
     const ms=[6,7,8,9,10,11,0,1,2,3,4,5],X0=720,bw=(W-100-X0)/12,base=H-(tickOn()?64:0)-(show.settings.showBug!==false?200:110),top=300,mx=Math.max(4,...ms.map(m=>Math.max(C.mon[m]||0,C.mavg[m]||0)));
