@@ -255,7 +255,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-03 · 216</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-04 · 217</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -940,7 +940,10 @@ async function loadNws(){
 function getCur(k){const b=data.cur[k];const o=show.settings.currentSource==='nws'&&nws.obs[k];if(!o)return b;const m=Object.assign({},b,o);if(o.code==null&&b)m.code=b.code;return m}
 /* My forecast: your own highs, lows, sky, precip chance and snow for any city and day. Set once; every scene that reads the daily forecast uses it, and the hourly temperatures bend to match your high and low. */
 let myFcVer=0;const myFcC={},myHrC={};
-const baseDaily=k=>(show.settings.forecastSource==='nws'&&nws.fc[k])||data.daily[k]||[];
+/* Days before today are dropped, so saved data from an earlier day never shows yesterday as TODAY */
+const pastCut=new WeakMap();
+function dropPast(a){if(!a||!a.length)return a||[];const t=new Date();t.setHours(0,0,0,0);const d0=a[0].date;if(!(d0 instanceof Date)||d0>=t)return a;const c=pastCut.get(a);if(c&&c.t===+t)return c.out;const out=a.filter(d=>!(d.date instanceof Date)||d.date>=t);pastCut.set(a,{t:+t,out});return out}
+const baseDaily=k=>dropPast((show.settings.forecastSource==='nws'&&nws.fc[k])||data.daily[k]||[]);
 const myFcMap=k=>show.settings.myFcOn!==false&&show.settings.myFc&&show.settings.myFc[k]&&Object.keys(show.settings.myFc[k]).length?show.settings.myFc[k]:null;
 const myNum=x=>x===''||x==null||isNaN(+x)?null:+x;
 function getDaily(k){const base=baseDaily(k),M=myFcMap(k);if(!M)return base;const c=myFcC[k];if(c&&c.base===base&&c.v===myFcVer)return c.out;
@@ -5489,5 +5492,5 @@ function drawLowerThird(g,T){const st=show.settings;if(!st.l3On||!st.l3Name)retu
 genSample();updateStatus();$('#bLoop').classList.toggle('on',!!show.settings.loop);updClickAdv();$('#stationSub').textContent=(show.settings.station||'')+' workstation';
 renderRundown();renderInspector();updateTools();
 if(REMOTE_ID){runRemote(REMOTE_ID)}else{(document.fonts&&document.fonts.load?Promise.all([document.fonts.load(`800 40px ${FD}`),document.fonts.load(`700 40px ${FD}`),document.fonts.load(`600 40px ${FD}`)]).catch(()=>{}):Promise.resolve()).then(()=>{sceneStart=performance.now()/1000;requestAnimationFrame(frame);queueThumbs(true)});
-fitRegions();loadUSStates();loadWorld();loadGeo('PA');loadGeo('CT');refresh();setInterval(()=>{if(!playing)refresh()},15*60e3);setInterval(loadAlerts,120e3);tsunamis();setInterval(tsunamis,60e3);setInterval(()=>loadEuWarnings(),10*60e3);remoteStart()}
+fitRegions();loadUSStates();loadWorld();loadGeo('PA');loadGeo('CT');refresh();setInterval(()=>refresh(),15*60e3);setInterval(loadAlerts,120e3);tsunamis();setInterval(tsunamis,60e3);setInterval(()=>loadEuWarnings(),10*60e3);remoteStart()}
 </script>
