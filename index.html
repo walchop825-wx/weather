@@ -256,7 +256,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-05 · 255</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-05 · 256</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -1729,7 +1729,7 @@ function impactItems(sc){const T=TH();const k=sc.city||'harrisburg',D=(getDaily(
 function renderImpactCards(g,sc,t){const T=TH();thBg(g,sc);const L=impactItems(sc),navy=T.ink,blue=T.ink2;const n=Math.max(1,L.length),top=196,bot=H-(tickOn()?64:0)-(show.settings.showBug!==false?150:60),gap=18,rh=Math.min(170,(bot-top-(n-1)*gap)/n),x=110,w=W-220;
   L.forEach((it,i)=>{const p=ease((t-.3-i*.12)/.45);if(p<=0)return;const y=top+i*(rh+gap);g.save();g.globalAlpha=p;g.translate(50*(1-p),0);thCard(g,x,y,w,rh);
     const pw=Math.round(rh*1.9),kind=+it.day.code===1?'msun':iconKind(it.day.code);thSky(g,kind,it.day.code,x,y,pw,rh,t,i,skyLvl(it.day),sc.tempMood===false?null:skyTemp(it.day),false);
-    const AI=it.day.date&&dayAlertInfo(it.day.date,sc.city||'harrisburg');if(AI){const AC=lvlCol(AI.lvl);g.fillStyle=AC;g.fillRect(x+pw,y,14,rh);const al=(AI.lvl>=2?(show.settings.alertDayText||'First Alert Weather Day'):(show.settings.impactDayText||'Weather Impact Day')).toUpperCase(),af=`800 ${Math.round(Math.min(22,rh*.14))}px ${T.F}`,aw=measure(g,al,af,1)+28,ah=Math.min(34,rh*.22);g.fillStyle=AC;g.fillRect(x+w-aw-22,y+rh*.8-ah*.74,aw,ah);text(g,al,x+w-22-aw/2,y+rh*.8-ah*.74+ah*.7,af,'#ffffff','center','alphabetic',1)}
+    const AI=it.day.date&&dayAlertInfo(it.day.date,sc.city||'harrisburg');if(AI){const AC=lvlCol(AI.lvl);g.fillStyle=AC;g.fillRect(x+pw,y,14,rh);const al=lvlTag(AI,it.day.date),af=`800 ${Math.round(Math.min(22,rh*.14))}px ${T.F}`,aw=measure(g,al,af,1)+28,ah=Math.min(34,rh*.22);g.fillStyle=AC;g.fillRect(x+w-aw-22,y+rh*.8-ah*.74,aw,ah);text(g,al,x+w-22-aw/2,y+rh*.8-ah*.74+ah*.7,af,'#ffffff','center','alphabetic',1)}
     const tx=x+pw+40,tw=w-pw-70;let hf=Math.min(64,rh*.4);const hd=it.head.toUpperCase();while(hf>26&&measure(g,hd,`800 ${hf}px ${T.F}`)>tw)hf-=2;text(g,hd,tx,y+rh*.46,`800 ${hf}px ${T.F}`,navy,'left');
     if(it.detail){let df=Math.min(34,rh*.22);while(df>16&&measure(g,it.detail,`600 ${df}px ${T.F}`)>tw)df--;text(g,it.detail,tx,y+rh*.8,`600 ${df}px ${T.F}`,blue,'left')}g.restore()});
   thTitle(g,sc.title||'Weather Headlines',sc.sub||(CITIES[sc.city]?CITIES[sc.city][0]:''),t)}
@@ -2774,6 +2774,9 @@ const partWord=(a,b)=>a>=18?'NIGHT':b<6?'EARLY':a>=12?'PM':a>=6&&b<12?'AM':b<12?
 const IMPOR='#e8801a';const lvlCol=l=>l>=2?ADRED:IMPOR;
 const lvlWord=l=>l>=2?(show.settings.alertDayLabel||'Alert Day'):(show.settings.impactDayLabel||'Impact Day');
 const lvlShort=l=>l>=2?'ALERT':'IMPACT';
+/* Banner text for a day's level; a part-day level drops a trailing DAY and names the part (WEATHER IMPACT · NIGHT) */
+function lvlTag(AI,d){const t=(AI.lvl>=2?(show.settings.alertDayText||'First Alert Weather Day'):(show.settings.impactDayText||'Weather Impact Day')).toUpperCase();if(!AI||AI.full)return t;
+  let p=partWord(AI.from,AI.to);if(p==='NIGHT'&&d&&d.toDateString()===new Date().toDateString())p='TONIGHT';if(p==='DAY')p=winText(AI.from,(AI.to+1)%24).toUpperCase();return t.replace(/\s+DAY$/,'')+' · '+p}
 function isAlertHour(d,city){return hourLevel(d,city)>=2}
 function dayAlertInfo(d,city){if(!d)return null;if(isAlertDay(d,city))return{full:true,lvl:2};const k=isoDay(d),A=alertSets();const keys=new Set();scopesFor(city).forEach(s=>Object.keys((A[s]&&A[s].hours)||{}).forEach(x=>{if(x.startsWith(k+'T'))keys.add(x)}));
   const lv={};const hs=[...keys].filter(x=>{const dd=new Date(x.slice(0,10)+'T'+x.slice(-2)+':00'),l=hourLevel(dd,city);lv[x]=l;return l>0}).map(x=>+x.slice(-2)).sort((a,b)=>a-b);const top=Math.max(0,...Object.values(lv));if(hs.length)return{from:hs[0],to:hs[hs.length-1],lvl:top};if(isImpactDay(d,city))return{full:true,lvl:1};return null}
