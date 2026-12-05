@@ -75,6 +75,7 @@ label.chk{display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer}
 .sw.on{outline:2px solid #fff;outline-offset:2px}
 .insp .body{padding:12px 14px;display:grid;gap:12px}
 .insp .sec{display:grid;gap:10px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.insp .sec.fold>h3{cursor:pointer;display:flex;justify-content:space-between;align-items:center;user-select:none}.insp .sec.fold>h3::after{content:'▾';font-size:12px;opacity:.7;transition:transform .15s}.insp .sec.fold.shut>h3::after{transform:rotate(-90deg)}.insp .sec.fold.shut>:not(h3){display:none!important}.insp .sec.fold.shut{padding-bottom:6px}
 .insp .jump{display:flex;flex-wrap:wrap;gap:6px;padding:4px 0 12px;border-bottom:1px solid var(--line);margin-bottom:6px}.insp .jump button{font-size:11.5px;padding:4px 9px;border-radius:999px;min-height:0}
 .insp .tabs{position:sticky;top:-12px;z-index:2;display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:4px;padding:10px 14px;margin:-12px -14px 4px;background:var(--panel);border-bottom:1px solid var(--line)}
 @media (min-width:1181px){.insp{position:sticky;top:12px;align-self:start;max-height:calc(100vh - 24px);display:flex;flex-direction:column}.insp .body{overflow:auto;overscroll-behavior:contain}}
@@ -255,7 +256,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-05 · 249</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-05 · 250</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -5155,7 +5156,11 @@ function tabify(el){const panels={};INSP_TABS.forEach(([k])=>{const d=document.c
   const bar=document.createElement('div');bar.className='tabs';bar.setAttribute('role','tablist');const has=INSP_TABS.filter(([k])=>panels[k].children.length);if(!has.some(([k])=>k===inspTab))inspTab='scene';
   has.forEach(([k,n])=>{const b=document.createElement('button');b.type='button';b.textContent=n;b.setAttribute('role','tab');b.setAttribute('aria-selected',k===inspTab);if(k===inspTab)b.classList.add('on');b.addEventListener('click',()=>{inspTab=k;try{localStorage.setItem('wgs-tab',k)}catch(e){}el.querySelectorAll('.tabs button').forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-selected',on)});el.querySelectorAll('.tabp').forEach(p=>p.hidden=p.dataset.tab!==k);el.scrollTop=0});bar.appendChild(b)});
   const rest=[...el.childNodes];const hold=document.createElement('div');hold.hidden=true;rest.forEach(n=>hold.appendChild(n));
-  INSP_TABS.forEach(([k])=>{const secs=[...panels[k].children].filter(x=>x.classList.contains('sec'));if(secs.length<4)return;const nav=document.createElement('div');nav.className='jump';secs.forEach(sec=>{const t=(sec.querySelector('h3')||{}).textContent;if(!t)return;const b=document.createElement('button');b.type='button';b.textContent=t;b.addEventListener('click',()=>{el.scrollTop+=sec.getBoundingClientRect().top-el.getBoundingClientRect().top-64});nav.appendChild(b)});panels[k].prepend(nav)});
+  // The Show tab folds its sections; only Show settings starts open. Open sections are remembered in this browser.
+  {let O;try{O=JSON.parse(localStorage.getItem('wgs-open')||'null')}catch(e){}if(!Array.isArray(O))O=['Show settings','Getting started'];const keep=()=>{try{localStorage.setItem('wgs-open',JSON.stringify(O))}catch(e){}};
+   [...panels.show.children].filter(x=>x.classList.contains('sec')).forEach(sec=>{const h3=sec.querySelector('h3'),t=h3&&h3.textContent.trim();if(!t)return;sec.classList.add('fold');sec.classList.toggle('shut',!O.includes(t));h3.setAttribute('role','button');h3.tabIndex=0;
+     const tog=()=>{const shut=sec.classList.toggle('shut');O=O.filter(x=>x!==t);if(!shut)O.push(t);keep()};h3.addEventListener('click',tog);h3.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tog()}});sec._open=()=>{if(sec.classList.contains('shut'))tog()}})}
+  INSP_TABS.forEach(([k])=>{const secs=[...panels[k].children].filter(x=>x.classList.contains('sec'));if(secs.length<4)return;const nav=document.createElement('div');nav.className='jump';secs.forEach(sec=>{const t=(sec.querySelector('h3')||{}).textContent;if(!t)return;const b=document.createElement('button');b.type='button';b.textContent=t;b.addEventListener('click',()=>{if(sec._open)sec._open();el.scrollTop+=sec.getBoundingClientRect().top-el.getBoundingClientRect().top-64});nav.appendChild(b)});panels[k].prepend(nav)});
   el.appendChild(bar);INSP_TABS.forEach(([k])=>{panels[k].hidden=k!==inspTab;el.appendChild(panels[k])});el.appendChild(hold)}
 function renderInspector(){syncClrTrack();
   // With an empty rundown, build the panel around a stand-in scene and keep only the Show tab, so settings stay reachable
