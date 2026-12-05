@@ -256,7 +256,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-05 · 264</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-05 · 265</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -962,7 +962,7 @@ const baseDaily=k=>{if(show.settings.forecastSource==='nws'&&nws.fc[k])return dr
 const myFcMap=k=>show.settings.myFcOn!==false&&show.settings.myFc&&show.settings.myFc[k]&&Object.keys(show.settings.myFc[k]).length?show.settings.myFc[k]:null;
 const myNum=x=>x===''||x==null||isNaN(+x)?null:+x;
 function getDaily(k){const base=baseDaily(k),M=myFcMap(k);if(!M)return base;const c=myFcC[k];if(c&&c.base===base&&c.v===myFcVer)return c.out;
-  const out=base.map(d=>{const o=M[isoDay(d.date)];if(!o)return d;const r=Object.assign({},d,{mine:true});['hi','lo','pop'].forEach(f=>{const v=myNum(o[f]);if(v!=null)r[f]=v});if(myNum(o.code)!=null)r.code=+o.code;if(o.snow)r.snowTxt=String(o.snow);if(o.desc)r.desc=String(o.desc);return r});myFcC[k]={base,v:myFcVer,out};return out}
+  const out=base.map(d=>{const o=M[isoDay(d.date)];if(!o)return d;const r=Object.assign({},d,{mine:true});['hi','lo','pop'].forEach(f=>{const v=myNum(o[f]);if(v!=null)r[f]=v});if(myNum(o.code)!=null){r.code=+o.code;r.myCode=true;if(!o.snow&&![71,73,75,77,85,86].includes(r.code))r.snow=0}if(o.snow){r.snowTxt=String(o.snow);const sv=parseFloat(String(o.snow).replace(/[^0-9.]/g,''));if(!isNaN(sv))r.snow=sv}if(o.desc)r.myDesc=true;if(o.desc)r.desc=String(o.desc);return r});myFcC[k]={base,v:myFcVer,out};return out}
 function getHourly(k){const h=data.hourly&&data.hourly[k],M=myFcMap(k);if(!h||!M)return h;const c=myHrC[k];if(c&&c.h===h&&c.v===myFcVer)return c.out;
   const temp=h.temp.slice(),feels=h.feels?h.feels.slice():null,byDay={};h.time.forEach((d,i)=>{const key=isoDay(d);(byDay[key]=byDay[key]||[]).push(i)});
   for(const key in byDay){const o=M[key];if(!o)continue;const hi=myNum(o.hi),lo=myNum(o.lo);if(hi==null&&lo==null)continue;const I=byDay[key].filter(i=>temp[i]!=null);if(I.length<6)continue;const vs=I.map(i=>temp[i]),Mx=Math.max(...vs),Mn=Math.min(...vs),H2=hi??Mx,L2=lo??Mn;
@@ -1662,9 +1662,9 @@ function clNormal(k,date){const R=holRawLoad(k);if(R.status!=='ok')return null;c
   for(let y=1991;y<=2020;y++)for(let o=-3;o<=3;o++){const d=new Date(y,date.getMonth(),date.getDate()+o),r=R.by[clIso(d)];if(!r)continue;const hi=clNum(r[1]),lo=clNum(r[2]);if(hi!=null){sh+=hi;nh++}if(lo!=null){sl+=lo;nl++}}
   return nrmCache[key]=nh&&nl?{hi:Math.round(sh/nh),lo:Math.round(sl/nl)}:null}
 /* Forecast wording like "Mild & Breezy, PM Storms" or "Partly Cloudy, Chilly" */
-function smartDesc(k,day){const base=flatDesc(day);const X=dayDetail(k,day.date),N=clNormal(k,day.date);let tw=null,ww=null,wx=base;
+function smartDesc(k,day){const base=flatDesc(day);if(day.myDesc)return base;const X=dayDetail(k,day.date),N=clNormal(k,day.date);let tw=null,ww=null,wx=base;
   if(N&&day.hi!=null){const dv=day.hi-N.hi;tw=dv<=-15?'Cold':dv<=-6?'Chilly':dv>=15?'Warm':dv>=7?'Mild':null;if(day.hi>=90)tw='Hot';if(day.hi<=20)tw='Frigid'}
-  if(X){ww=X.gust>=40?'Windy':X.gust>=28?'Breezy':null;const tm=dayTiming(X.parts);if(tm!==null){const kind=X.storm>=2?'Storms':X.snow>X.rain?(X.snow>=6?'Snow':'Snow Showers'):X.rain>=8?'Rain':'Showers';wx=tm===''?kind:tm==='Late'?kind+' Late':tm==='Night'?'Night '+kind:tm==='Early'?'Early '+kind:tm+' '+kind}}
+  if(X){ww=X.gust>=40?'Windy':X.gust>=28?'Breezy':null;const tm=day.myCode?null:dayTiming(X.parts);if(tm!==null){const kind=X.storm>=2?'Storms':X.snow>X.rain?(X.snow>=6?'Snow':'Snow Showers'):X.rain>=8?'Rain':'Showers';wx=tm===''?kind:tm==='Late'?kind+' Late':tm==='Night'?'Night '+kind:tm==='Early'?'Early '+kind:tm+' '+kind}}
   const one=ww==='Windy'?'Windy':tw||ww;if(!one)return wx;if(/Sunny|Clear|Cloudy/.test(wx))return wx+', '+one;return one+', '+wx}
 /* Little notes on the sky picture: a wind gust symbol with "Breezy", or a raindrop or snowflake with the timing */
 function skyBadges(g,k,day,x,y,w,h){const X=dayDetail(k,day.date);if(!X)return;const chips=[];const tm=dayTiming(X.parts);
