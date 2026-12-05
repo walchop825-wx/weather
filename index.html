@@ -255,7 +255,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-05 · 243</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-05 · 244</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -4741,8 +4741,34 @@ function clCalc(k,mode){const R=holRawLoad(k);if(R.status!=='ok')return{status:R
   clCache[key]=out;return out}
 const clDate=d=>d?d.toLocaleDateString([], {month:'short',day:'numeric'}).toUpperCase():'--';
 const clAgo=d=>{if(!d)return'Not on record';const n=new Date();n.setHours(0,0,0,0);const a=Math.round((n-d)/864e5);return a===0?'Today':a===1?'Yesterday':a<60?a+' days ago':a<730?Math.round(a/30.4)+' months ago':Math.round(a/365.25)+' years ago'};
+/* Season snowfall in the flat look: a stats card and a chart card, both white */
+function renderSeasonFlat(g,sc,t,C){const navy=shade(BP(),-.35),blue=shade(BP(),.12),light='#c9d4e6',now=new Date();const dif=C.norm!=null?C.tot-C.norm:null,none=C.tot<.05;
+  const top=196,bot=H-(tickOn()?64:0)-(show.settings.showBug!==false?150:60),ch=bot-top;
+  // left card
+  const lx=90,lw=560;let p=ease((t-.3)/.45);g.save();g.globalAlpha=p;g.translate(0,30*(1-p));thCard(g,lx,top,lw,ch);
+  text(g,'SEASON SO FAR',lx+40,top+60,`800 28px ${FF}`,blue,'left','alphabetic',1);text(g,'SINCE JULY 1',lx+40,top+92,`600 20px ${FF}`,navy,'left','alphabetic',1);
+  if(none){text(g,'No measurable',lx+40,top+190,`800 54px ${FF}`,navy,'left');text(g,'snow yet',lx+40,top+252,`800 54px ${FF}`,navy,'left')}
+  else{text(g,C.tot.toFixed(1)+'"',lx+36,top+250,`800 150px ${FF}`,navy,'left')}
+  const dtx=dif==null?'':Math.abs(dif)<.05?'Right at normal':Math.abs(dif).toFixed(1)+'" '+(dif>0?'above':'below')+' normal';
+  if(dtx){g.fillStyle=dif>=0?'#2f7fd6':'#d9822b';const dw=measure(g,dtx,`700 30px ${FF}`)+36;g.fillRect(lx+40,top+290,dw,50);text(g,dtx,lx+58,top+325,`700 30px ${FF}`,'#ffffff','left')}
+  const rows=[['Normal to date',C.norm!=null?C.norm.toFixed(1)+'"':'--'],['Last season to date',C.last.toFixed(1)+'"']];if(!none)rows.push(['Biggest day',C.big.toFixed(1)+'" '+clDate(C.bigD).replace(/^(\w)(\w+)/,(m,a,b)=>a+b.toLowerCase())]);
+  rows.forEach(([a,b],i)=>{const y=top+400+i*62;g.fillStyle='#e3e9f3';g.fillRect(lx+40,y-40,lw-80,2);text(g,a,lx+40,y,`600 28px ${FF}`,navy,'left');text(g,b,lx+lw-40,y,`800 30px ${FF}`,navy,'right')});g.restore();
+  // chart card
+  const cx=lx+lw+24,cw=W-90-cx;p=ease((t-.45)/.45);g.save();g.globalAlpha=p;g.translate(0,30*(1-p));thCard(g,cx,top,cw,ch);
+  text(g,'MONTH BY MONTH',cx+40,top+60,`800 28px ${FF}`,blue,'left','alphabetic',1);
+  const lg=[['This season',blue],['Normal (1991–2020)',light]];let lgx=cx+cw-40;lg.slice().reverse().forEach(([l,c])=>{const w2=measure(g,l,`600 24px ${FF}`);lgx-=w2;text(g,l,lgx,top+58,`600 24px ${FF}`,navy,'left');lgx-=34;g.fillStyle=c;g.fillRect(lgx,top+40,22,22);lgx-=30});
+  const ms=[6,7,8,9,10,11,0,1,2,3,4,5],X0=cx+40,bw=(cw-80)/12,base=bot-70,ytop=top+130,mx=Math.max(4,...ms.map(m=>Math.max(C.mon[m]||0,C.mavg[m]||0)))*1.12;const H2=base-ytop;
+  const curIdx=ms.indexOf(now.getMonth()),dim=new Date(now.getFullYear(),now.getMonth()+1,0).getDate(),frac=now.getDate()/dim;
+  ms.forEach((m,i)=>{const q=ease((t-.6-i*.04)/.4);const x=X0+i*bw,nv=C.mavg[m]||0,tv=C.mon[m],hN=nv/mx*H2;g.fillStyle=light;g.fillRect(x+bw*.14,base-hN,bw*.72,hN);
+    const hasT=tv!=null&&i<=curIdx&&tv>=.05,hT0=hasT?tv/mx*H2:0;if(nv>=.1&&!(hasT&&hT0>hN-40))text(g,nv.toFixed(1)+'"',x+bw/2,base-hN-10,`700 20px ${FF}`,'#7a8aa6','center');
+    if(tv!=null&&i<=curIdx&&tv>=.05){const hT=tv/mx*H2*q;g.fillStyle=blue;g.fillRect(x+bw*.28,base-hT,bw*.44,hT);text(g,tv.toFixed(1)+'"',x+bw/2,base-hT-(hT>hN-30?10:-28),`800 22px ${FF}`,hT>hN-30?navy:'#ffffff','center')}
+    text(g,['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'][m],x+bw/2,base+38,`700 24px ${FF}`,i===curIdx?blue:navy,'center',1)});
+  g.fillStyle='#e3e9f3';g.fillRect(X0,base,cw-80,2);
+  if(curIdx>=0){const tx=X0+curIdx*bw+bw*frac;g.strokeStyle=ADRED;g.lineWidth=3;g.setLineDash([8,6]);g.beginPath();g.moveTo(tx,ytop-10);g.lineTo(tx,base);g.stroke();g.setLineDash([]);const tl='TODAY',tw2=measure(g,tl,`800 18px ${FF}`)+16;g.fillStyle=ADRED;g.fillRect(tx-tw2/2,ytop-38,tw2,28);text(g,tl,tx,ytop-18,`800 18px ${FF}`,'#ffffff','center')}
+  g.restore();flatTitleBar(g,sc.title||DEF_TITLES['climo:season'],sc.sub||(CITIES[sc.city]?CITIES[sc.city][0]:''),t)}
 function renderClimo(g,sc,t){blurBg(g,regionFor(sc.city));const mode=sc.src||'season',C=clCalc(sc.city,mode),nm=CITIES[sc.city]?CITIES[sc.city][0]:'';
   if(C.status!=='ok'){nsMsg(g,C.status==='fail'?(C.why==='nostation'?'No long-term weather station for '+nm:'Station records are not available right now'):'Loading station records');drawHeader(g,sc.title||DEF_TITLES['climo:'+mode]||'Climate',sc.sub||nm,t);return}
+  if(mode==='season'&&flatLook()){renderSeasonFlat(g,sc,t,C);return}
   if(mode==='season'){const p=ease((t-.3)/.5),dif=C.norm!=null?C.tot-C.norm:null;g.save();g.globalAlpha=p;glass(g,100,250,560,420,14);
     text(g,'SEASON SO FAR',130,300,`800 26px ${FD}`,'#ffb21e','left','alphabetic',2);text(g,C.tot.toFixed(1)+'"',130,430,`800 128px ${FD}`,'#ffffff','left');
     text(g,dif==null?'':Math.abs(dif)<.05?'RIGHT AT NORMAL':Math.abs(dif).toFixed(1)+'" '+(dif>0?'ABOVE':'BELOW')+' NORMAL',130,480,`800 32px ${FD}`,dif==null?'#fff':dif>=0?'#7fd3ff':'#ffb27a','left','alphabetic',1);
