@@ -1,3 +1,10 @@
-import { execSync } from 'node:child_process';import fs from 'node:fs';
-execSync('node probe/faa.mjs',{stdio:'inherit'});
-console.log('\nSAMPLE',fs.readFileSync('out/faa-events-sample.json','utf8').slice(0,4000));
+import crypto from 'node:crypto';
+const j=await (await fetch('https://raw.githubusercontent.com/walchop825-wx/weather/data/cams.json')).json();
+const ct=j.cams.filter(c=>c.s==='CT');const pa=j.cams.filter(c=>c.s==='PA');
+const pick=(a,n)=>{const o=[];for(let i=0;i<n;i++)o.push(a[Math.floor(i*a.length/n)]);return o};
+const S=[...pick(ct,30),...pick(pa,5)];
+const h=async c=>{try{const r=await fetch(c.img+'?t='+Date.now(),{headers:{'User-Agent':'Mozilla/5.0',Origin:'https://walchop825-wx.github.io'},signal:AbortSignal.timeout(15000)});const b=Buffer.from(await r.arrayBuffer());return{st:r.status,type:r.headers.get('content-type'),acao:r.headers.get('access-control-allow-origin'),lm:r.headers.get('last-modified'),len:b.length,h:crypto.createHash('md5').update(b).digest('hex').slice(0,8)}}catch(e){return{err:e.message}}};
+const a=await Promise.all(S.map(h));await new Promise(r=>setTimeout(r,90000));const b=await Promise.all(S.map(h));
+const hc={};a.forEach(x=>{if(x.h)hc[x.h]=(hc[x.h]||0)+1});
+S.forEach((c,i)=>console.log(c.s,c.id,JSON.stringify(a[i]),'changed:',a[i].h!==b[i].h,(hc[a[i].h]>1?'DUPLICATE-IMAGE':''),c.n.slice(0,50)));
+console.log('list at',j.at,'CT',ct.length,'PA',pa.length);
