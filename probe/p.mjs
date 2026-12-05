@@ -1,5 +1,9 @@
-const u="https://api.open-meteo.com/v1/forecast?latitude=40.2737&longitude=-76.8844&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,snowfall_sum,precipitation_sum,rain_sum&temperature_unit=fahrenheit&precipitation_unit=inch&timezone=America/New_York&forecast_days=8";
-const j=await (await fetch(u)).json();console.log(JSON.stringify(j.daily));
-const u2="https://api.open-meteo.com/v1/forecast?latitude=40.2737&longitude=-76.8844&hourly=snowfall,temperature_2m,weather_code,precipitation&temperature_unit=fahrenheit&precipitation_unit=inch&timezone=America/New_York&start_date=2026-12-10&end_date=2026-12-11";
-const h=(await (await fetch(u2)).json()).hourly;h.time.forEach((t,i)=>{if(h.snowfall[i]>0||h.precipitation[i]>0)console.log(t,h.temperature_2m[i],h.weather_code[i],h.precipitation[i],h.snowfall[i])});
-for(const m of ['gfs_seamless','ecmwf_ifs025','icon_seamless','gem_seamless']){const r=await (await fetch(u+'&models='+m)).json();console.log(m,JSON.stringify(r.daily&&r.daily.snowfall_sum),JSON.stringify(r.daily&&r.daily.temperature_2m_min))}
+import { chromium } from 'playwright';import fs from 'node:fs';
+const b=await chromium.launch();const p=await b.newPage({viewport:{width:1600,height:1000}});p.on('pageerror',x=>console.log('ERR',x.message));
+await p.goto('http://localhost:8080/index.html');await p.waitForTimeout(4000);await p.click('#bStarter').catch(()=>{});
+for(let i=0;i<30;i++){const n=await p.evaluate(()=>mdHours());if(n>100)break;await p.waitForTimeout(3000)}
+console.log('mdHours',await p.evaluate(()=>mdHours()),await p.evaluate(()=>JSON.stringify(Object.fromEntries(Object.entries(data.models.harrisburg||{}).map(([k,v])=>[k,v.time&&v.time.length-startIndex(v)])))));
+for(const [ty,h] of [['rainfall',168],['snowfall',120],['rainfall',120],['snowfall',168]]){await p.evaluate(([ty,h])=>{show.settings.look='flat';const sc=newScene(ty,{region:'pa'});sc.hours=h;show.scenes=[sc];goTo(0)},[ty,h]);await p.waitForTimeout(3500);
+ console.log(ty,h,await p.evaluate(()=>JSON.stringify(MODELS.map(m=>[m.id,rainTotal('harrisburg',m.id,scene().hours,scene().type==='snowfall'?'snow':'precip')]).concat([['blend',rainTotal('harrisburg','consensus',scene().hours,scene().type==='snowfall'?'snow':'precip')]]))));
+ await p.screenshot({path:`shots/${ty}${h}.png`,clip:{x:0,y:0,width:1150,height:660}})}
+await b.close();
