@@ -1,2 +1,3 @@
-const U=['https://nasstatus.faa.gov/api/airport-status-information','https://nasstatus.faa.gov/api/airport-events','https://soa.smext.faa.gov/asws/api/airport/status/PHL','https://nasstatus.faa.gov/api/eaf'];
-for(const u of U){try{const r=await fetch(u,{headers:{Origin:'https://walchop825-wx.github.io','User-Agent':'Mozilla/5.0'}});const t=await r.text();console.log('==',u,r.status,'ACAO:',r.headers.get('access-control-allow-origin'),'type:',r.headers.get('content-type'),'len',t.length);console.log(t.slice(0,3000))}catch(e){console.log('==',u,'ERR',e.message)}}
+import { execSync } from 'node:child_process';import fs from 'node:fs';
+execSync('node probe/faa.mjs',{stdio:'inherit'});
+console.log('\nSAMPLE',fs.readFileSync('out/faa-events-sample.json','utf8').slice(0,4000));
