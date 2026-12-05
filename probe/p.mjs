@@ -1,10 +1,10 @@
-import crypto from 'node:crypto';
-const j=await (await fetch('https://raw.githubusercontent.com/walchop825-wx/weather/data/cams.json')).json();
-const ct=j.cams.filter(c=>c.s==='CT');const pa=j.cams.filter(c=>c.s==='PA');
-const pick=(a,n)=>{const o=[];for(let i=0;i<n;i++)o.push(a[Math.floor(i*a.length/n)]);return o};
-const S=[...pick(ct,30),...pick(pa,5)];
-const h=async c=>{try{const r=await fetch(c.img+'?t='+Date.now(),{headers:{'User-Agent':'Mozilla/5.0',Origin:'https://walchop825-wx.github.io'},signal:AbortSignal.timeout(15000)});const b=Buffer.from(await r.arrayBuffer());return{st:r.status,type:r.headers.get('content-type'),acao:r.headers.get('access-control-allow-origin'),lm:r.headers.get('last-modified'),len:b.length,h:crypto.createHash('md5').update(b).digest('hex').slice(0,8)}}catch(e){return{err:e.message}}};
-const a=await Promise.all(S.map(h));await new Promise(r=>setTimeout(r,90000));const b=await Promise.all(S.map(h));
-const hc={};a.forEach(x=>{if(x.h)hc[x.h]=(hc[x.h]||0)+1});
-S.forEach((c,i)=>console.log(c.s,c.id,JSON.stringify(a[i]),'changed:',a[i].h!==b[i].h,(hc[a[i].h]>1?'DUPLICATE-IMAGE':''),c.n.slice(0,50)));
-console.log('list at',j.at,'CT',ct.length,'PA',pa.length);
+import { chromium } from 'playwright';
+const b=await chromium.launch();const p=await b.newPage({viewport:{width:1600,height:1000}});const cons=[];p.on('console',m=>{if(/CORS|Access-Control/i.test(m.text()))cons.push(m.text().slice(0,300))});
+await p.goto('https://walchop825-wx.github.io/weather/?v='+Date.now());await p.waitForTimeout(3000);await p.click('#bStarter');await p.waitForTimeout(1500);
+for(const n of [4,2]){
+ await p.evaluate(n=>{const sc=newScene('cams',{city:'windsorlocks'});sc.camN=String(n);show.scenes.unshift(sc);goTo(0)},n);await p.waitForTimeout(25000);
+ console.log('N',n,JSON.stringify(await p.evaluate(()=>{const sc=scene();const C=CITIES.windsorlocks,cl=Math.cos(C[1]*Math.PI/180);const near=camD.list.map(c=>[c,(c.lat-C[1])**2+((c.lon-C[2])*cl)**2]).sort((a,b)=>a[1]-b[1]).slice(0,12).map(x=>x[0]);
+  return{shown:camPick(sc).map(c=>c.id),near:near.map(c=>{const E=camImg[camKey(c)]||{};return c.id+' '+(E.state||'-')+' '+(E.why||'')+' err='+!!E.err+' '+c.n.slice(0,40)})}}),null,1));
+ await p.screenshot({path:`shots/n${n}.png`});}
+console.log('CORS console',cons.length,cons.slice(0,5));
+await b.close();
