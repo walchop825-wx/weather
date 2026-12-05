@@ -255,7 +255,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-04 · 221</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-04 · 222</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -4419,7 +4419,7 @@ function renderTowns(g,sc,t){blurBg(g,sc.region||'pa');const per=sc.period||'tod
   drawHeader(g,sc.title||DEF_TITLES.towns,sc.sub||autoSub(sc),t)}
 function drawDrop(g,x,y,r,col){g.save();g.fillStyle=col;g.beginPath();g.moveTo(x,y-r*1.6);g.quadraticCurveTo(x+r,y-r*.2,x+r,y+r*.2);g.arc(x,y+r*.2,r,0,Math.PI);g.quadraticCurveTo(x-r,y-r*.2,x,y-r*1.6);g.fill();g.restore()}
 /* ---------- Live airport delays: FAA NAS status (ground stops, delay programs, arrival and departure delays, closures), relayed to the data branch by tools/faa.mjs ---------- */
-const AIR_NAMES={MDT:'Harrisburg',PHL:'Philadelphia',PIT:'Pittsburgh',ABE:'Lehigh Valley',AVP:'Scranton/Wilkes-Barre',IPT:'Williamsport',ERI:'Erie',BWI:'Baltimore',DCA:'Washington Reagan',IAD:'Washington Dulles',EWR:'Newark',JFK:'New York JFK',LGA:'New York LaGuardia',HPN:'White Plains',ISP:'Long Island',BDL:'Hartford',BOS:'Boston',PVD:'Providence',MHT:'Manchester',PWM:'Portland, ME',BTV:'Burlington',ALB:'Albany',BUF:'Buffalo',SYR:'Syracuse',ROC:'Rochester',CLE:'Cleveland',DTW:'Detroit',ORD:"Chicago O'Hare",MDW:'Chicago Midway',MSP:'Minneapolis',STL:'St. Louis',BNA:'Nashville',CLT:'Charlotte',RDU:'Raleigh-Durham',ATL:'Atlanta',MCO:'Orlando',TPA:'Tampa',MIA:'Miami',FLL:'Fort Lauderdale',IAH:'Houston',DFW:'Dallas-Fort Worth',DEN:'Denver',PHX:'Phoenix',LAS:'Las Vegas',SLC:'Salt Lake City',SEA:'Seattle',SFO:'San Francisco',LAX:'Los Angeles',SAN:'San Diego',SNA:'Orange County',HNL:'Honolulu'};
+const AIR_NAMES={MDT:'Harrisburg',PHL:'Philadelphia',PIT:'Pittsburgh',ABE:'Lehigh Valley',AVP:'Scranton/Wilkes-Barre',IPT:'Williamsport',ERI:'Erie',BWI:'Baltimore',DCA:'Washington Reagan',IAD:'Washington Dulles',EWR:'Newark',JFK:'New York JFK',LGA:'New York LaGuardia',HPN:'White Plains',ISP:'Long Island',BDL:'Hartford',BOS:'Boston',PVD:'Providence',MHT:'Manchester',PWM:'Portland, ME',BTV:'Burlington',ALB:'Albany',BUF:'Buffalo',SYR:'Syracuse',ROC:'Rochester',CLE:'Cleveland',DTW:'Detroit',ORD:"Chicago O'Hare",MDW:'Chicago Midway',MSP:'Minneapolis',STL:'St. Louis',BNA:'Nashville',CLT:'Charlotte',RDU:'Raleigh-Durham',ATL:'Atlanta',SAV:'Savannah',MCO:'Orlando',TPA:'Tampa',MIA:'Miami',FLL:'Fort Lauderdale',IAH:'Houston',DFW:'Dallas-Fort Worth',DEN:'Denver',PHX:'Phoenix',LAS:'Las Vegas',SLC:'Salt Lake City',SEA:'Seattle',SFO:'San Francisco',LAX:'Los Angeles',SAN:'San Diego',SNA:'Orange County',HNL:'Honolulu'};
 const AIR_DEF=['MDT','PHL','PIT','BWI','DCA','IAD','EWR','JFK','LGA','BDL','BOS','ATL'];
 const faa={status:'idle',t:0,d:null};
 function faaLoad(){if(faa.status==='loading'||Date.now()-faa.t<(faa.status==='ok'?300e3:120e3))return faa;faa.status='loading';faa.t=Date.now();
