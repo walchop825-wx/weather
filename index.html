@@ -255,7 +255,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-05 · 234</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-05 · 235</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -1687,11 +1687,11 @@ function renderAlmanacFlat(g,sc,t){g.drawImage(contourBg(),0,0,W,H);const k=sc.c
   flatTitleBar(g,sc.title||'Almanac',sc.sub||(CITIES[k]?CITIES[k][0]:''),t)}
 
 function renderForecastFlat(g,sc,t){g.drawImage(contourBg(),0,0,W,H);const d=(sc.mode==='custom'&&sc.custom?customDays(sc):getDaily(sc.city)).slice(0,sc.ndays==='3'?3:sc.ndays==='5'?5:7),n=d.length||1,three=n<=3;
-  const dts=sc.flatDate!==false,band=sc.flatBand!==false,deg=sc.flatDeg!==false?'°':'',avg=sc.flatAvg!==false&&sc.mode!=='custom';const x0=90,gap=three?24:12,cw=(W-180-gap*(n-1))/n,y0=three?190:196,hh=(three?96:92)+(dts&&!three?16:0),bnd=band?40:0,ph=(three?320:270)-bnd,lowH=three?250:280,navy=shade(BP(),-.35),blue=shade(BP(),.12);
+  const dts=sc.flatDate!==false,band=sc.flatBand!==false,deg=sc.flatDeg!==false?'°':'',avg=sc.flatAvg!==false&&sc.mode!=='custom';const x0=90,gap=three?24:12,cw=(W-180-gap*(n-1))/n,y0=three?190:196,anyAI=d.some(dd=>dd.date&&dayAlertInfo(dd.date,sc.city)),hh=(three?96:92)+((dts&&!three)||anyAI?16:0),bnd=band?40:0,ph=(three?320:270)-bnd,lowH=three?250:280,navy=shade(BP(),-.35),blue=shade(BP(),.12);
   d.forEach((day,i)=>{const p=ease((t-.3-i*.07)/.45);if(p<=0)return;const x=x0+i*(cw+gap),y=y0+40*(1-p);const wk=!three&&(day.date.getDay()===0||day.date.getDay()===6),AI=dayAlertInfo(day.date,sc.city);g.save();g.globalAlpha=p;
     g.save();g.shadowColor='rgba(0,10,40,.35)';g.shadowBlur=24;g.shadowOffsetY=8;g.fillStyle='#ffffff';g.fillRect(x,y,cw,hh+ph+bnd+lowH);g.restore();
     g.fillStyle=AI?ADRED:wk?navy:'#ffffff';g.fillRect(x,y,cw,hh);const lbl=three?(i===0?'TODAY':DAYN[day.date.getDay()].toUpperCase()):(i===0&&sc.todayLbl!==false?'TODAY':DOW[day.date.getDay()]);let lf=three?52:54;while(lf>28&&measure(g,lbl,`800 ${lf}px ${FF}`)>cw-24)lf-=2;
-    if(dts&&!three){text(g,day.date.toLocaleDateString([], {month:'short',day:'numeric'}).toUpperCase(),x+cw/2,y+30,`700 22px ${FF}`,AI||wk?'#dfe8ff':navy,'center');text(g,lbl,x+cw/2,y+hh-18,`800 ${Math.min(lf,50)}px ${FF}`,AI||wk?'#ffffff':navy,'center')}else text(g,lbl,x+cw/2,y+hh/2+lf*.36,`800 ${lf}px ${FF}`,AI||wk?'#ffffff':navy,'center');
+    const adl=AI?(AI.full?(show.settings.alertDayLabel||'ALERT DAY').toUpperCase():'ALERT '+(AI.from>=18||AI.to<6?'NIGHT':AI.from>=12?'PM':AI.to<12?'AM':'DAY')):null;if(dts&&!three||adl){let af=22;const at=adl||day.date.toLocaleDateString([], {month:'short',day:'numeric'}).toUpperCase();while(af>13&&measure(g,at,`800 ${af}px ${FF}`)>cw-12)af--;text(g,at,x+cw/2,y+30,`${adl?800:700} ${af}px ${FF}`,AI||wk?'#ffffff':navy,'center');text(g,lbl,x+cw/2,y+hh-18,`800 ${Math.min(lf,50)}px ${FF}`,AI||wk?'#ffffff':navy,'center')}else text(g,lbl,x+cw/2,y+hh/2+lf*.36,`800 ${lf}px ${FF}`,AI||wk?'#ffffff':navy,'center');
     const kind=+day.code===1?'msun':iconKind(day.code);drawSky(g,kind,x,y+hh,cw,ph,t,i,skyLvl(day),sc.tempMood===false?null:skyTemp(day));if(sc.flatBadges!==false&&sc.mode!=='custom')skyBadges(g,sc.city,day,x,y+hh,cw,ph);
     if(band){g.fillStyle=navy;g.fillRect(x,y+hh+ph,cw,bnd);text(g,(day.snow>=.1?Math.round(day.snow*10)/10+'" SNOW':Math.round((day.pop??0)/10)*10+'%'),x+cw/2,y+hh+ph+29,`700 26px ${FF}`,'#ffffff','center')}
     const ly=y+hh+ph+bnd;if(three){const lg2=g.createLinearGradient(0,ly,0,ly+lowH);lg2.addColorStop(0,'#ffffff');lg2.addColorStop(1,'#dff1fb');g.fillStyle=lg2;g.fillRect(x,ly,cw,lowH)}
