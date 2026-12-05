@@ -255,7 +255,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-05 · 238</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-05 · 239</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -1675,26 +1675,31 @@ function renderHourlyFlat(g,sc,t){g.drawImage(contourBg(),0,0,W,H);const h=getHo
     const ws=h.wind?h.wind[idx]:null,wd=h.wdir?h.wdir[idx]:null;if(ws!=null)text(g,(wd!=null?compass(wd)+' ':'')+Math.round(ws)+' mph',x+cw/2,ly+212,`600 26px ${FF}`,blue,'center');g.restore()}
   flatTitleBar(g,sc.title||'Hour By Hour',sc.sub||(CITIES[sc.city]?CITIES[sc.city][0]:''),t)}
 /* Hour card shared by the planner: label tab, moving sky (night darkened), rain-chance band, words, temperature, wind */
-function flatHourCard(g,x,y,cw,dims,o,t,c){const{hh,ph,bnd,lowH}=dims,navy=shade(BP(),-.35),blue=shade(BP(),.12);
-  g.save();g.shadowColor='rgba(0,10,40,.35)';g.shadowBlur=24;g.shadowOffsetY=8;g.fillStyle='#ffffff';g.fillRect(x,y,cw,hh+ph+bnd+lowH);g.restore();
-  g.fillStyle=o.hi?navy:'#ffffff';g.fillRect(x,y,cw,hh);if(o.sub)text(g,o.sub,x+cw/2,y+32,`700 24px ${FF}`,o.hi?'#dfe8ff':navy,'center');let tf=48;while(tf>24&&measure(g,o.label,`800 ${tf}px ${FF}`)>cw-20)tf-=2;text(g,o.label,x+cw/2,y+hh-(o.sub?20:34),`800 ${tf}px ${FF}`,o.hi?'#ffffff':navy,'center');
+/* Theme for scenes that work in both looks: flat = white cards and navy type on the contour background; studio = glass cards and white type on the usual background */
+function TH(){if(flatLook()){const n=shade(BP(),-.35);return{flat:true,ink:n,ink2:shade(BP(),.12),tab:'#ffffff',tabInk:n,hiTab:n,band:n,F:FF}}return{flat:false,ink:'#ffffff',ink2:'#9fc3ff',tab:'rgba(30,80,170,.92)',tabInk:'#ffffff',hiTab:'#ffb21e',band:'rgba(5,14,36,.88)',F:FD}}
+function thCard(g,x,y,w,h){if(flatLook()){g.save();g.shadowColor='rgba(0,10,40,.35)';g.shadowBlur=24;g.shadowOffsetY=8;g.fillStyle='#ffffff';g.fillRect(x,y,w,h);g.restore()}else glass(g,x,y,w,h,12)}
+function thBg(g,sc){if(flatLook())g.drawImage(contourBg(),0,0,W,H);else blurBg(g,regionFor(sc.city||'harrisburg'))}
+function thTitle(g,title,sub,t){if(flatLook())flatTitleBar(g,title,sub,t);else drawHeader(g,title,sub,t)}
+function flatHourCard(g,x,y,cw,dims,o,t,c){const T=TH();const{hh,ph,bnd,lowH}=dims,navy=T.ink,blue=T.ink2;
+  thCard(g,x,y,cw,hh+ph+bnd+lowH);
+  g.fillStyle=o.hi?T.hiTab:T.tab;g.fillRect(x,y,cw,hh);if(o.sub)text(g,o.sub,x+cw/2,y+32,`700 24px ${T.F}`,o.hi?'#dfe8ff':T.tabInk,'center');let tf=48;while(tf>24&&measure(g,o.label,`800 ${tf}px ${T.F}`)>cw-20)tf-=2;text(g,o.label,x+cw/2,y+hh-(o.sub?20:34),`800 ${tf}px ${T.F}`,o.hi?'#ffffff':T.tabInk,'center');
   const kind=+o.code===1?'msun':iconKind(o.code);drawSky(g,kind,x,y+hh,cw,ph,t,c,skyLvl({code:o.code,snow:0}),null);if(o.night)skyNight(g,kind,x,y+hh,cw,ph,t,c*7+3);
-  g.fillStyle=navy;g.fillRect(x,y+hh+ph,cw,bnd);text(g,o.pop==null?'--':Math.round(o.pop/10)*10+'%',x+cw/2,y+hh+ph+bnd*.72,`700 ${Math.round(bnd*.65)}px ${FF}`,'#ffffff','center');
-  const ly=y+hh+ph+bnd,desc=o.night&&+o.code<=1?'Clear':+o.code===0?'Sunny':+o.code===1?'Mostly Sunny':flatDesc({code:o.code});let df=32;while(df>16&&measure(g,desc,`600 ${df}px ${FF}`)>cw-20)df--;
-  text(g,desc,x+cw/2,ly+50,`600 ${df}px ${FF}`,navy,'center');text(g,(o.temp==null?'--':Math.round(o.temp))+'°',x+cw/2+10,ly+lowH*.64,`800 ${Math.round(lowH*.48)}px ${FF}`,navy,'center');
-  if(o.ws!=null)text(g,(o.wd!=null?compass(o.wd)+' ':'')+Math.round(o.ws)+' mph',x+cw/2,ly+lowH-26,`600 28px ${FF}`,blue,'center')}
+  g.fillStyle=T.band;g.fillRect(x,y+hh+ph,cw,bnd);text(g,o.pop==null?'--':Math.round(o.pop/10)*10+'%',x+cw/2,y+hh+ph+bnd*.72,`700 ${Math.round(bnd*.65)}px ${T.F}`,'#ffffff','center');
+  const ly=y+hh+ph+bnd,desc=o.night&&+o.code<=1?'Clear':+o.code===0?'Sunny':+o.code===1?'Mostly Sunny':flatDesc({code:o.code});let df=32;while(df>16&&measure(g,desc,`600 ${df}px ${T.F}`)>cw-20)df--;
+  text(g,desc,x+cw/2,ly+50,`600 ${df}px ${T.F}`,navy,'center');text(g,(o.temp==null?'--':Math.round(o.temp))+'°',x+cw/2+10,ly+lowH*.64,`800 ${Math.round(lowH*.48)}px ${T.F}`,navy,'center');
+  if(o.ws!=null)text(g,(o.wd!=null?compass(o.wd)+' ':'')+Math.round(o.ws)+' mph',x+cw/2,ly+lowH-26,`600 28px ${T.F}`,blue,'center')}
 /* Day planner: morning, afternoon, evening and overnight for today (tomorrow once the evening is over) */
-function plannerSlots(){const n=new Date(),d=new Date(n);d.setHours(0,0,0,0);if(n.getHours()>=21)d.setDate(d.getDate()+1);const at=(h,add=0)=>{const x=new Date(d);x.setDate(x.getDate()+add);x.setHours(h,0,0,0);return x};
+function plannerSlots(){const T=TH();const n=new Date(),d=new Date(n);d.setHours(0,0,0,0);if(n.getHours()>=21)d.setDate(d.getDate()+1);const at=(h,add=0)=>{const x=new Date(d);x.setDate(x.getDate()+add);x.setHours(h,0,0,0);return x};
   return[['MORNING',at(8),'8 AM',false],['AFTERNOON',at(14),'2 PM',false],['EVENING',at(19),'7 PM',true],['OVERNIGHT',at(2,1),'2 AM',true]]}
-function renderPlanner(g,sc,t){g.drawImage(contourBg(),0,0,W,H);const k=sc.city||'harrisburg',h=getHourly(k),E=evLoad(k);const S=plannerSlots();
+function renderPlanner(g,sc,t){const T=TH();thBg(g,sc);const k=sc.city||'harrisburg',h=getHourly(k),E=evLoad(k);const S=plannerSlots();
   const at=dt=>{if(h&&h.time){let bi=-1,bd=1e12;h.time.forEach((tm,i)=>{const d=Math.abs(tm-dt);if(d<bd){bd=d;bi=i}});if(bi>=0&&bd<=5400e3)return{code:h.code?h.code[bi]:2,temp:h.temp[bi],pop:h.pop?h.pop[bi]:null,ws:h.wind?h.wind[bi]:null,wd:h.wdir?h.wdir[bi]:null}}
     const v=evAt(E,dt);return v?{code:v.code,temp:v.t,pop:v.pop,ws:v.ws,wd:v.wd}:null};
   const x0=110,gap=22,cw=(W-220-gap*3)/4,y0=196,dims={hh:100,ph:270,bnd:46,lowH:250};
   S.forEach(([lab,dt,tl,night],c)=>{const p=ease((t-.3-c*.08)/.45);if(p<=0)return;const v=at(dt);g.save();g.globalAlpha=p;
-    if(v)flatHourCard(g,x0+c*(cw+gap),y0+40*(1-p),cw,dims,Object.assign({label:lab,sub:tl,night,hi:false},v),t,c);else{g.fillStyle='#ffffff';g.fillRect(x0+c*(cw+gap),y0,cw,666);text(g,'Loading',x0+c*(cw+gap)+cw/2,y0+330,`600 30px ${FF}`,shade(BP(),-.35),'center')}g.restore()});
-  const d0=S[0][1];flatTitleBar(g,sc.title||(d0.toDateString()===new Date().toDateString()?"Today's Planner":"Tomorrow's Planner"),sc.sub||(CITIES[k]?CITIES[k][0]:''),t)}
+    if(v)flatHourCard(g,x0+c*(cw+gap),y0+40*(1-p),cw,dims,Object.assign({label:lab,sub:tl,night,hi:false},v),t,c);else{g.fillStyle='#ffffff';g.fillRect(x0+c*(cw+gap),y0,cw,666);text(g,'Loading',x0+c*(cw+gap)+cw/2,y0+330,`600 30px ${T.F}`,T.ink,'center')}g.restore()});
+  const d0=S[0][1];thTitle(g,sc.title||(d0.toDateString()===new Date().toDateString()?"Today's Planner":"Tomorrow's Planner"),sc.sub||(CITIES[k]?CITIES[k][0]:''),t)}
 /* Impact headlines: up to 4 cards for the most notable weather in the next 6 days, each with that day's sky; or your own lines */
-function impactItems(sc){const k=sc.city||'harrisburg',D=(getDaily(k)||[]).slice(0,6),own=String(sc.lines||'').split('\n').map(x=>x.trim()).filter(Boolean);
+function impactItems(sc){const T=TH();const k=sc.city||'harrisburg',D=(getDaily(k)||[]).slice(0,6),own=String(sc.lines||'').split('\n').map(x=>x.trim()).filter(Boolean);
   if(own.length)return own.slice(0,4).map((l,i)=>{const[a,b]=l.split('|');const day=D[Math.min(i,D.length-1)]||{code:2};return{head:a.trim(),detail:(b||'').trim(),day,score:1}});
   const dn=(d,i)=>i===0?'Today':i===1?'Tomorrow':DAYN[d.date.getDay()];const out=[];
   D.forEach((d,i)=>{const X=dayDetail(k,d.date),N=clNormal(k,d.date),c=+d.code,nm=dn(d,i),AI=dayAlertInfo(d.date,k);let sc2=0,wx='',det=[];
@@ -1711,31 +1716,31 @@ function impactItems(sc){const k=sc.city||'harrisburg',D=(getDaily(k)||[]).slice
     if(sc2>0&&head.length>nm.length+2)out.push({head,detail:det.slice(0,2).join(' · '),day:d,score:sc2})});
   out.sort((a,b)=>b.score-a.score);const top=out.slice(0,4).sort((a,b)=>a.day.date-b.day.date);
   if(!top.length)return D.slice(0,3).map((d,i)=>({head:dn(d,i)+': '+flatDesc(d),detail:'High '+(d.hi??'--')+'°, low '+(d.lo??'--')+'°',day:d,quiet:true}));return top}
-function renderImpactCards(g,sc,t){g.drawImage(contourBg(),0,0,W,H);const L=impactItems(sc),navy=shade(BP(),-.35),blue=shade(BP(),.12);const n=Math.max(1,L.length),top=196,bot=H-(tickOn()?64:0)-(show.settings.showBug!==false?150:60),gap=18,rh=Math.min(170,(bot-top-(n-1)*gap)/n),x=110,w=W-220;
-  L.forEach((it,i)=>{const p=ease((t-.3-i*.12)/.45);if(p<=0)return;const y=top+i*(rh+gap);g.save();g.globalAlpha=p;g.translate(50*(1-p),0);g.save();g.shadowColor='rgba(0,10,40,.35)';g.shadowBlur=24;g.shadowOffsetY=8;g.fillStyle='#ffffff';g.fillRect(x,y,w,rh);g.restore();
+function renderImpactCards(g,sc,t){const T=TH();thBg(g,sc);const L=impactItems(sc),navy=T.ink,blue=T.ink2;const n=Math.max(1,L.length),top=196,bot=H-(tickOn()?64:0)-(show.settings.showBug!==false?150:60),gap=18,rh=Math.min(170,(bot-top-(n-1)*gap)/n),x=110,w=W-220;
+  L.forEach((it,i)=>{const p=ease((t-.3-i*.12)/.45);if(p<=0)return;const y=top+i*(rh+gap);g.save();g.globalAlpha=p;g.translate(50*(1-p),0);thCard(g,x,y,w,rh);
     const pw=Math.round(rh*1.9),kind=+it.day.code===1?'msun':iconKind(it.day.code);drawSky(g,kind,x,y,pw,rh,t,i,skyLvl(it.day),sc.tempMood===false?null:skyTemp(it.day));
     const AI=it.day.date&&dayAlertInfo(it.day.date,sc.city||'harrisburg');if(AI){g.fillStyle=ADRED;g.fillRect(x+pw,y,10,rh)}
-    const tx=x+pw+40,tw=w-pw-70;let hf=Math.min(64,rh*.4);const hd=it.head.toUpperCase();while(hf>26&&measure(g,hd,`800 ${hf}px ${FF}`)>tw)hf-=2;text(g,hd,tx,y+rh*.46,`800 ${hf}px ${FF}`,navy,'left');
-    if(it.detail){let df=Math.min(34,rh*.22);while(df>16&&measure(g,it.detail,`600 ${df}px ${FF}`)>tw)df--;text(g,it.detail,tx,y+rh*.8,`600 ${df}px ${FF}`,blue,'left')}g.restore()});
-  flatTitleBar(g,sc.title||'Weather Headlines',sc.sub||(CITIES[sc.city]?CITIES[sc.city][0]:''),t)}
+    const tx=x+pw+40,tw=w-pw-70;let hf=Math.min(64,rh*.4);const hd=it.head.toUpperCase();while(hf>26&&measure(g,hd,`800 ${hf}px ${T.F}`)>tw)hf-=2;text(g,hd,tx,y+rh*.46,`800 ${hf}px ${T.F}`,navy,'left');
+    if(it.detail){let df=Math.min(34,rh*.22);while(df>16&&measure(g,it.detail,`600 ${df}px ${T.F}`)>tw)df--;text(g,it.detail,tx,y+rh*.8,`600 ${df}px ${T.F}`,blue,'left')}g.restore()});
+  thTitle(g,sc.title||'Weather Headlines',sc.sub||(CITIES[sc.city]?CITIES[sc.city][0]:''),t)}
 /* Today, tonight or tomorrow on one big panel: sky picture, chance of precip, wording, temperature, winds and sunrise or sunset */
-function renderDayPanel(g,sc,t){g.drawImage(contourBg(),0,0,W,H);const k=sc.city||'harrisburg',C=CITIES[k],D=getDaily(k)||[],per=sc.src||'tomorrow',night=per==='tonight';const day=D[per==='tomorrow'?1:0];
-  const navy=shade(BP(),-.35),blue=shade(BP(),.12),x=120,y=210,w=W-240,h=500,p=ease((t-.25)/.45);
-  if(!day){flatTitleBar(g,sc.title||per,C?C[0]:'',t);nsMsg(g,'Loading the forecast');return}
+function renderDayPanel(g,sc,t){const T=TH();thBg(g,sc);const k=sc.city||'harrisburg',C=CITIES[k],D=getDaily(k)||[],per=sc.src||'tomorrow',night=per==='tonight';const day=D[per==='tomorrow'?1:0];
+  const navy=T.ink,blue=T.ink2,x=120,y=210,w=W-240,h=500,p=ease((t-.25)/.45);
+  if(!day){thTitle(g,sc.title||per,C?C[0]:'',t);nsMsg(g,'Loading the forecast');return}
   const EV=evLoad(k);let pop=day.pop,wind=null,dir=null,temp=night?(D[1]&&D[1].lo!=null?D[1].lo:day.lo):day.hi;
   if(EV&&EV.h){const d0=new Date(day.date);d0.setHours(night?18:6,0,0,0);const a=d0/1000,b=a+12*3600;let ws=[],dr=[],pp=[];EV.h.time.forEach((tm,i)=>{if(tm>=a&&tm<b){ws.push(EV.h.wind_speed_10m[i]);dr.push(EV.h.wind_direction_10m[i]);pp.push(EV.h.precipitation_probability[i]||0)}});
     if(ws.length){wind=Math.round(ws.reduce((s,v)=>s+v,0)/ws.length);const sx=dr.reduce((s,v)=>s+Math.sin(v*AST.r),0),cx=dr.reduce((s,v)=>s+Math.cos(v*AST.r),0);dir=compass((Math.atan2(sx,cx)/AST.r+360)%360);if(night)pop=Math.max(...pp)}}
-  g.save();g.globalAlpha=p;g.translate(0,30*(1-p));g.save();g.shadowColor='rgba(0,10,40,.35)';g.shadowBlur=24;g.shadowOffsetY=8;g.fillStyle='#ffffff';g.fillRect(x,y,w,h);g.restore();
+  g.save();g.globalAlpha=p;g.translate(0,30*(1-p));thCard(g,x,y,w,h);
   const px=x+24,py=y+24,pw=w*.5,ph=h-48,kind=+day.code===1?'msun':iconKind(day.code);drawSky(g,kind,px,py,pw,ph,t,0,skyLvl(day),null);
   if(night)skyNight(g,kind,px,py,pw,ph,t,11);
-  const tx=px+pw+60,tw=x+w-tx-40;text(g,'CHANCE OF PRECIPITATION: '+(pop??0)+'%',tx,y+110,`700 26px ${FF}`,navy,'left');
-  const desc=(sc.desc||(night?flatDesc(Object.assign({},day,{code:day.code})).replace('Sunny','Clear'):smartDesc(k,day))).toUpperCase();let df=70;while(df>34&&measure(g,desc,`800 ${df}px ${FF}`)>tw)df-=2;text(g,desc,tx,y+190,`800 ${df}px ${FF}`,navy,'left');
-  text(g,(temp??'--')+'°',tx-8,y+h-60,`800 250px ${FF}`,navy,'left');g.restore();
-  const by=y+h+20,bw=(w-20)/2,bh=150,q=ease((t-.55)/.45);g.save();g.globalAlpha=q;[0,1].forEach(j=>{const bx=x+j*(bw+20);g.fillStyle='#ffffff';g.fillRect(bx,by,bw,bh);g.strokeStyle=navy;g.lineWidth=4;g.lineCap='round';const ix=bx+70,iy=by+bh/2;
-    if(j===0){[[-20,-14,40],[-26,0,52],[-20,14,34]].forEach(([ox,oy,len])=>{g.beginPath();g.moveTo(ix+ox,iy+oy);g.lineTo(ix+ox+len,iy+oy);g.stroke()});text(g,'Winds:  '+(dir&&wind!=null?dir+' '+wind:'--'),bx+150,iy+16,`600 46px ${FF}`,navy,'left')}
+  const tx=px+pw+60,tw=x+w-tx-40;text(g,'CHANCE OF PRECIPITATION: '+(pop??0)+'%',tx,y+110,`700 26px ${T.F}`,navy,'left');
+  const desc=(sc.desc||(night?flatDesc(Object.assign({},day,{code:day.code})).replace('Sunny','Clear'):smartDesc(k,day))).toUpperCase();let df=70;while(df>34&&measure(g,desc,`800 ${df}px ${T.F}`)>tw)df-=2;text(g,desc,tx,y+190,`800 ${df}px ${T.F}`,navy,'left');
+  text(g,(temp??'--')+'°',tx-8,y+h-60,`800 250px ${T.F}`,navy,'left');g.restore();
+  const by=y+h+20,bw=(w-20)/2,bh=150,q=ease((t-.55)/.45);g.save();g.globalAlpha=q;[0,1].forEach(j=>{const bx=x+j*(bw+20);thCard(g,bx,by,bw,bh);g.strokeStyle=navy;g.lineWidth=4;g.lineCap='round';const ix=bx+70,iy=by+bh/2;
+    if(j===0){[[-20,-14,40],[-26,0,52],[-20,14,34]].forEach(([ox,oy,len])=>{g.beginPath();g.moveTo(ix+ox,iy+oy);g.lineTo(ix+ox+len,iy+oy);g.stroke()});text(g,'Winds:  '+(dir&&wind!=null?dir+' '+wind:'--'),bx+150,iy+16,`600 46px ${T.F}`,navy,'left')}
     else{const S=sunTimes(C[1],C[2],day.date);g.beginPath();g.moveTo(ix-40,iy+20);g.lineTo(ix+40,iy+20);g.stroke();g.beginPath();g.arc(ix,iy+20,22,Math.PI,0);g.stroke();for(let a=0;a<5;a++){const an=Math.PI+a*Math.PI/4;g.beginPath();g.moveTo(ix+Math.cos(an)*32,iy+20+Math.sin(an)*32);g.lineTo(ix+Math.cos(an)*42,iy+20+Math.sin(an)*42);g.stroke()}
-      g.beginPath();g.moveTo(ix,iy-34);g.lineTo(ix,iy-4);g.moveTo(ix-9,night?iy-13:iy-25);g.lineTo(ix,night?iy-4:iy-34);g.lineTo(ix+9,night?iy-13:iy-25);g.stroke();text(g,(night?'Sunset:  ':'Sunrise:  ')+(S?nsTime(night?S.set:S.rise):'--'),bx+150,iy+16,`600 46px ${FF}`,navy,'left')}});g.restore();
-  flatTitleBar(g,sc.title||(per==='tonight'?'Tonight':per==='today'?'Today':'Tomorrow'),sc.sub||(C?C[0]:''),t)}
+      g.beginPath();g.moveTo(ix,iy-34);g.lineTo(ix,iy-4);g.moveTo(ix-9,night?iy-13:iy-25);g.lineTo(ix,night?iy-4:iy-34);g.lineTo(ix+9,night?iy-13:iy-25);g.stroke();text(g,(night?'Sunset:  ':'Sunrise:  ')+(S?nsTime(night?S.set:S.rise):'--'),bx+150,iy+16,`600 46px ${T.F}`,navy,'left')}});g.restore();
+  thTitle(g,sc.title||(per==='tonight'?'Tonight':per==='today'?'Today':'Tomorrow'),sc.sub||(C?C[0]:''),t)}
 /* Almanac in the flat look: four white columns, like the station packages */
 function renderAlmanacFlat(g,sc,t){g.drawImage(contourBg(),0,0,W,H);const k=sc.city,now=almDate(sc),ak=k+'|'+now.toDateString();let A=almCache[ak];if(!A)loadAlmanac(k,now);A=almCache[ak]||{};const fc=getDaily(k)[0]||{},S=clCalc(k,'season'),navy=shade(BP(),-.35);
   const cols=[['TODAY',[['HIGH',fc.hi],['LOW',fc.lo]]],['AVERAGE',[['HIGH',A.nh],['LOW',A.nl]]],['RECORD',[['HIGH'+(A.rhy?' - '+A.rhy:''),A.rh],['LOW'+(A.rly?' - '+A.rly:''),A.rl]]]];
