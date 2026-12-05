@@ -33,8 +33,8 @@ try {
 try {
   const tv = await get('https://www3.septa.org/api/TrainView/index.php');
   for (const t of tv) { const ln = t.line || 'Other'; const L = out.septa.lines[ln] || (out.septa.lines[ln] = { n: 0, late: 0, max: 0, trains: [] });
-    L.n++; const lt = +t.late || 0; if (lt >= 5) L.late++; L.max = Math.max(L.max, lt); L.trains.push({ no: t.trainno, to: t.dest, late: lt, next: t.nextstop }); }
-  for (const L of Object.values(out.septa.lines)) L.trains = L.trains.sort((a, b) => b.late - a.late).slice(0, 4);
+    L.n++; const raw = +t.late || 0; const lt = raw >= 900 ? null : raw; /* SEPTA reports 999 when a train is not tracking */ if (lt >= 5) L.late++; if (lt != null) L.max = Math.max(L.max, lt); L.trains.push({ no: t.trainno, to: t.dest, late: lt, next: t.nextstop }); }
+  for (const L of Object.values(out.septa.lines)) L.trains = L.trains.sort((a, b) => (b.late ?? -1) - (a.late ?? -1)).slice(0, 4);
 } catch (e) { out.septa.status = 'error'; out.septa.error = String(e.message || e).slice(0, 200); }
 try {
   const al = await get('https://www3.septa.org/api/Alerts/index.php');

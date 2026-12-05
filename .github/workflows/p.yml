@@ -12,8 +12,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - run: echo skip
-      - run: mkdir -p shots && node probe/p.mjs > shots/out.txt 2>&1 || true
+      - run: npm install --no-save playwright@1.47.2 && npx playwright install --with-deps chromium
+      - run: mkdir -p shots && (python3 -m http.server 8080 >/dev/null 2>&1 &) && sleep 2 && node probe/p.mjs > shots/out.txt 2>&1 || true
       - run: |
           git config user.name bot; git config user.email bot@example.com
           git checkout -b probe-out; git add -f shots; git commit -qm shots; git push -f origin probe-out:acis-probe-out
