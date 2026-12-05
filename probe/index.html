@@ -2678,9 +2678,10 @@ function camPick(sc){const L=camD.list;if(!L.length)return[];const skip=sc.camSk
   if(!skip)return near;near.forEach(camImage);return near.filter(c=>{const st=camState(c);return st!=='offline'&&st!=='frozen'}).slice(0,n)}
 /* 511PA and CT Roads send a broken CORS header ("*, <our origin>") when the request carries an Origin, and their CloudFront cache keeps whatever the first request got.
    So each picture is first requested without CORS (no Origin header, which caches the plain "*" answer), then loaded again with CORS from that cached copy. */
-function camImage(c){const k=camKey(c),slot=Math.floor(Date.now()/60e3);const E=camImg[k]||(camImg[k]={});if(E.slot!==slot&&!E.loading){E.loading=true;E.slot=slot;const u=c.img+(c.img.includes('?')?'&':'?')+'t='+slot;
-  const load=()=>{const im=new Image();im.crossOrigin='anonymous';im.onload=()=>{E.im=im;E.at=Date.now();E.loading=false;E.err=false;camCheck(E,im);queueThumbs()};im.onerror=()=>{E.loading=false;E.err=true;E.state='offline';E.why='not responding'};im.src=u};
-  const pr=new Image();pr.onload=pr.onerror=()=>setTimeout(load,50);pr.src=u}return E}
+function camImage(c){const k=camKey(c),slot=Math.floor(Date.now()/60e3);const E=camImg[k]||(camImg[k]={});if(E.slot!==slot&&!E.loading){E.loading=true;E.slot=slot;const base=c.img+(c.img.includes('?')?'&':'?')+'t='+slot;
+  // Up to 3 tries with a fresh address each time, since a different CloudFront server can still answer with the broken header
+  const go=n=>{const u=base+(n?'r'+n:'');const pr=new Image();pr.onload=pr.onerror=()=>setTimeout(()=>{const im=new Image();im.crossOrigin='anonymous';im.onload=()=>{E.im=im;E.at=Date.now();E.loading=false;E.err=false;camCheck(E,im);queueThumbs()};
+    im.onerror=()=>{if(n<2)return go(n+1);E.loading=false;E.err=true;E.state='offline';E.why='not responding'};im.src=u},50);pr.src=u};go(0)}return E}
 function renderCams(g,sc,t){blurBg(g,regionFor(sc.city));const D=camLoad(),cams=camPick(sc),title=sc.title||DEF_TITLES.cams,sub=sc.sub||autoSub(sc);
   if(!cams.length){centerMsg(g,D.status==='fail'?'THE CAMERA LIST IS NOT AVAILABLE RIGHT NOW':D.status==='ok'&&sc.camIds&&sc.camIds.length?'ALL PICKED CAMERAS ARE OFFLINE RIGHT NOW':'LOADING CAMERAS');drawHeader(g,title,sub,t);return}
   // DOT cameras are 4:3 (320x240 and 640x480), so size the tiles to 4:3 and pick the grid that makes the pictures biggest
