@@ -1,10 +1,10 @@
 import { chromium } from 'playwright';
-const b=await chromium.launch();const p=await b.newPage({viewport:{width:1600,height:1000},timezoneId:'America/New_York'});const e=[];p.on('pageerror',x=>e.push(x.message));p.on('console',m=>{if(m.type()==='error')e.push(m.text().slice(0,200))});
-p.on('requestfailed',r=>e.push('FAIL '+r.url().slice(0,100)+' '+r.failure().errorText));p.on('response',r=>{if(/celestrak|satellite/.test(r.url()))e.push('RESP '+r.status()+' '+r.url().slice(0,90))});
-await p.goto('http://localhost:8080/probe/index.html');await p.waitForTimeout(3000);await p.click('#bStarter');await p.waitForTimeout(1000);
-await p.evaluate(()=>{const sc=newScene('iss',{city:'harrisburg'});show.scenes.unshift(sc);goTo(0)});
-for(let i=0;i<8;i++){await p.waitForTimeout(5000);console.log(i,await p.evaluate(()=>issS.status+' lib:'+!!window.satellite+' tle:'+!!issS.tle+' passes:'+JSON.stringify(Object.keys(issS.passes))))}
-console.log(JSON.stringify(await p.evaluate(()=>{const P=issS.passes.harrisburg;return P&&P.list.slice(0,6).map(x=>new Date(x.start).toString().slice(0,24)+' max '+Math.round(x.max)+' '+compass(x.az0)+'->'+compass(x.az1)+' '+Math.round((x.end-x.start)/60e3)+'min')})));
-await p.screenshot({path:'shots/iss.png'});
-await p.evaluate(()=>{const sc=newScene('marine',{});show.scenes.unshift(sc);goTo(0)});await p.waitForTimeout(8000);await p.screenshot({path:'shots/marine.png'});
-console.log(e.join('\n'));await b.close();
+const b=await chromium.launch();const p=await b.newPage({timezoneId:'America/New_York'});
+await p.goto('http://localhost:8080/probe/index.html');await p.waitForTimeout(3000);
+const r=await p.evaluate(async()=>{const S=await issLib();const tle=await (await fetch('https://celestrak.org/NORAD/elements/gp.php?CATNR=25544&FORMAT=TLE')).text();const ln=tle.trim().split(/\r?\n/).map(x=>x.trim());const rec=S.twoline2satrec(ln[1],ln[2]);
+ const lat=40.27,lon=-76.88,obs={latitude:lat*AST.r,longitude:lon*AST.r,height:.2},out=[];let cur=null;const t0=Date.now();
+ for(let ms=t0;ms<t0+20*864e5;ms+=20e3){const d=new Date(ms),pv=S.propagate(rec,d);const gm=S.gstime(d),la=S.ecfToLookAngles(obs,S.eciToEcf(pv.position,gm)),el=la.elevation/AST.r;
+  if(el>=10){const sa=sunAlt(ms,lat,lon),L=astSun(AST.d(ms)).L,sv=[Math.cos(L),Math.cos(AST.e)*Math.sin(L),Math.sin(AST.e)*Math.sin(L)],q=pv.position,dot=q.x*sv[0]+q.y*sv[1]+q.z*sv[2],perp=Math.hypot(q.x-dot*sv[0],q.y-dot*sv[1],q.z-dot*sv[2]),lit=dot>0||perp>6371;
+   if(!cur)cur={start:new Date(ms).toString().slice(0,21),max:el,dark:0,litdark:0,sa};cur.max=Math.max(cur.max,el);if(sa<-6){cur.dark++;if(lit)cur.litdark++}}else if(cur){out.push(cur);cur=null}}
+ return{tle:ln,n:out.length,list:out.map(x=>x.start+' max'+Math.round(x.max)+' sa'+Math.round(x.sa)+' dark'+x.dark+' litdark'+x.litdark)}});
+console.log(JSON.stringify(r,null,1));await b.close();
