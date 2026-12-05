@@ -255,7 +255,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-05 · 237</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-05 · 238</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -1697,15 +1697,18 @@ function renderPlanner(g,sc,t){g.drawImage(contourBg(),0,0,W,H);const k=sc.city|
 function impactItems(sc){const k=sc.city||'harrisburg',D=(getDaily(k)||[]).slice(0,6),own=String(sc.lines||'').split('\n').map(x=>x.trim()).filter(Boolean);
   if(own.length)return own.slice(0,4).map((l,i)=>{const[a,b]=l.split('|');const day=D[Math.min(i,D.length-1)]||{code:2};return{head:a.trim(),detail:(b||'').trim(),day,score:1}});
   const dn=(d,i)=>i===0?'Today':i===1?'Tomorrow':DAYN[d.date.getDay()];const out=[];
-  D.forEach((d,i)=>{const X=dayDetail(k,d.date),N=clNormal(k,d.date),c=+d.code,nm=dn(d,i),AI=dayAlertInfo(d.date,k);let sc2=0,head='',det=[];
-    if(d.snow>=.5){sc2=50+d.snow*10;head=nm+': '+(d.snow>=6?'Heavy Snow':d.snow>=2?'Accumulating Snow':'Some Snow');det.push(d.snow<1?'Under an inch':Math.round(d.snow)+'" possible')}
-    else if(c>=95&&d.pop>=40){sc2=60;head=nm+': Storms';det.push(d.pop+'% chance')}
-    else if([56,57,66,67].includes(c)){sc2=70;head=nm+': Icy Mix';det.push('Slick spots possible')}
-    else if(d.pop>=60){sc2=30+d.pop/5;const tm=X?dayTiming(X.parts):null,pk=(c>=71&&c<=86)?'Snow':'Rain';head=nm+': '+(tm==='AM'?'Morning '+pk:tm==='PM'?'Afternoon '+pk:tm==='Late'||tm==='Night'?pk+' Late':tm==='Early'?'Early '+pk:pk);det.push(d.pop+'% chance')}
-    if(X&&X.gust>=35){const s2=40+X.gust/2;if(s2>sc2){sc2=s2;head=nm+': '+(X.gust>=45?'Windy':'Breezy')}det.push('Gusts to '+Math.round(X.gust)+' mph')}
-    if(N&&d.hi!=null){const dv=d.hi-N.hi;if(Math.abs(dv)>=12){const s2=20+Math.abs(dv);if(s2>sc2){sc2=s2;head=nm+': '+(dv>0?(d.hi>=90?'Hot':'Unusually Warm'):(d.hi<=25?'Bitter Cold':'Much Colder'))}det.push('High '+d.hi+'°, '+Math.abs(dv)+'° '+(dv>0?'above':'below')+' normal')}}
+  D.forEach((d,i)=>{const X=dayDetail(k,d.date),N=clNormal(k,d.date),c=+d.code,nm=dn(d,i),AI=dayAlertInfo(d.date,k);let sc2=0,wx='',det=[];
+    // what falls from the sky leads the headline; wind and temperature join it
+    const snowC=c>=71&&c<=86,tm=X?dayTiming(X.parts):null,when=w=>tm==='AM'?'Morning '+w:tm==='PM'?'Afternoon '+w:tm==='Late'||tm==='Night'?w+' Late':tm==='Early'?'Early '+w:w;
+    if(d.snow>=.5){sc2=50+d.snow*10;wx=d.snow>=6?'Heavy Snow':d.snow>=2?'Accumulating Snow':when('Snow');det.push(d.snow<1?'Under an inch of snow':'Up to '+Math.round(d.snow)+'" of snow')}
+    else if([56,57,66,67].includes(c)){sc2=70;wx='Icy Mix';det.push('Slick spots possible')}
+    else if(c>=95&&d.pop>=40){sc2=60;wx=when('Storms');det.push(d.pop+'% chance of storms')}
+    else if(d.pop>=60){sc2=30+d.pop/5;wx=when(snowC?'Snow':'Rain');det.push(Math.round(d.pop/10)*10+'% chance of '+(snowC?'snow':'rain'))}
+    let wind='';if(X&&X.gust>=35){wind=X.gust>=45?'Windy':'Breezy';sc2+=X.gust/2;det.push('Gusts to '+Math.round(X.gust)+' mph')}
+    let tw='';if(N&&d.hi!=null){const dv=d.hi-N.hi;if(Math.abs(dv)>=12){tw=dv>0?(d.hi>=90?'Hot':'Unusually Warm'):(d.hi<=25?'Bitter Cold':'Much Colder');sc2+=Math.abs(dv);det.push('High '+d.hi+'°, '+Math.abs(dv)+'° '+(dv>0?'above':'below')+' normal')}}
     if(AI){sc2+=30;det.unshift((show.settings.alertDayLabel||'Alert Day').replace(/\b\w/g,m=>m.toUpperCase()))}
-    if(sc2>0)out.push({head,detail:det.slice(0,2).join(' · '),day:d,score:sc2})});
+    const head=nm+': '+(wx?(wind?wx+' & '+(wind==='Windy'?'Wind':'Breezy'):wx):wind&&tw?tw+' & '+wind:wind||tw||'');
+    if(sc2>0&&head.length>nm.length+2)out.push({head,detail:det.slice(0,2).join(' · '),day:d,score:sc2})});
   out.sort((a,b)=>b.score-a.score);const top=out.slice(0,4).sort((a,b)=>a.day.date-b.day.date);
   if(!top.length)return D.slice(0,3).map((d,i)=>({head:dn(d,i)+': '+flatDesc(d),detail:'High '+(d.hi??'--')+'°, low '+(d.lo??'--')+'°',day:d,quiet:true}));return top}
 function renderImpactCards(g,sc,t){g.drawImage(contourBg(),0,0,W,H);const L=impactItems(sc),navy=shade(BP(),-.35),blue=shade(BP(),.12);const n=Math.max(1,L.length),top=196,bot=H-(tickOn()?64:0)-(show.settings.showBug!==false?150:60),gap=18,rh=Math.min(170,(bot-top-(n-1)*gap)/n),x=110,w=W-220;
