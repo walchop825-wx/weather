@@ -256,7 +256,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-05 · 259</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-05 · 260</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -927,6 +927,10 @@ async function loadNwsObs(){
     Object.keys(o).forEach(x=>{if(o[x]==null)delete o[x]});out[k]=o}catch(e){}});
   nws.obs=out;nws.obsAt=new Date();nws.obsStatus=Object.keys(out).length?'ok':'fail';
 }
+/* Snow amount from NWS wording ("New snow accumulation of 1 to 3 inches possible"); 0 when the period doesn't mention snow */
+function nwsSnow(p){if(!p)return 0;const t=(p.detailedForecast||'')+' '+(p.shortForecast||'');if(!/snow|flurr/i.test(t))return 0;const N={half:.5,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12};const n=x=>x==null?null:isNaN(+x)?N[x.toLowerCase()]??null:+x;
+  const m=t.match(/snow(?: and sleet)? accumulation(?:s)? of (?:(less than) (?:(half) an|(\w+)) inch|(?:around|near) (\w+) inch|(\w+) to (\w+) inch)/i);if(!m)return null;
+  if(m[1])return m[2]?.2:Math.max(.2,(n(m[3])||1)*.5);if(m[4])return n(m[4])||0;const a=n(m[5]),b=n(m[6]);return a!=null&&b!=null?(a+b)/2:null}
 async function nwsForecast(k){
   const ck='wgs-pt-'+k;let url=null;try{const c=await cacheGet(ck);if(typeof c==='string')url=c}catch(e){}
   if(!url){const j=await fetchJSON(`https://api.weather.gov/points/${CITIES[k][1].toFixed(4)},${CITIES[k][2].toFixed(4)}`,10000);url=j.properties.forecast;cacheSet(ck,url)}
@@ -935,7 +939,7 @@ async function nwsForecast(k){
   const om=data.daily[k]||[];
   nws.fc[k]=Object.keys(by).sort().slice(0,7).map(d=>{const e=by[d];const dt=parseLocal(d);const o=om.find(x=>x.date.toDateString()===dt.toDateString())||{};const main=e.day||e.night;
     const pops=[e.day,e.night].filter(Boolean).map(p=>(p.probabilityOfPrecipitation&&p.probabilityOfPrecipitation.value)||0);
-    return{date:dt,code:textCode(main.shortForecast,o.code??3),hi:e.day?e.day.temperature:(o.hi??null),lo:e.night?e.night.temperature:(o.lo??null),pop:Math.max(0,...pops),snow:o.snow||0,text:main.shortForecast}});
+    return{date:dt,code:textCode(main.shortForecast,o.code??3),hi:e.day?e.day.temperature:(o.hi??null),lo:e.night?e.night.temperature:(o.lo??null),pop:Math.max(0,...pops),snow:(()=>{const v=[e.day,e.night].filter(Boolean).map(nwsSnow);if(v.every(x=>x===0))return 0;if(v.some(x=>x==null))return o.snow||0;return+v.reduce((a,x)=>a+x,0).toFixed(1)})(),text:main.shortForecast}});
 }
 async function loadNws(){
   const st=show.settings;const jobs=[];
