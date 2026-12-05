@@ -256,7 +256,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-05 · 258</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-05 · 259</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -1746,7 +1746,7 @@ function wnHazards(d,S){const c=+d.code,out=[];if([56,57,66,67].includes(c))out.
 /* The hours of one day that match a hazard, as "12 PM – 7 PM" */
 function wnHours(S,hz,day){const h=S.h;if(!h||!S.hs.length)return'';const on=S.hs.filter(i=>{const c=+(h.code?h.code[i]:0),p=h.pop?h.pop[i]||0:0,f=h.feels&&h.feels[i]!=null?h.feels[i]:h.temp[i],gu=h.gust?h.gust[i]||0:0;
     return hz==='heat'?(f>=Math.max(90,(S.fmax||0)-4)):hz==='cold'?(f<=Math.min(10,(S.fmin||0)+4)):hz==='wind'?gu>=Math.max(35,S.gust-8):hz==='snow'?(c>=71&&c<=86&&p>=30):hz==='ice'?([56,57,66,67].includes(c)):hz==='storm'?(c>=95&&p>=30):(((c>=51&&c<=67)||(c>=80&&c<=82))&&p>=40)}).map(i=>h.time[i].getHours());
-  if(!on.length||on.length>=20)return'';const a=Math.min(...on),b=Math.max(...on);return winText(a,(b+1)%24).replace('–',' – ')}
+  if(!on.length||on.length>=20)return'';const a=Math.min(...on),b=Math.max(...on);S.span=[a,b+1];return winText(a,(b+1)%24).replace('–',' – ')}
 function wnBuild(sc){const k=sc.city||'harrisburg',D=(getDaily(k)||[]).slice(0,7);const dn=(d,i)=>i===0?'Today':i===1?'Tomorrow':DAYN[d.date.getDay()];
   const rows=D.map((d,i)=>{const S=wnDayStats(k,d);return{d,i,S,hz:wnHazards(d,S),AI:dayAlertInfo(d.date,k)}});const force=sc.hz&&sc.hz!=='auto'?sc.hz:null;
   const pick=r=>force?r.hz.includes(force)||!!r.AI:r.hz.length>0;
@@ -1755,9 +1755,9 @@ function wnBuild(sc){const k=sc.city||'harrisburg',D=(getDaily(k)||[]).slice(0,7
   const hz=force||rows[s0].hz[0]||'rain';const run=[rows[s0]];for(let j=s0+1;j<rows.length;j++){const r=rows[j];if(r.hz.includes(hz)||(r.AI&&rows[s0].AI))run.push(r);else break}
   const lvl=Math.max(0,...run.map(r=>r.AI?r.AI.lvl:0)),first=run[0],last=run[run.length-1],multi=run.length>1;
   // WHEN
-  const when=[];const nm=r=>dn(r.d,r.i);
-  if(!multi&&first.AI&&!first.AI.full){const p=partWord(first.AI.from,first.AI.to);when.push((first.i===0&&p==='NIGHT'?'Tonight':nm(first)+(p==='NIGHT'?' night':p==='EARLY'?' early':p==='AM'||p==='MORNING'?' morning':p==='PM'?' afternoon':'')));when.push(winText(first.AI.from,(first.AI.to+1)%24).replace('–',' – '))}
-  else{when.push(run.length===1?nm(first):run.length===2?nm(first)+' & '+nm(last):nm(first)+' through '+nm(last));const pk=wnHours(first.S,hz);if(pk)when.push((hz==='heat'?'Peak heat ':hz==='cold'?'Coldest ':hz==='wind'?'Strongest gusts ':hz==='storm'?'Storms ':hz==='snow'?'Snow ':hz==='ice'?'Ice ':'Rain ')+pk)}
+  const when=[];let span=null;const nm=r=>dn(r.d,r.i);
+  if(!multi&&first.AI&&!first.AI.full){const p=partWord(first.AI.from,first.AI.to);when.push((first.i===0&&p==='NIGHT'?'Tonight':nm(first)+(p==='NIGHT'?' night':p==='EARLY'?' early':p==='AM'||p==='MORNING'?' morning':p==='PM'?' afternoon':'')));when.push(winText(first.AI.from,(first.AI.to+1)%24).replace('–',' – '));span=[first.AI.from,first.AI.to+1]}
+  else{when.push(run.length===1?nm(first):run.length===2?nm(first)+' & '+nm(last):nm(first)+' through '+nm(last));const pk=wnHours(first.S,hz);if(pk&&!multi)span=first.S.span;if(pk)when.push((hz==='heat'?'Peak heat ':hz==='cold'?'Coldest ':hz==='wind'?'Strongest gusts ':hz==='storm'?'Storms ':hz==='snow'?'Snow ':hz==='ice'?'Ice ':'Rain ')+pk)}
   // IMPACT
   const fx=Math.max(...run.map(r=>r.S.fmax??-99)),fn=Math.min(...run.map(r=>r.S.fmin??99)),gx=Math.max(...run.map(r=>r.S.gust||0)),hi=Math.max(...run.map(r=>r.d.hi??-99)),lo=Math.min(...run.map(r=>r.d.lo??99)),sn=run.reduce((a,r)=>a+(r.d.snow||0),0),pp=Math.max(...run.map(r=>r.d.pop||0));
   const imp=[];if(hz==='heat'){imp.push(fx>hi+2?'Heat index near '+fx+'°':'Highs near '+hi+'°');if(fx>=hi+5)imp.push('Very humid air')}
@@ -1770,10 +1770,12 @@ function wnBuild(sc){const k=sc.city||'harrisburg',D=(getDaily(k)||[]).slice(0,7
   const second=force?null:[...new Set(run.flatMap(r=>r.hz))].find(x=>x!==hz&&x!=='rain');if(second==='wind'&&hz!=='storm')imp.push('Gusts to '+gx+' mph');else if(second==='storm')imp.push('Strong storms possible');
   const NEED={heat:['Hydrate & A/C breaks','Limit outdoor time in peak heat','Protect pets & elderly'],cold:['Dress in layers','Protect pets & pipes'],snow:['Allow extra travel time','Check for delays & closings'],ice:['Slow down on bridges & ramps','Salt steps & walks'],storm:['Have a way to get warnings','Head indoors when thunder roars'],wind:['Secure outdoor items','Charge phones & devices'],rain:['Allow extra travel time','Never drive through flooded roads']};
   const subW={heat:'Heat',cold:'Cold',snow:'Snow',ice:'Ice',storm:'Severe storm potential',wind:'Strong winds',rain:'Heavy rain'};
-  return{lvl,hz,head:WN_HZ[hz][multi&&run.length>=3?1:0],sub:second?subW[second]:(CITIES[k]?CITIES[k][0]:''),when,impact:imp.slice(0,3),need:NEED[hz],days:run.map(r=>r.d)}}
+  return{lvl,hz,head:WN_HZ[hz][multi&&run.length>=3?1:0],sub:second?subW[second]:(CITIES[k]?CITIES[k][0]:''),when,impact:imp.slice(0,3),need:NEED[hz],days:run.map(r=>r.d),span}}
 /* White line icons, centered at cx,cy in a box of size s */
 function wnIcon(g,kind,cx,cy,s,col){g.save();g.translate(cx,cy);const u=s/100;g.scale(u,u);g.lineWidth=7;g.lineCap='round';g.lineJoin='round';g.strokeStyle='#ffffff';g.fillStyle='#ffffff';const P=(...pts)=>{g.beginPath();g.moveTo(pts[0],pts[1]);for(let i=2;i<pts.length;i+=2)g.lineTo(pts[i],pts[i+1]);g.stroke()};
-  if(kind==='clock'){rr(g,-50,-50,100,100,18);g.fill();g.fillStyle=col;g.beginPath();g.arc(0,0,38,0,7);g.fill();g.strokeStyle='#ffffff';for(let i=0;i<12;i++){const a=i*Math.PI/6;P(Math.cos(a)*29,Math.sin(a)*29,Math.cos(a)*34,Math.sin(a)*34)}g.lineWidth=6;P(0,0,0,-26);P(0,0,14,8);g.beginPath();g.arc(0,0,5,0,7);g.fillStyle='#ffffff';g.fill()}
+  if(kind==='clock'){rr(g,-50,-50,100,100,18);g.fill();g.fillStyle=col;g.beginPath();g.arc(0,0,38,0,7);g.fill();
+    const sp=wnIcon.span,q=wnIcon.q??1,ang=h=>(h%12)/12*Math.PI*2-Math.PI/2;{const len=sp?Math.min(12,(sp[1]-sp[0]+24)%24||24):12,a0=sp?ang(sp[0]):-Math.PI/2;g.fillStyle='rgba(255,255,255,.55)';g.beginPath();g.moveTo(0,0);g.arc(0,0,38,a0,a0+len/12*Math.PI*2*q);g.closePath();g.fill()}
+    g.strokeStyle='#ffffff';const hA=sp?ang(sp[0]):ang(12);for(let i=0;i<12;i++){const a=i*Math.PI/6;P(Math.cos(a)*29,Math.sin(a)*29,Math.cos(a)*34,Math.sin(a)*34)}g.lineWidth=6;P(0,0,0,-28);P(0,0,Math.cos(hA)*18,Math.sin(hA)*18);g.beginPath();g.arc(0,0,5,0,7);g.fillStyle='#ffffff';g.fill()}
   else if(kind==='thermoUp'||kind==='thermoDown'){g.beginPath();g.arc(-18,32,16,0,7);g.stroke();P(-26,20,-26,-40);P(-10,20,-10,-40);g.beginPath();g.arc(-18,-40,8,Math.PI,0);g.stroke();g.beginPath();g.arc(-18,32,8,0,7);g.fill();P(-18,24,-18,kind==='thermoUp'?-30:8);if(kind==='thermoUp'){P(28,40,28,-40);P(10,-22,28,-40,46,-22)}else{P(28,-40,28,40);P(10,22,28,40,46,22)}}
   else if(kind==='flake'){for(let i=0;i<6;i++){g.save();g.rotate(i*Math.PI/3);P(0,0,0,-46);P(-12,-34,0,-24,12,-34);g.restore()}}
   else if(kind==='bolt'){g.beginPath();g.arc(-14,-6,22,Math.PI*.9,Math.PI*1.75);g.arc(12,-12,24,Math.PI*1.15,Math.PI*1.95);g.arc(30,6,16,-Math.PI/2,Math.PI/2);g.lineTo(-30,22);g.arc(-30,8,14,Math.PI/2,Math.PI*1.4);g.stroke();g.beginPath();g.moveTo(4,14);g.lineTo(-10,38);g.lineTo(2,38);g.lineTo(-6,58);g.lineTo(16,30);g.lineTo(4,30);g.lineTo(12,14);g.closePath();g.fill()}
@@ -1796,7 +1798,7 @@ function renderWhenNeed(g,sc,t){const T=TH();thBg(g,sc);const B=wnBuild(sc);cons
     const ty=y+44,th=74;g.fillStyle='#ffffff';g.fillRect(x,ty,cw,th);text(g,tr(lab).toUpperCase().split('').join(' '),x+cw/2,ty+th/2+13,`800 36px ${T.F}`,base,'center','alphabetic',0);
     const iy=y+ch-120,tTop=ty+th+34,tBot=iy-100;const fs=FS,L=lines.map(s=>wrapLines(g,String(s).toUpperCase(),`800 ${fs}px ${T.F}`,cw-56,4));
     let yy=tTop+fs;L.forEach(l=>{l.forEach(s=>{text(g,s,x+cw/2,yy,`800 ${fs}px ${T.F}`,'#ffffff','center');yy+=fs*1.12});yy+=fs*.8});
-    wnIcon(g,ic,x+cw/2,iy,150,base);g.restore()});
+    wnIcon.span=B.span;wnIcon.q=ease((t-.6-i*.15)/1.2);wnIcon(g,ic,x+cw/2,iy,150,base);g.restore()});
   thTitle(g,sc.title||B.head,sc.sub||B.sub,t)}
 /* Today, tonight or tomorrow on one big panel: sky picture, chance of precip, wording, temperature, winds and sunrise or sunset */
 function renderDayPanel(g,sc,t){const T=TH();thBg(g,sc);const k=sc.city||'harrisburg',C=CITIES[k],D=getDaily(k)||[],per=sc.src||'tomorrow',night=per==='tonight';const day=D[per==='tomorrow'?1:0];
