@@ -255,7 +255,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-05 · 239</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-05 · 240</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -1679,11 +1679,14 @@ function renderHourlyFlat(g,sc,t){g.drawImage(contourBg(),0,0,W,H);const h=getHo
 function TH(){if(flatLook()){const n=shade(BP(),-.35);return{flat:true,ink:n,ink2:shade(BP(),.12),tab:'#ffffff',tabInk:n,hiTab:n,band:n,F:FF}}return{flat:false,ink:'#ffffff',ink2:'#9fc3ff',tab:'rgba(30,80,170,.92)',tabInk:'#ffffff',hiTab:'#ffb21e',band:'rgba(5,14,36,.88)',F:FD}}
 function thCard(g,x,y,w,h){if(flatLook()){g.save();g.shadowColor='rgba(0,10,40,.35)';g.shadowBlur=24;g.shadowOffsetY=8;g.fillStyle='#ffffff';g.fillRect(x,y,w,h);g.restore()}else glass(g,x,y,w,h,12)}
 function thBg(g,sc){if(flatLook())g.drawImage(contourBg(),0,0,W,H);else blurBg(g,regionFor(sc.city||'harrisburg'))}
+/* Weather picture: moving sky in the flat look; the traditional icon on a dark panel in the studio look */
+function thSky(g,kind,code,x,y,w,h,t,i,lvl,temp,night){if(flatLook()){drawSky(g,kind,x,y,w,h,t,i,lvl,temp);if(night)skyNight(g,kind,x,y,w,h,t,i*7+3);return}
+  g.save();g.fillStyle='rgba(4,12,32,.55)';g.fillRect(x,y,w,h);g.restore();drawIcon(g,code,x+w/2,y+h/2,Math.min(w*.62,h*.78),!!night)}
 function thTitle(g,title,sub,t){if(flatLook())flatTitleBar(g,title,sub,t);else drawHeader(g,title,sub,t)}
 function flatHourCard(g,x,y,cw,dims,o,t,c){const T=TH();const{hh,ph,bnd,lowH}=dims,navy=T.ink,blue=T.ink2;
   thCard(g,x,y,cw,hh+ph+bnd+lowH);
   g.fillStyle=o.hi?T.hiTab:T.tab;g.fillRect(x,y,cw,hh);if(o.sub)text(g,o.sub,x+cw/2,y+32,`700 24px ${T.F}`,o.hi?'#dfe8ff':T.tabInk,'center');let tf=48;while(tf>24&&measure(g,o.label,`800 ${tf}px ${T.F}`)>cw-20)tf-=2;text(g,o.label,x+cw/2,y+hh-(o.sub?20:34),`800 ${tf}px ${T.F}`,o.hi?'#ffffff':T.tabInk,'center');
-  const kind=+o.code===1?'msun':iconKind(o.code);drawSky(g,kind,x,y+hh,cw,ph,t,c,skyLvl({code:o.code,snow:0}),null);if(o.night)skyNight(g,kind,x,y+hh,cw,ph,t,c*7+3);
+  const kind=+o.code===1?'msun':iconKind(o.code);thSky(g,kind,o.code,x,y+hh,cw,ph,t,c,skyLvl({code:o.code,snow:0}),null,o.night);
   g.fillStyle=T.band;g.fillRect(x,y+hh+ph,cw,bnd);text(g,o.pop==null?'--':Math.round(o.pop/10)*10+'%',x+cw/2,y+hh+ph+bnd*.72,`700 ${Math.round(bnd*.65)}px ${T.F}`,'#ffffff','center');
   const ly=y+hh+ph+bnd,desc=o.night&&+o.code<=1?'Clear':+o.code===0?'Sunny':+o.code===1?'Mostly Sunny':flatDesc({code:o.code});let df=32;while(df>16&&measure(g,desc,`600 ${df}px ${T.F}`)>cw-20)df--;
   text(g,desc,x+cw/2,ly+50,`600 ${df}px ${T.F}`,navy,'center');text(g,(o.temp==null?'--':Math.round(o.temp))+'°',x+cw/2+10,ly+lowH*.64,`800 ${Math.round(lowH*.48)}px ${T.F}`,navy,'center');
@@ -1718,7 +1721,7 @@ function impactItems(sc){const T=TH();const k=sc.city||'harrisburg',D=(getDaily(
   if(!top.length)return D.slice(0,3).map((d,i)=>({head:dn(d,i)+': '+flatDesc(d),detail:'High '+(d.hi??'--')+'°, low '+(d.lo??'--')+'°',day:d,quiet:true}));return top}
 function renderImpactCards(g,sc,t){const T=TH();thBg(g,sc);const L=impactItems(sc),navy=T.ink,blue=T.ink2;const n=Math.max(1,L.length),top=196,bot=H-(tickOn()?64:0)-(show.settings.showBug!==false?150:60),gap=18,rh=Math.min(170,(bot-top-(n-1)*gap)/n),x=110,w=W-220;
   L.forEach((it,i)=>{const p=ease((t-.3-i*.12)/.45);if(p<=0)return;const y=top+i*(rh+gap);g.save();g.globalAlpha=p;g.translate(50*(1-p),0);thCard(g,x,y,w,rh);
-    const pw=Math.round(rh*1.9),kind=+it.day.code===1?'msun':iconKind(it.day.code);drawSky(g,kind,x,y,pw,rh,t,i,skyLvl(it.day),sc.tempMood===false?null:skyTemp(it.day));
+    const pw=Math.round(rh*1.9),kind=+it.day.code===1?'msun':iconKind(it.day.code);thSky(g,kind,it.day.code,x,y,pw,rh,t,i,skyLvl(it.day),sc.tempMood===false?null:skyTemp(it.day),false);
     const AI=it.day.date&&dayAlertInfo(it.day.date,sc.city||'harrisburg');if(AI){g.fillStyle=ADRED;g.fillRect(x+pw,y,10,rh)}
     const tx=x+pw+40,tw=w-pw-70;let hf=Math.min(64,rh*.4);const hd=it.head.toUpperCase();while(hf>26&&measure(g,hd,`800 ${hf}px ${T.F}`)>tw)hf-=2;text(g,hd,tx,y+rh*.46,`800 ${hf}px ${T.F}`,navy,'left');
     if(it.detail){let df=Math.min(34,rh*.22);while(df>16&&measure(g,it.detail,`600 ${df}px ${T.F}`)>tw)df--;text(g,it.detail,tx,y+rh*.8,`600 ${df}px ${T.F}`,blue,'left')}g.restore()});
@@ -1731,8 +1734,8 @@ function renderDayPanel(g,sc,t){const T=TH();thBg(g,sc);const k=sc.city||'harris
   if(EV&&EV.h){const d0=new Date(day.date);d0.setHours(night?18:6,0,0,0);const a=d0/1000,b=a+12*3600;let ws=[],dr=[],pp=[];EV.h.time.forEach((tm,i)=>{if(tm>=a&&tm<b){ws.push(EV.h.wind_speed_10m[i]);dr.push(EV.h.wind_direction_10m[i]);pp.push(EV.h.precipitation_probability[i]||0)}});
     if(ws.length){wind=Math.round(ws.reduce((s,v)=>s+v,0)/ws.length);const sx=dr.reduce((s,v)=>s+Math.sin(v*AST.r),0),cx=dr.reduce((s,v)=>s+Math.cos(v*AST.r),0);dir=compass((Math.atan2(sx,cx)/AST.r+360)%360);if(night)pop=Math.max(...pp)}}
   g.save();g.globalAlpha=p;g.translate(0,30*(1-p));thCard(g,x,y,w,h);
-  const px=x+24,py=y+24,pw=w*.5,ph=h-48,kind=+day.code===1?'msun':iconKind(day.code);drawSky(g,kind,px,py,pw,ph,t,0,skyLvl(day),null);
-  if(night)skyNight(g,kind,px,py,pw,ph,t,11);
+  const px=x+24,py=y+24,pw=w*.5,ph=h-48,kind=+day.code===1?'msun':iconKind(day.code);thSky(g,kind,day.code,px,py,pw,ph,t,0,skyLvl(day),null,night);
+  
   const tx=px+pw+60,tw=x+w-tx-40;text(g,'CHANCE OF PRECIPITATION: '+(pop??0)+'%',tx,y+110,`700 26px ${T.F}`,navy,'left');
   const desc=(sc.desc||(night?flatDesc(Object.assign({},day,{code:day.code})).replace('Sunny','Clear'):smartDesc(k,day))).toUpperCase();let df=70;while(df>34&&measure(g,desc,`800 ${df}px ${T.F}`)>tw)df-=2;text(g,desc,tx,y+190,`800 ${df}px ${T.F}`,navy,'left');
   text(g,(temp??'--')+'°',tx-8,y+h-60,`800 250px ${T.F}`,navy,'left');g.restore();
