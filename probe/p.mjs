@@ -1,9 +1,5 @@
-import { chromium } from 'playwright';import fs from 'node:fs';
-const b=await chromium.launch();const p=await b.newPage({viewport:{width:1600,height:1000}});p.on('pageerror',x=>console.log('ERR',x.message));
-await p.goto('http://localhost:8080/index.html');await p.waitForTimeout(4000);await p.click('#bStarter').catch(()=>{});
-for(let i=0;i<30;i++){const n=await p.evaluate(()=>mdHours());if(n>100)break;await p.waitForTimeout(3000)}
-console.log('mdHours',await p.evaluate(()=>mdHours()),await p.evaluate(()=>JSON.stringify(Object.fromEntries(Object.entries(data.models.harrisburg||{}).map(([k,v])=>[k,v.time&&v.time.length-startIndex(v)])))));
-for(const [ty,h] of [['rainfall',168],['snowfall',120],['rainfall',120],['snowfall',168]]){await p.evaluate(([ty,h])=>{show.settings.look='flat';const sc=newScene(ty,{region:'pa'});sc.hours=h;show.scenes=[sc];goTo(0)},[ty,h]);await p.waitForTimeout(3500);
- console.log(ty,h,await p.evaluate(()=>JSON.stringify(MODELS.map(m=>[m.id,rainTotal('harrisburg',m.id,scene().hours,scene().type==='snowfall'?'snow':'precip')]).concat([['blend',rainTotal('harrisburg','consensus',scene().hours,scene().type==='snowfall'?'snow':'precip')]]))));
- await p.screenshot({path:`shots/${ty}${h}.png`,clip:{x:0,y:0,width:1150,height:660}})}
-await b.close();
+const P={west:-84.6,east:-70.6,north:43.9,south:38.0};const lat=[],lon=[];for(let j=0;j<13;j++)for(let i=0;i<22;i++){lat.push(+(P.north-(P.north-P.south)*j/12).toFixed(3));lon.push(+(P.west+(P.east-P.west)*i/21).toFixed(3))}
+for(const [m,v,h] of [['gfs_seamless','temperature_2m,dew_point_2m,wind_gusts_10m,pressure_msl',168],['ecmwf_ifs025','cape,lifted_index,wind_speed_10m,wind_direction_10m,wind_speed_500hPa,wind_direction_500hPa',168],['gfs_hrrr','precipitation,snowfall,weather_code',48]]){
+ const u=`https://api.open-meteo.com/v1/forecast?latitude=${lat.join(',')}&longitude=${lon.join(',')}&hourly=${v}&models=${m}&forecast_hours=${h}&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=GMT`;
+ const t=Date.now();try{const r=await fetch(u);const txt=await r.text();console.log(m,r.status,u.length,txt.length,Date.now()-t,'ms',txt.slice(0,160).replace(/\n/g,' '));
+ if(r.ok){const j=JSON.parse(txt);const a=Array.isArray(j)?j:[j];console.log(' n',a.length,'hrs',a[0].hourly.time.length,'nonnull',v.split(',').map(k=>k+':'+a[100].hourly[k].filter(x=>x!=null).length).join(' '))}}catch(e){console.log(m,'ERR',e.message)}}
