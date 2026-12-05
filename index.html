@@ -3,7 +3,7 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Barlow:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Barlow:wght@400;500;600;700&family=JetBrains+Mono:wght@500&family=Montserrat:wght@600;700;800&display=swap">
 <style>
 /* Layout: control-room workstation. Rundown left, program monitor center, inspector right, status strip below. One deliberate dark look. */
 :root{
@@ -255,7 +255,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-04 · 228</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-04 · 229</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -1521,7 +1521,7 @@ function brandLayer(){const P0=BP(),A0=BA(),key=P0+A0;if(brandLayers[key])return
   g.fillStyle=hexA(A0,.5);g.beginPath();g.moveTo(1680,0);g.lineTo(1694,0);g.lineTo(1314,1080);g.lineTo(1300,1080);g.closePath();g.globalAlpha=.35;g.fill();g.restore();
   g.fillStyle='rgba(255,255,255,.045)';for(let y=24;y<1080;y+=36)for(let x=(y/36%2)*18+12;x<1920;x+=36){g.beginPath();g.arc(x,y,1.6,0,7);g.fill()}
   const vg=g.createRadialGradient(960,540,400,960,540,1250);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.45)');g.fillStyle=vg;g.fillRect(0,0,1920,1080);return brandLayers[key]=c}
-function drawBrandBg(g,t){g.drawImage(brandLayer(),0,0,W,H);const ph=(t%9)/9;const x=-700+ph*(W+1400);g.save();const sg=g.createLinearGradient(x-260,0,x+260,0);sg.addColorStop(0,'rgba(255,255,255,0)');sg.addColorStop(.5,'rgba(255,255,255,.06)');sg.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=sg;g.beginPath();g.moveTo(x-60,0);g.lineTo(x+460,0);g.lineTo(x+60,H);g.lineTo(x-460,H);g.closePath();g.fill();
+function drawBrandBg(g,t){if(flatLook()){g.drawImage(contourBg(),0,0,W,H);return}g.drawImage(brandLayer(),0,0,W,H);const ph=(t%9)/9;const x=-700+ph*(W+1400);g.save();const sg=g.createLinearGradient(x-260,0,x+260,0);sg.addColorStop(0,'rgba(255,255,255,0)');sg.addColorStop(.5,'rgba(255,255,255,.06)');sg.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=sg;g.beginPath();g.moveTo(x-60,0);g.lineTo(x+460,0);g.lineTo(x+60,H);g.lineTo(x-460,H);g.closePath();g.fill();
   for(let i=0;i<14;i++){const px=(rnd(i,1)*W+t*(8+rnd(i,2)*14))%W,py=H-((rnd(i,3)*H+t*(6+rnd(i,4)*10))%H),r=40+rnd(i,5)*90;const rg=g.createRadialGradient(px,py,0,px,py,r);rg.addColorStop(0,`rgba(255,255,255,${.025+rnd(i,6)*.03})`);rg.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=rg;g.fillRect(px-r,py-r,2*r,2*r)}g.restore()}
 function blurBg(g,rk){const ch=bgChoice(bgScene);if(ch==='brand'){drawBrandBg(g,bgT);return}if(ch==='sky'){drawSkyBg(g,bgT,bgScene);return}if(ch!=='map'){if(BG_THEMES[ch]){drawThemeBg(g,ch,bgT);return}const im=bgPhotoImg(ch);if(im){drawPhotoBg(g,im);return}}blurMap(g,rk)}
 function blurMap(g,rk){g.save();if('filter' in g)g.filter='blur(8px) brightness(.55) saturate(1.2)';g.drawImage(mapBase(rk),-30,-30,W+60,H+60);g.restore();if(!('filter' in g)){g.fillStyle='rgba(0,0,0,.45)';g.fillRect(0,0,W,H)}}
@@ -1570,7 +1570,59 @@ function drawHolIcon(g,ic,cx,cy,r){g.save();g.translate(cx,cy);g.scale(r/50,r/50
   else if(ic==='burst'){C('#2a4a9e');g.beginPath();g.arc(0,0,32,Math.PI,0);g.fill();C('#d83a3a');g.beginPath();g.arc(0,0,32,0,Math.PI);g.fill();C('#ffffff');g.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,R=i%2?8:19;g.lineTo(Math.cos(a)*R,Math.sin(a)*R)}g.closePath();g.fill()}
   g.restore()}
 function drawHolBadge(g,ic,cx,cy,r){g.save();g.shadowColor='rgba(0,0,0,.7)';g.shadowBlur=14;g.shadowOffsetY=3;drawHolIcon(g,ic,cx,cy,r);g.restore()}
-function renderForecast(g,sc,t){
+/* ---------- Flat look: topographic blue background, painted sky panels and the white-card 7-day and 3-day forecast ---------- */
+const FF='"Montserrat","Arial",sans-serif';
+let contourCv=null,contourKey='';
+function contourBg(){const key=BP();if(contourCv&&contourKey===key)return contourCv;const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
+  const gr=g.createLinearGradient(0,0,W,H);gr.addColorStop(0,shade(BP(),.18));gr.addColorStop(.55,BP());gr.addColorStop(1,shade(BP(),-.25));g.fillStyle=gr;g.fillRect(0,0,W,H);
+  // smooth field from a few sine waves, traced into contour lines (marching squares)
+  const f=(x,y)=>Math.sin(x*.0032+1.3)*Math.cos(y*.0041-.4)+.6*Math.sin((x+y)*.0021+2.1)+.45*Math.cos(x*.0057-y*.0029+.7)+.3*Math.sin(Math.hypot(x-1300,y-300)*.006);
+  const S=12,nx=Math.ceil(W/S)+1,ny=Math.ceil(H/S)+1,v=new Float32Array(nx*ny);for(let j=0;j<ny;j++)for(let i=0;i<nx;i++)v[j*nx+i]=f(i*S,j*S);
+  g.strokeStyle='rgba(255,255,255,.12)';g.lineWidth=2.4;g.lineCap='round';
+  for(let lv=-1.8;lv<=1.8;lv+=.16){g.beginPath();for(let j=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){const a=v[j*nx+i],b=v[j*nx+i+1],cc=v[(j+1)*nx+i+1],d=v[(j+1)*nx+i];const k=(a>lv?8:0)|(b>lv?4:0)|(cc>lv?2:0)|(d>lv?1:0);if(k===0||k===15)continue;
+    const x=i*S,y=j*S,L=(p,q)=>(lv-p)/(q-p),T=[x+S*L(a,b),y],R=[x+S,y+S*L(b,cc)],B=[x+S*L(d,cc),y+S],Lf=[x,y+S*L(a,d)];
+    const segs={1:[Lf,B],2:[B,R],3:[Lf,R],4:[T,R],5:[T,Lf,B,R],6:[T,B],7:[T,Lf],8:[T,Lf],9:[T,B],10:[T,R,Lf,B],11:[T,R],12:[Lf,R],13:[B,R],14:[Lf,B]}[k];
+    for(let s=0;s<segs.length;s+=2){g.moveTo(segs[s][0],segs[s][1]);g.lineTo(segs[s+1][0],segs[s+1][1])}}g.stroke()}
+  contourCv=c;contourKey=key;return c}
+/* Painted sky for each kind of weather (seeded, so the same picture every time) */
+const skyCache={};
+function skyPanel(kind,w,h){const key=kind+'|'+Math.round(w)+'x'+Math.round(h);if(skyCache[key])return skyCache[key];const c=document.createElement('canvas');c.width=Math.round(w);c.height=Math.round(h);const g=c.getContext('2d');
+  let seed=[...kind].reduce((a,ch)=>a*31+ch.charCodeAt(0),7)%2147483647||1;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+  const SKY={sun:['#2f6fc4','#8cc2ee'],partly:['#3a78c8','#a9cdee'],cloud:['#7f8ea3','#c3ccd8'],fog:['#8f9aa6','#c9d0d7'],rain:['#4a5668','#8792a3'],ice:['#5b6678','#a3adbb'],snow:['#a9b4c2','#e3e8ee'],storm:['#2c3242','#5d6478']}[kind]||['#3a78c8','#a9cdee'];
+  const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,SKY[0]);gr.addColorStop(1,SKY[1]);g.fillStyle=gr;g.fillRect(0,0,w,h);
+  const puff=(x,y,r,col,alpha)=>{const p=g.createRadialGradient(x,y,0,x,y,r);p.addColorStop(0,col.replace('A',alpha));p.addColorStop(1,col.replace('A',0));g.fillStyle=p;g.beginPath();g.arc(x,y,r,0,7);g.fill()};
+  const cumulus=(cx,cy,sc2,shade2)=>{for(let i=0;i<26;i++){const a=rnd()*Math.PI,rr2=sc2*(.25+rnd()*.5);const x=cx+Math.cos(a)*sc2*(.2+rnd()*1.2)*(rnd()<.5?-1:1),y=cy-Math.sin(a)*sc2*.55*rnd();puff(x,y+sc2*.18,rr2*1.05,'rgba('+shade2+',A)',.55);puff(x,y,rr2,'rgba(255,255,255,A)',.85)}};
+  if(kind==='sun'){const sx=w*.55,sy=h*.42;puff(sx,sy,h*.7,'rgba(255,250,225,A)',.55);g.save();g.globalAlpha=.55;for(let i=0;i<4;i++){g.save();g.translate(w*rnd(),h*(.2+.6*rnd()));g.rotate(-.35+rnd()*.3);g.scale(4.2,.5);puff(0,0,h*.18,'rgba(255,255,255,A)',.8);g.restore()}g.restore();puff(sx,sy,h*.09,'rgba(255,255,255,A)',1);g.fillStyle='#ffffff';g.beginPath();g.arc(sx,sy,h*.04,0,7);g.fill()}
+  if(kind==='partly'){cumulus(w*.3,h*.38,h*.3,'150,165,190');cumulus(w*.72,h*.72,h*.36,'140,155,180');cumulus(w*.85,h*.18,h*.2,'160,170,195')}
+  if(kind==='cloud'||kind==='rain'||kind==='ice'||kind==='storm'||kind==='snow'){const dk=kind==='storm'?'40,44,60':kind==='cloud'?'110,122,140':'80,90,108';for(let i=0;i<34;i++){const x=w*rnd(),y=h*(rnd()*.75),r=h*(.18+rnd()*.3);puff(x,y,r,'rgba('+dk+',A)',.45);puff(x,y-r*.15,r*.7,'rgba(230,235,242,A)',kind==='cloud'?.35:kind==='snow'?.45:.18)}}
+  if(kind==='rain'||kind==='ice'||kind==='storm'){g.strokeStyle='rgba(220,230,245,.35)';g.lineWidth=1.4;for(let i=0;i<140;i++){const x=w*rnd()*1.2,y=h*(.3+.7*rnd());g.beginPath();g.moveTo(x,y);g.lineTo(x-h*.04,y+h*.12);g.stroke()}}
+  if(kind==='snow'||kind==='ice'){g.fillStyle='rgba(255,255,255,.9)';for(let i=0;i<(kind==='snow'?170:50);i++){g.beginPath();g.arc(w*rnd(),h*rnd(),.8+rnd()*2.6,0,7);g.fill()}}
+  if(kind==='storm'){g.strokeStyle='rgba(255,246,210,.9)';g.lineWidth=3;g.shadowColor='#fff3c4';g.shadowBlur=18;g.beginPath();let x=w*.62,y=h*.25;g.moveTo(x,y);for(let i=0;i<6;i++){x+=(rnd()-.5)*h*.14;y+=h*.11;g.lineTo(x,y)}g.stroke();g.shadowBlur=0}
+  if(kind==='fog'){for(let i=0;i<7;i++){g.save();g.translate(w*.5,h*(.15+i*.13));g.scale(5,.6);puff(0,0,h*.22,'rgba(235,240,245,A)',.5);g.restore()}}
+  const v=g.createLinearGradient(0,h*.7,0,h);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,.12)');g.fillStyle=v;g.fillRect(0,0,w,h);
+  skyCache[key]=c;return c}
+const flatDesc=day=>{const s=String(day.desc||WMO[day.code]||'');return s.toLowerCase().replace(/(^|[\s/(-])([a-z])/g,(m,a,c)=>a+c.toUpperCase())};
+function flatTitleBar(g,title,sub,t){const p=ease(t/.5);if(p<=0)return;const x=60,y=34,w=W-120,h=112;g.save();g.globalAlpha=p;g.fillStyle='#ffffff';g.fillRect(x,y,w*p,h);
+  const lg=brandLogo();let tx=x+60;if(lg){const lh=78,lw=Math.min(300,lg.naturalWidth/lg.naturalHeight*lh);try{g.drawImage(lg,x+40,y+(h-lh)/2,lw,lh)}catch(e){}tx=x+40+lw+60}
+  else{const st=String(show.settings.station||'').toUpperCase();if(st){text(g,st,x+40,y+70,`800 34px ${FF}`,shade(BP(),-.2),'left','alphabetic',0);tx=x+40+measure(g,st,`800 34px ${FF}`)+60}}
+  let tf=64;while(tf>36&&measure(g,title.toUpperCase(),`800 ${tf}px ${FF}`)>w-(tx-x)-(sub?measure(g,sub.toUpperCase(),`700 30px ${FF}`)+80:40))tf-=2;
+  text(g,title.toUpperCase(),tx,y+h/2+tf*.36,`800 ${tf}px ${FF}`,shade(BP(),-.35),'left','alphabetic',0);if(sub)text(g,sub.toUpperCase(),x+w-40,y+h/2+11,`700 30px ${FF}`,shade(BP(),.1),'right','alphabetic',1);g.restore()}
+function renderForecastFlat(g,sc,t){g.drawImage(contourBg(),0,0,W,H);const d=(sc.mode==='custom'&&sc.custom?customDays(sc):getDaily(sc.city)).slice(0,sc.ndays==='3'?3:sc.ndays==='5'?5:7),n=d.length||1,three=n<=3;
+  const x0=90,gap=three?24:12,cw=(W-180-gap*(n-1))/n,y0=three?200:206,hh=three?96:92,ph=three?330:290,lowH=three?260:300,navy=shade(BP(),-.35),blue=shade(BP(),.12);
+  d.forEach((day,i)=>{const p=ease((t-.3-i*.07)/.45);if(p<=0)return;const x=x0+i*(cw+gap),y=y0+40*(1-p);const wk=!three&&(day.date.getDay()===0||day.date.getDay()===6),AI=dayAlertInfo(day.date,sc.city);g.save();g.globalAlpha=p;
+    g.save();g.shadowColor='rgba(0,10,40,.35)';g.shadowBlur=24;g.shadowOffsetY=8;g.fillStyle='#ffffff';g.fillRect(x,y,cw,hh+ph+lowH);g.restore();
+    g.fillStyle=AI?ADRED:wk?navy:'#ffffff';g.fillRect(x,y,cw,hh);const lbl=three?(i===0?'TODAY':DAYN[day.date.getDay()].toUpperCase()):(i===0&&sc.todayLbl!==false?'TODAY':DOW[day.date.getDay()]);let lf=three?52:54;while(lf>28&&measure(g,lbl,`800 ${lf}px ${FF}`)>cw-24)lf-=2;
+    text(g,lbl,x+cw/2,y+hh/2+lf*.36,`800 ${lf}px ${FF}`,AI||wk?'#ffffff':navy,'center');
+    const kind=iconKind(day.code);g.drawImage(skyPanel(kind,cw,ph),x,y+hh,cw,ph);
+    const ly=y+hh+ph;if(three){const lg2=g.createLinearGradient(0,ly,0,ly+lowH);lg2.addColorStop(0,'#ffffff');lg2.addColorStop(1,'#dff1fb');g.fillStyle=lg2;g.fillRect(x,ly,cw,lowH)}
+    const desc=flatDesc(day);let df=three?34:28,lines=[desc];while(df>18){g.font=`600 ${df}px ${FF}`;lines=wrapLines(g,desc,`600 ${df}px ${FF}`,cw-24,2);if(lines.every(l=>measure(g,l,`600 ${df}px ${FF}`)<=cw-24))break;df-=2}
+    const dy0=three?ly+48:ly+(lines.length>1?44:58);lines.forEach((l,j)=>text(g,l,x+cw/2,dy0+j*(df+6),`600 ${df}px ${FF}`,navy,'center'));
+    const hiY=three?ly+150:ly+188;text(g,String(day.hi??'--'),x+cw/2,hiY,`800 ${three?110:104}px ${FF}`,navy,'center');text(g,String(day.lo??'--'),x+cw/2,hiY+(three?62:68),`600 ${three?52:50}px ${FF}`,blue,'center');
+    if(sc.flatPop&&day.pop!=null)text(g,(day.snow>=.1?'Snow '+(day.snow<1?'<1':Math.round(day.snow))+'"':day.pop+'% rain'),x+cw/2,ly+lowH-14,`600 22px ${FF}`,blue,'center');
+    g.restore()});
+  flatTitleBar(g,sc.title||(three?'3 Day Forecast':n===5?'5 Day Forecast':'7 Day Forecast'),sc.sub||(CITIES[sc.city]?CITIES[sc.city][0]:''),t)}
+
+function renderForecast(g,sc,t){if(flatLook())return renderForecastFlat(g,sc,t);
   blurBg(g,regionFor(sc.city));const d=sc.mode==='custom'&&sc.custom?customDays(sc):getDaily(sc.city);const n=7,x0=80,gap=16,cw=(W-160-gap*(n-1))/n,anyHol=sc.holidays!==false&&d.slice(0,n).some(dd=>{const h=dd.date&&holidayOn(dd.date,sc);return h&&h.icon}),y0=anyHol?214:250,ch=anyHol?586:600,Y=(a,b)=>anyHol?b:a;
   d.slice(0,n).forEach((day,i)=>{const p=ease((t-.4-i*.08)/.5);if(p<=0)return;const x=x0+i*(cw+gap),y=y0+60*(1-p);
     const AI=dayAlertInfo(day.date,sc.city),AD=!!AI,HOL=sc.holidays!==false&&day.date?holidayOn(day.date,sc):null;g.save();g.globalAlpha=p;glass(g,x,y,cw,ch,14);if(AD){g.save();g.strokeStyle=ADRED;g.lineWidth=5;g.shadowColor=ADRED;g.shadowBlur=18;rr(g,x,y,cw,ch,14);g.stroke();g.restore()}
@@ -5014,6 +5066,7 @@ function renderInspector(){syncClrTrack();
     <div class="row2"><label class="f">Units<select id="i-su" data-k="units">${opts([['in','Inches'],['mm','Centimeters']],sc.units)}</select></label><label class="f">Shade<select id="i-sclip" data-k="clip">${opts([['land','Land only'],...(REGIONS[sc.region].focus.length?[['state','Featured state only']]:[]),['none','Whole map']],sc.clip)}</select></label></div>
     <label class="chk"><input type="checkbox" id="i-scv" data-k="cityVals"${sc.cityVals!==false?' checked':''}>Show totals at cities</label>
     <p class="note">Open-Meteo hourly model snowfall, added up for each city and blended between cities. ${sc.src==='gfs_hrrr'?'The HRRR only runs 48 hours and covers North America.':'The blend averages GFS, ECMWF and ICON.'} ${sc.src==='mrms'?'':{kuchera:'Kuchera sets each hour\'s ratio from the warmest of the 2 m, 925, 850 and 700 mb temperatures: about 20:1 in very cold air, under 10:1 near freezing. Cities without temperatures aloft yet use 10:1.','10':'Every inch of melted water counts as 10 inches of snow.',model:'Open-Meteo\'s built-in snowfall, about 7:1, which runs low in most snows.'}[snowRatioMode()]} The ratio setting applies to the snow chance map too. For your own forecast, use the Snow map scene; for NWS odds, use Winter Outlook.</p></div>`}
+  if(sc.type==='forecast7'&&flatLook())h+=`<div class="sec"><h3>Flat look</h3><label class="f">Days<select data-k="ndays">${opts([['7','7 days'],['5','5 days'],['3','3 days']],sc.ndays||'7')}</select></label><label class="chk"><input type="checkbox" data-k="flatPop"${sc.flatPop?' checked':''}>Show rain chance or snow under each day</label></div>`;
   if(sc.type==='forecast7'){h+=`<div class="sec"><h3>Forecast source</h3><label class="f">Forecast<select id="i-f7m" data-k="mode">${opts([['model','Model or NWS (set under Show)'],['custom','My own forecast']],sc.mode||'model')}</select></label>${sc.mode==='custom'?customTable(sc):''}</div>`}
   if(sc.type==='forecast7'){const yr=new Date().getFullYear();h+=`<div class="sec"><h3>Holidays</h3><label class="chk"><input type="checkbox" data-k="holidays"${sc.holidays!==false?' checked':''}>Holiday graphics on the 7-Day</label>${sc.holidays!==false?`<div class="chips">${HOL_DEF.map(([n,,,f])=>`<label><input type="checkbox" data-holoff="${esc(n)}"${(sc.holOff||[]).includes(n)?'':' checked'}>${esc(n)} <span style="opacity:.6">${(d=>(d.getMonth()+1)+'/'+d.getDate())(f(yr))}</span></label>`).join('')}</div><label class="f">Your own dates, one per line<textarea data-k="holExtra" rows="3" placeholder="12/6 Holiday Parade [tree]&#10;3/30 Opening Day">${esc(sc.holExtra||'')}</textarea></label><label class="chk"><input type="checkbox" data-k="holStar"${sc.holStar!==false?' checked':''}>Gold star for your own dates</label>`:''}<p class="note">The day's card gets a colored name bar in place of the date and an icon badge under it. Alert days keep the red alert bar and still get the badge. Your own dates use a gold star (turn it off above to show the name bar only), or add an icon in brackets at the end: [tree], [gift], [pumpkin], [turkey], [heart], [shamrock], [egg], [flag], [firework], [flower], [bag], [groundhog], [dove], [tie], [burst].</p></div>`}
   if(sc.type==='forecast7'||sc.type==='hourly')h+=alertDaysSec(sc);
