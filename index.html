@@ -256,7 +256,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-05 · 261</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-05 · 262</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -1425,6 +1425,9 @@ function text(g,s,x,y,font,color,align='left',base='alphabetic',ls=0){const s0=s
 function measure(g,s,font,ls=0){s=tr(s);g.font=font;setLS(g,ls);const w=g.measureText(s).width;setLS(g,0);return w}
 /* Non-map scenes take the full-width white title bar in the flat look; maps keep the tag so the map shows */
 const FLAT_BAR=new Set(['airdelay','rail','hwycommute','holtravel','travel','extremes','impacts','impact','bottomline','closings','climo','launches','iss','history','marine','uv','solunar','event','garden','snowday','meteo','models','trend','timeline','tides','rivers','totals','cams','towns']);
+/* Flat-look color swap for panels that turn white: 1 main ink, 2 second ink, 3 divider, else a darker accent that reads on white */
+const FLAT_ACC={'#ffb21e':'#c8590c','#7cc4ff':'#1c6fd6','#4fb3ff':'#1c6fd6','#ffe14d':'#a87800','#ff8fd8':'#c0368f','#3fb0ff':'#1c6fd6'};
+function fc(c,k){if(!flatLook())return c;const T=TH();return k===1?T.ink:k===2?T.ink2:k===3?'rgba(15,40,90,.13)':FLAT_ACC[c]||c}
 function drawHeader(g,title,sub,t){if(hdrFor!=null&&title)hdrTitles[hdrFor]=String(title);
   const p=ease(t/.55);if(p<=0)return;title=String(title).toUpperCase();sub=String(sub||'').toUpperCase();
   if(flatLook()&&bgScene&&FLAT_BAR.has(bgScene.type)){flatTitleBar(g,title,sub,t);return}
@@ -3135,17 +3138,17 @@ function tideLoad(id){const T=tideC[id];if(T&&(T.status==='loading'||Date.now()-
     .catch(()=>{R.status='fail';R.t=Date.now();queueThumbs()});return R}
 function renderTides(g,sc,t){blurBg(g,'ne');const ids=(sc.tideSt||[]).slice(0,4),title=sc.title||DEF_TITLES.tides,sub=sc.sub||autoSub(sc);if(!ids.length){centerMsg(g,'PICK A STATION');drawHeader(g,title,sub,t);return}
   const n=ids.length,cols=n===1?1:2,rows=n<=2?1:2,x0=70,y0=236,bw=W-140,bh=H-y0-(tickOn()?64:0)-130,gap=22,cw=(bw-gap*(cols-1))/cols,ch=(bh-gap*(rows-1))/rows,now=Date.now();
-  ids.forEach((id,i)=>{const T=tideLoad(id),nm=(TIDE_ST.find(s=>s[0]===id)||[id,id])[1],col=i%cols,row=(i/cols)|0,x=x0+col*(cw+gap),y=y0+(n===2?0:row*(ch+gap)),hh=n===2?bh:ch,q=ease((t-.3-i*.15)/.5);if(q<=0)return;g.save();g.globalAlpha=q;glass(g,x,y,cw,hh,12);
-    text(g,nm.toUpperCase(),x+24,y+44,`800 30px ${FD}`,'#ffffff','left','alphabetic',2);
-    if(T.status!=='ok'){text(g,T.status==='fail'?'TIDE DATA NOT AVAILABLE':'LOADING',x+24,y+90,`700 22px ${FD}`,'#9fb4d8');g.restore();return}
-    if(T.wt){const wl='WATER '+Math.round(T.wt.v)+'°';const ww=measure(g,wl,`800 26px ${FD}`,1.5)+28;g.fillStyle='rgba(30,140,220,.85)';rr(g,x+cw-24-ww,y+18,ww,40,8);g.fill();text(g,wl,x+cw-24-ww/2,y+46,`800 26px ${FD}`,'#ffffff','center','alphabetic',1.5)}
-    const nx=T.hilo.filter(p=>p.t.getTime()>now).slice(0,n<=2?4:2),big=n<=2,rowH=big?54:44;nx.forEach((p,k)=>{const yy=y+(big?100:88)+k*rowH,hi=p.ty==='H';g.fillStyle=hi?'#3f9dff':'#ffb21e';rr(g,x+24,yy-26,big?92:80,big?36:32,7);g.fill();text(g,hi?'HIGH':'LOW',x+24+(big?46:40),yy-1,`800 ${big?22:19}px ${FD}`,'#0b1530','center','alphabetic',1.5);
-      const dl=isoDay(p.t)===isoDay(new Date())?'':DOW[p.t.getDay()].toUpperCase()+' ';text(g,dl+fmtTime(p.t.getTime()),x+(big?132:118),yy,`800 ${big?30:25}px ${FD}`,'#ffffff','left','alphabetic',1);text(g,p.v.toFixed(1)+' FT',x+(big?430:350),yy,`700 ${big?26:22}px ${FD}`,'#b8c8e6','left','alphabetic',1)});
+  ids.forEach((id,i)=>{const T=tideLoad(id),nm=(TIDE_ST.find(s=>s[0]===id)||[id,id])[1],col=i%cols,row=(i/cols)|0,x=x0+col*(cw+gap),y=y0+(n===2?0:row*(ch+gap)),hh=n===2?bh:ch,q=ease((t-.3-i*.15)/.5);if(q<=0)return;g.save();g.globalAlpha=q;thCard(g,x,y,cw,hh,12);
+    text(g,nm.toUpperCase(),x+24,y+44,`800 30px ${FD}`,fc('#ffffff',1),'left','alphabetic',2);
+    if(T.status!=='ok'){text(g,T.status==='fail'?'TIDE DATA NOT AVAILABLE':'LOADING',x+24,y+90,`700 22px ${FD}`,fc('#9fb4d8',2));g.restore();return}
+    if(T.wt){const wl='WATER '+Math.round(T.wt.v)+'°';const ww=measure(g,wl,`800 26px ${FD}`,1.5)+28;g.fillStyle='rgba(30,140,220,.85)';rr(g,x+cw-24-ww,y+18,ww,40,8);g.fill();text(g,wl,x+cw-24-ww/2,y+46,`800 26px ${FD}`,fc('#ffffff',1),'center','alphabetic',1.5)}
+    const nx=T.hilo.filter(p=>p.t.getTime()>now).slice(0,n<=2?4:2),big=n<=2,rowH=big?54:44;nx.forEach((p,k)=>{const yy=y+(big?100:88)+k*rowH,hi=p.ty==='H';g.fillStyle=hi?'#3f9dff':fc('#ffb21e');rr(g,x+24,yy-26,big?92:80,big?36:32,7);g.fill();text(g,hi?'HIGH':'LOW',x+24+(big?46:40),yy-1,`800 ${big?22:19}px ${FD}`,'#0b1530','center','alphabetic',1.5);
+      const dl=isoDay(p.t)===isoDay(new Date())?'':DOW[p.t.getDay()].toUpperCase()+' ';text(g,dl+fmtTime(p.t.getTime()),x+(big?132:118),yy,`800 ${big?30:25}px ${FD}`,fc('#ffffff',1),'left','alphabetic',1);text(g,p.v.toFixed(1)+' FT',x+(big?430:350),yy,`700 ${big?26:22}px ${FD}`,fc('#b8c8e6',2),'left','alphabetic',1)});
     // curve for the next 24 hours
     const C=T.curve.filter(p=>p.t.getTime()>=now-3*3600e3&&p.t.getTime()<=now+24*3600e3);if(C.length>3){const gx0=x+24,gx1=x+cw-24,gy0=y+(big?100:88)+nx.length*rowH+(big?10:0),gy1=y+hh-46;if(gy1-gy0>50){const t0=C[0].t.getTime(),t1=C[C.length-1].t.getTime(),vs=C.map(p=>p.v),lo=Math.min(...vs)-.4,hiV=Math.max(...vs)+.4,X=ms=>gx0+(gx1-gx0)*(ms-t0)/(t1-t0),Y=v=>gy1-(gy1-gy0)*(v-lo)/(hiV-lo);
       const pth=new Path2D();C.forEach((p,k)=>k?pth.lineTo(X(p.t.getTime()),Y(p.v)):pth.moveTo(X(p.t.getTime()),Y(p.v)));const fill=new Path2D(pth);fill.lineTo(gx1,gy1);fill.lineTo(gx0,gy1);fill.closePath();const gr=g.createLinearGradient(0,gy0,0,gy1);gr.addColorStop(0,'rgba(63,157,255,.55)');gr.addColorStop(1,'rgba(63,157,255,.05)');g.fillStyle=gr;g.fill(fill);g.strokeStyle='#7fc0ff';g.lineWidth=4;g.stroke(pth);
-      const nxp=X(now);g.fillStyle='#ffb21e';g.fillRect(nxp-1.5,gy0,3,gy1-gy0);text(g,'NOW',nxp,gy1+26,`800 16px ${FD}`,'#ffb21e','center','alphabetic',1.5);
-      for(let h=Math.ceil(t0/21600e3)*21600e3;h<=t1;h+=21600e3){const xx=X(h);if(Math.abs(xx-nxp)<50)continue;const d=new Date(h),hr=d.getHours();text(g,hr===0?'12 AM':hr===12?'NOON':(hr%12)+(hr<12?' AM':' PM'),xx,gy1+26,`700 16px ${FD}`,'#9fb4d8','center','alphabetic',1)}}}
+      const nxp=X(now);g.fillStyle='#ffb21e';g.fillRect(nxp-1.5,gy0,3,gy1-gy0);text(g,'NOW',nxp,gy1+26,`800 16px ${FD}`,fc('#ffb21e'),'center','alphabetic',1.5);
+      for(let h=Math.ceil(t0/21600e3)*21600e3;h<=t1;h+=21600e3){const xx=X(h);if(Math.abs(xx-nxp)<50)continue;const d=new Date(h),hr=d.getHours();text(g,hr===0?'12 AM':hr===12?'NOON':(hr%12)+(hr<12?' AM':' PM'),xx,gy1+26,`700 16px ${FD}`,fc('#9fb4d8',2),'center','alphabetic',1)}}}
     g.restore()});
   drawHeader(g,title,sub,t)}
 
@@ -3160,16 +3163,16 @@ function snowDayCalc(sc){const h=getHourly(sc.city);if(!h||!h.time||!h.time.leng
   let delay=snow<.3&&ice<.01&&minFeels>0?2:Math.min(95,close+25+(falling?10:0));if(minFeels<=-5&&minFeels>-20)delay=Math.max(delay,30);close=Math.round(clamp(close,1,97));delay=Math.round(clamp(Math.max(delay,close),1,98));
   if(sc.sdCall!=null&&sc.sdCall!=='')close=clamp(+sc.sdCall,0,100);return{day:d,snow,ice,falling,minFeels:minFeels<99?minFeels:null,close,delay,n}}
 function renderSnowDay(g,sc,t){blurBg(g,regionFor(sc.city));const title=sc.title||DEF_TITLES.snowday,sub=sc.sub||autoSub(sc),R=snowDayCalc(sc);if(!R||!R.n){centerMsg(g,'HOURLY FORECAST NOT AVAILABLE');drawHeader(g,title,sub,t);return}
-  const q=ease((t-.3)/.6);g.save();g.globalAlpha=q;const bx=70,by=236,bh=H-by-(tickOn()?64:0)-130;glass(g,bx,by,880,bh,14);glass(g,bx+910,by,W-140-910,bh,14);g.restore();
+  const q=ease((t-.3)/.6);g.save();g.globalAlpha=q;const bx=70,by=236,bh=H-by-(tickOn()?64:0)-130;thCard(g,bx,by,880,bh,14);thCard(g,bx+910,by,W-140-910,bh,14);g.restore();
   const cx=bx+440,cy=by+bh*.62,r=Math.min(300,bh*.5),f=ease((t-.6)/1.4),v=R.close*f,a0=Math.PI,a1=Math.PI*2;
-  g.save();g.globalAlpha=q;g.lineCap='round';g.lineWidth=46;g.strokeStyle='rgba(255,255,255,.1)';g.beginPath();g.arc(cx,cy,r,a0,a1);g.stroke();
+  g.save();g.globalAlpha=q;g.lineCap='round';g.lineWidth=46;g.strokeStyle=fc('rgba(255,255,255,.1)',3);g.beginPath();g.arc(cx,cy,r,a0,a1);g.stroke();
   const gr=g.createLinearGradient(cx-r,0,cx+r,0);gr.addColorStop(0,'#3fb0ff');gr.addColorStop(.5,'#b06bff');gr.addColorStop(1,'#ff3b8a');g.strokeStyle=gr;g.beginPath();g.arc(cx,cy,r,a0,a0+(a1-a0)*v/100);g.stroke();
-  text(g,Math.round(v)+'%',cx,cy-30,`800 120px ${FD}`,'#ffffff','center');text(g,'CHANCE OF NO SCHOOL',cx,cy+30,`800 28px ${FD}`,'#cfe0ff','center','alphabetic',3);
-  const dl=DAYN[R.day.getDay()].toUpperCase();text(g,dl,cx,by+60,`800 34px ${FD}`,'#ffb21e','center','alphabetic',4);g.restore();
-  const rx2=bx+940,rw=W-140-910-60;let yy=by+70;const rowT=(l,vv,c)=>{const qq=ease((t-1-yy/2000)/.5);g.save();g.globalAlpha=q*qq;text(g,l,rx2,yy,`700 22px ${FD}`,'#9fb4d8','left','alphabetic',2);text(g,vv,rx2+rw,yy,`800 30px ${FD}`,c||'#ffffff','right','alphabetic',1);g.fillStyle='rgba(255,255,255,.1)';g.fillRect(rx2,yy+18,rw,2);g.restore();yy+=Math.min(76,(bh-120)/6)};
-  rowT('TWO-HOUR DELAY',Math.round(R.delay*f)+'%','#ffe14d');const sn=R.snow<.5?'LESS THAN ½"':R.snow<1?'½" TO 1"':Math.max(1,Math.floor(R.snow*.8))+'" TO '+Math.ceil(R.snow*1.2)+'"';rowT('SNOW BY 9 AM',sn);rowT('ICE BY 9 AM',R.ice<.01?'NONE':R.ice.toFixed(2)+'"',R.ice>=.1?'#ff8fd8':'#ffffff');
-  rowT('FALLING AT BUS TIME',R.falling?'YES':'NO',R.falling?'#ffb21e':'#ffffff');rowT('FEELS LIKE AT 7 AM',R.minFeels==null?'--':Math.round(R.minFeels)+'°');
-  g.save();g.globalAlpha=q;text(g,sc.sdCall!=null&&sc.sdCall!==''?'ACCUWALLY CALL · NOT AN OFFICIAL DECISION':'ACCUWALLY ESTIMATE · NOT AN OFFICIAL DECISION',rx2,by+bh-28,`700 17px ${FD}`,'#7f93b8','left','alphabetic',1.5);g.restore();drawHeader(g,title,sub,t)}
+  text(g,Math.round(v)+'%',cx,cy-30,`800 120px ${FD}`,fc('#ffffff',1),'center');text(g,'CHANCE OF NO SCHOOL',cx,cy+30,`800 28px ${FD}`,fc('#cfe0ff',2),'center','alphabetic',3);
+  const dl=DAYN[R.day.getDay()].toUpperCase();text(g,dl,cx,by+60,`800 34px ${FD}`,fc('#ffb21e'),'center','alphabetic',4);g.restore();
+  const rx2=bx+940,rw=W-140-910-60;let yy=by+70;const rowT=(l,vv,c)=>{const qq=ease((t-1-yy/2000)/.5);g.save();g.globalAlpha=q*qq;text(g,l,rx2,yy,`700 22px ${FD}`,fc('#9fb4d8',2),'left','alphabetic',2);text(g,vv,rx2+rw,yy,`800 30px ${FD}`,c||fc('#ffffff',1),'right','alphabetic',1);g.fillStyle=fc('rgba(255,255,255,.1)',3);g.fillRect(rx2,yy+18,rw,2);g.restore();yy+=Math.min(76,(bh-120)/6)};
+  rowT('TWO-HOUR DELAY',Math.round(R.delay*f)+'%',fc('#ffe14d'));const sn=R.snow<.5?'LESS THAN ½"':R.snow<1?'½" TO 1"':Math.max(1,Math.floor(R.snow*.8))+'" TO '+Math.ceil(R.snow*1.2)+'"';rowT('SNOW BY 9 AM',sn);rowT('ICE BY 9 AM',R.ice<.01?'NONE':R.ice.toFixed(2)+'"',R.ice>=.1?fc('#ff8fd8'):fc('#ffffff',1));
+  rowT('FALLING AT BUS TIME',R.falling?'YES':'NO',R.falling?fc('#ffb21e'):fc('#ffffff',1));rowT('FEELS LIKE AT 7 AM',R.minFeels==null?'--':Math.round(R.minFeels)+'°');
+  g.save();g.globalAlpha=q;text(g,sc.sdCall!=null&&sc.sdCall!==''?'ACCUWALLY CALL · NOT AN OFFICIAL DECISION':'ACCUWALLY ESTIMATE · NOT AN OFFICIAL DECISION',rx2,by+bh-28,`700 17px ${FD}`,fc('#7f93b8',2),'left','alphabetic',1.5);g.restore();drawHeader(g,title,sub,t)}
 
 /* ---------- Spaghetti models: NHC ATCF guidance tracks through the relay ---------- */
 const trk={status:'idle',t:0,storms:[]};
@@ -3265,19 +3268,19 @@ async function loadRiver(lid){const R=rivers[lid];if(R&&(R.status==='loading'||D
 function renderRivers(g,sc,t){
   blurBg(g,sc.region||'pa');const L=gaugeList(sc);L.forEach(loadRiver);if(!L.length){centerMsg(g,'ADD RIVER GAUGES IN THE SCENE PANEL');drawHeader(g,sc.title||DEF_TITLES.rivers,sc.sub||autoSub(sc),t);return}
   const av=H-250-170,rowH=Math.min(200,av/L.length),s=clamp(rowH/128,1,1.3),x0=80,y0=250+Math.max(0,(av-L.length*rowH)/4),bx=760+Math.round(130*(s-1)),bw=W-bx-120;
-  L.forEach((lid,r)=>{const R=rivers[lid];const y=y0+r*rowH;const p=ease((t-.3-r*.1)/.5);if(p<=0)return;g.save();g.globalAlpha=p;glass(g,x0,y,W-160,rowH-16,12);
-    if(!R||R.status==='loading'){text(g,lid+' · LOADING',x0+30,y+rowH/2,`700 ${26*s}px ${FD}`,'#9fb4d8','left','middle',2);g.restore();return}
-    const nm=String(R.name||lid).replace(/\s+/g,' ');const parts=nm.split(/ at | near /i);text(g,(parts[1]||nm).toUpperCase(),x0+30,y+46*s,`800 ${32*s}px ${FD}`,'#ffffff','left','alphabetic',1);text(g,(parts[1]?parts[0]:'').toUpperCase(),x0+30,y+80*s,`700 ${18*s}px ${FD}`,'#9fb4d8','left','alphabetic',2);
+  L.forEach((lid,r)=>{const R=rivers[lid];const y=y0+r*rowH;const p=ease((t-.3-r*.1)/.5);if(p<=0)return;g.save();g.globalAlpha=p;thCard(g,x0,y,W-160,rowH-16,12);
+    if(!R||R.status==='loading'){text(g,lid+' · LOADING',x0+30,y+rowH/2,`700 ${26*s}px ${FD}`,fc('#9fb4d8',2),'left','middle',2);g.restore();return}
+    const nm=String(R.name||lid).replace(/\s+/g,' ');const parts=nm.split(/ at | near /i);text(g,(parts[1]||nm).toUpperCase(),x0+30,y+46*s,`800 ${32*s}px ${FD}`,fc('#ffffff',1),'left','alphabetic',1);text(g,(parts[1]?parts[0]:'').toUpperCase(),x0+30,y+80*s,`700 ${18*s}px ${FD}`,fc('#9fb4d8',2),'left','alphabetic',2);
     const o=R.obs||{},f=R.fc||{},C=R.cats;const top=Math.max((C.major||C.moderate||C.minor||(o.primary||10)*1.5)*1.12,(o.primary||0)*1.1,(f.primary||0)*1.1,1);const X=v=>bx+clamp(v/top)*bw,by=y+30*s,bh=Math.min(rowH-76*s,96);
-    g.fillStyle='rgba(255,255,255,.08)';rr(g,bx,by,bw,bh,6);g.fill();[['action','#f2d64b'],['minor','#f39a2b'],['moderate','#e5482f'],['major','#c552c4']].forEach(([c,col],i,a)=>{if(C[c]==null)return;const nx=a.slice(i+1).map(z=>C[z[0]]).find(v=>v!=null);g.fillStyle=col;g.globalAlpha=p*.55;g.fillRect(X(C[c]),by,(nx!=null?X(nx):bx+bw)-X(C[c]),bh);g.globalAlpha=p});
+    g.fillStyle=fc('rgba(255,255,255,.08)',3);rr(g,bx,by,bw,bh,6);g.fill();[['action','#f2d64b'],['minor','#f39a2b'],['moderate','#e5482f'],['major','#c552c4']].forEach(([c,col],i,a)=>{if(C[c]==null)return;const nx=a.slice(i+1).map(z=>C[z[0]]).find(v=>v!=null);g.fillStyle=col;g.globalAlpha=p*.55;g.fillRect(X(C[c]),by,(nx!=null?X(nx):bx+bw)-X(C[c]),bh);g.globalAlpha=p});
     if(C.minor!=null){g.fillStyle='#ffffff';g.fillRect(X(C.minor)-1,by-6,3,bh+12);text(g,'FLOOD '+C.minor+' FT',X(C.minor),by+bh+20*s,`700 ${15*s}px ${FD}`,'#ffd8a8','center','alphabetic',1.5)}
     if(o.primary!=null){const q=ease((t-.7-r*.1)/.8);g.fillStyle='#4fb3ff';rr(g,bx,by+bh*.25,Math.max(4,(X(o.primary)-bx)*q),bh*.5,4);g.fill()}
     if(f.primary!=null){const fx=X(f.primary);g.save();g.strokeStyle='#ffffff';g.lineWidth=3;g.setLineDash([6,5]);g.beginPath();g.moveTo(fx,by-4);g.lineTo(fx,by+bh+4);g.stroke();g.restore()}
     const cat=RCAT[f.floodCategory]&&f.floodCategory!=='no_flooding'?RCAT[f.floodCategory]:RCAT[o.floodCategory]||RCAT.no_flooding;
-    text(g,o.primary!=null?`NOW ${o.primary} FT`:'NO READING',x0+340*s+20*(s-1)/.3,y+46*s,`800 ${28*s}px ${FD}`,'#ffffff','left','alphabetic',1);
-    if(f.primary!=null){const fd=new Date(f.validTime);text(g,`FCST ${f.primary} FT ${isNaN(fd)?'':DOW[fd.getDay()]}`,x0+340*s+20*(s-1)/.3,y+80*s,`700 ${18*s}px ${FD}`,'#dfe8f7','left','alphabetic',1.5)}
+    text(g,o.primary!=null?`NOW ${o.primary} FT`:'NO READING',x0+340*s+20*(s-1)/.3,y+46*s,`800 ${28*s}px ${FD}`,fc('#ffffff',1),'left','alphabetic',1);
+    if(f.primary!=null){const fd=new Date(f.validTime);text(g,`FCST ${f.primary} FT ${isNaN(fd)?'':DOW[fd.getDay()]}`,x0+340*s+20*(s-1)/.3,y+80*s,`700 ${18*s}px ${FD}`,fc('#dfe8f7',2),'left','alphabetic',1.5)}
     text(g,cat[0],bx+bw,y+22*s,`800 ${16*s}px ${FD}`,cat[1],'right','alphabetic',2);g.restore()});
-  const smp=L.some(l=>rivers[l]&&rivers[l].status==='sample');text(g,smp?'SAMPLE RIVER DATA':'NWS RIVER FORECASTS · BLUE = NOW · DASHED = FORECAST',x0,H-(tickOn()?64:0)-40,`700 16px ${FD}`,smp?'#ffb21e':'#9fb4d8','left','alphabetic',2);
+  const smp=L.some(l=>rivers[l]&&rivers[l].status==='sample');text(g,smp?'SAMPLE RIVER DATA':'NWS RIVER FORECASTS · BLUE = NOW · DASHED = FORECAST',x0,H-(tickOn()?64:0)-40,`700 16px ${FD}`,smp?fc('#ffb21e'):fc('#9fb4d8',2),'left','alphabetic',2);
   drawHeader(g,sc.title||DEF_TITLES.rivers,sc.sub||autoSub(sc),t);
 }
 
@@ -3589,12 +3592,12 @@ function renderImpacts(g,sc,t){const d=imDate(sc),hol=sc.holBg!==false?holidayOn
   if(!rows.length){centerMsg(g,'ADD HAZARDS IN THE SCENE TAB');drawHeader(g,sc.title||imDayName(sc)+' Impacts',sc.sub||imSub(sc),t);return}
   const lw=660,vw=640,gap=6,x0=hol?110:(W-lw-vw-gap)/2,top=250,avail=H-(tickOn()?64:0)-(show.settings.showBug===false?60:190)-top,rh=Math.min(118,Math.floor((avail-(rows.length-1)*14)/rows.length)),sp=rh+14,y0=top+Math.max(0,(avail-(rows.length*sp-14))/2);
   rows.forEach((r,i)=>{const R=imRow(sc,r),y=y0+i*sp,pl=ease((t-.35-i*.14)/.45),pv=ease((t-.7-i*.14)/.4);
-    if(pl>0){g.save();g.globalAlpha=pl;const x=x0-80*(1-pl);const gq=g.createLinearGradient(0,y,0,y+rh);gq.addColorStop(0,'#2d4aa3');gq.addColorStop(1,'#16296b');g.fillStyle=gq;g.shadowColor='rgba(0,0,0,.45)';g.shadowBlur=16;g.fillRect(x,y,lw,rh);g.shadowColor='transparent';g.fillStyle='rgba(255,255,255,.16)';g.fillRect(x,y,lw,3);
-      let f=Math.min(46,Math.round(rh*.42));const L=R.label.toUpperCase();while(f>20&&measure(g,L,`800 ${f}px ${FD}`,1)>lw-60)f--;text(g,L,x+34,y+rh/2+f*.36,`800 ${f}px ${FD}`,'#ffffff','left','alphabetic',1);g.restore()}
+    if(pl>0){g.save();g.globalAlpha=pl;const x=x0-80*(1-pl);const gq=g.createLinearGradient(0,y,0,y+rh);gq.addColorStop(0,'#2d4aa3');gq.addColorStop(1,'#16296b');g.fillStyle=flatLook()?'#ffffff':gq;g.shadowColor='rgba(0,0,0,.45)';g.shadowBlur=16;g.fillRect(x,y,lw,rh);g.shadowColor='transparent';g.fillStyle=fc('rgba(255,255,255,.16)',3);g.fillRect(x,y,lw,3);
+      let f=Math.min(46,Math.round(rh*.42));const L=R.label.toUpperCase();while(f>20&&measure(g,L,`800 ${f}px ${FD}`,1)>lw-60)f--;text(g,L,x+34,y+rh/2+f*.36,`800 ${f}px ${FD}`,fc('#ffffff',1),'left','alphabetic',1);g.restore()}
     if(pv>0&&R.key){const C=IM_LV[R.key],x=x0+lw+gap;g.save();g.globalAlpha=pv;g.translate(x+vw/2,y+rh/2);g.scale(1,.6+.4*pv);const gr=g.createLinearGradient(-vw/2,-rh/2,vw/2,rh/2);gr.addColorStop(0,C[2]);gr.addColorStop(.5,C[1]);gr.addColorStop(1,C[2]);g.fillStyle=gr;g.shadowColor='rgba(0,0,0,.45)';g.shadowBlur=16;g.fillRect(-vw/2,-rh/2,vw,rh);g.shadowColor='transparent';
       g.fillStyle=C[1];g.beginPath();g.moveTo(-vw/2,-rh/2);g.lineTo(-vw/2+24,-rh/2);g.lineTo(-vw/2,-rh/2+24);g.closePath();g.fill();g.beginPath();g.moveTo(vw/2,rh/2);g.lineTo(vw/2-24,rh/2);g.lineTo(vw/2,rh/2-24);g.closePath();g.fill();g.fillStyle='rgba(255,255,255,.25)';g.fillRect(-vw/2,-rh/2,vw,3);
       let f=Math.min(50,Math.round(rh*.44));const Wd=R.word.toUpperCase();while(f>20&&measure(g,Wd,`800 ${f}px ${FD}`,1)>vw-50)f--;g.shadowColor='rgba(0,0,0,.55)';g.shadowBlur=6;g.shadowOffsetY=2;text(g,Wd,0,f*.36,`800 ${f}px ${FD}`,'#ffffff','center','alphabetic',1);g.restore()}
-    else if(pv>0){g.save();g.globalAlpha=pv*.9;glass(g,x0+lw+gap,y,vw,rh,0);text(g,R.word,x0+lw+gap+vw/2,y+rh/2+12,`800 32px ${FD}`,'#c9d6ea','center','alphabetic',2);g.restore()}});
+    else if(pv>0){g.save();g.globalAlpha=pv*.9;thCard(g,x0+lw+gap,y,vw,rh,0);text(g,R.word,x0+lw+gap+vw/2,y+rh/2+12,`800 32px ${FD}`,fc('#c9d6ea',2),'center','alphabetic',2);g.restore()}});
   drawHeader(g,sc.title||imDayName(sc)+' Impacts',sc.sub||imSub(sc),t)}
 /* ---------- NWS outlook maps (SPC, NHC, WPC, CPC) ---------- */
 const NWS_SVCS={spc:['https://mapservices.weather.noaa.gov/vector/rest/services/outlooks/SPC_wx_outlks/MapServer','Severe Weather Outlook','SPC STORM PREDICTION CENTER',/day ?1.*(categorical|convective)/i,false,'NO SEVERE STORMS EXPECTED'],
@@ -4979,15 +4982,15 @@ function solDay(lat,lon,day){const t0=new Date(day);t0.setHours(0,0,0,0);const s
   return{day:t0,ev,I,st,score}}
 function renderSolunar(g,sc,t){blurBg(g,regionFor(sc.city));const C=CITIES[sc.city]||CITIES.harrisburg,D=getDaily(sc.city)||[];const days=[0,1,2].map(i=>{const d=new Date();d.setDate(d.getDate()+i);return solDay(C[1],C[2],d)});
   const cw=(W-200-2*24)/3,top=250,bot0=H-(tickOn()?64:0)-(show.settings.showBug!==false?150:60),ch=Math.min(bot0-top,520),bot=top+ch,tf=x=>nsTime(x).replace(':00 ',' ');
-  days.forEach((S,i)=>{const q=ease((t-.3-i*.1)/.45);if(q<=0)return;const x=100+i*(cw+24),dd=D.find(z=>z.date&&z.date.toDateString()===S.day.toDateString());g.save();g.globalAlpha=q;g.translate(0,30*(1-q));glass(g,x,top,cw,ch,14);
-    text(g,i===0?'TODAY':S.day.toLocaleDateString([], {weekday:'long'}).toUpperCase(),x+28,top+50,`800 34px ${FD}`,'#ffb21e','left','alphabetic',2);
-    for(let k=0;k<4;k++){g.fillStyle=k<S.score?'#ffb21e':'rgba(255,255,255,.18)';g.beginPath();g.arc(x+cw-40-k*30,top+40,10,0,7);g.fill()}
-    text(g,['','FAIR','GOOD','BETTER','BEST'][S.score]+' DAY',x+cw-28,top+76,`800 18px ${FD}`,'#ffd27a','right','alphabetic',2);
-    let y=top+120;const sec=(lab,list)=>{text(g,lab,x+28,y,`700 18px ${FD}`,'#a9bcde','left','alphabetic',2);y+=8;list.forEach(([a,b])=>{y+=38;text(g,a,x+28,y,`800 30px ${FD}`,'#ffffff','left');text(g,b,x+cw-28,y,`600 20px ${FD}`,'#cfe0ff','right')});y+=34};
+  days.forEach((S,i)=>{const q=ease((t-.3-i*.1)/.45);if(q<=0)return;const x=100+i*(cw+24),dd=D.find(z=>z.date&&z.date.toDateString()===S.day.toDateString());g.save();g.globalAlpha=q;g.translate(0,30*(1-q));thCard(g,x,top,cw,ch,14);
+    text(g,i===0?'TODAY':S.day.toLocaleDateString([], {weekday:'long'}).toUpperCase(),x+28,top+50,`800 34px ${FD}`,fc('#ffb21e'),'left','alphabetic',2);
+    for(let k=0;k<4;k++){g.fillStyle=k<S.score?fc('#ffb21e'):fc('rgba(255,255,255,.18)',3);g.beginPath();g.arc(x+cw-40-k*30,top+40,10,0,7);g.fill()}
+    text(g,['','FAIR','GOOD','BETTER','BEST'][S.score]+' DAY',x+cw-28,top+76,`800 18px ${FD}`,fc('#ffb21e'),'right','alphabetic',2);
+    let y=top+120;const sec=(lab,list)=>{text(g,lab,x+28,y,`700 18px ${FD}`,fc('#a9bcde',2),'left','alphabetic',2);y+=8;list.forEach(([a,b])=>{y+=38;text(g,a,x+28,y,`800 30px ${FD}`,fc('#ffffff',1),'left');text(g,b,x+cw-28,y,`600 20px ${FD}`,fc('#cfe0ff',2),'right')});y+=34};
     sec('MAJOR PERIODS · 2 HOURS',S.ev.major.map(([m,k])=>[tf(m-36e5)+' – '+tf(m+36e5),k==='over'?'Moon overhead':'Moon underfoot']));
     sec('MINOR PERIODS · 1 HOUR',S.ev.minor.map(([m,k])=>[tf(m-18e5)+' – '+tf(m+18e5),k==='rise'?'Moonrise':'Moonset']));
-    const bl=bot-30;text(g,(S.st?'SUNRISE '+tf(S.st.rise)+'   SUNSET '+tf(S.st.set):''),x+28,bl-40,`700 20px ${FD}`,'#ffffff','left','alphabetic',1);
-    text(g,moonName(S.I.phase).toUpperCase()+' · '+Math.round(S.I.frac*100)+'% LIT'+(dd?'   '+(dd.hi??'--')+'°/'+(dd.lo??'--')+'°':''),x+28,bl,`700 20px ${FD}`,'#cfe0ff','left','alphabetic',1);g.restore()});
+    const bl=bot-30;text(g,(S.st?'SUNRISE '+tf(S.st.rise)+'   SUNSET '+tf(S.st.set):''),x+28,bl-40,`700 20px ${FD}`,fc('#ffffff',1),'left','alphabetic',1);
+    text(g,moonName(S.I.phase).toUpperCase()+' · '+Math.round(S.I.frac*100)+'% LIT'+(dd?'   '+(dd.hi??'--')+'°/'+(dd.lo??'--')+'°':''),x+28,bl,`700 20px ${FD}`,fc('#cfe0ff',2),'left','alphabetic',1);g.restore()});
   drawHeader(g,sc.title||DEF_TITLES.solunar,sc.sub||C[0],t)}
 
 /* ---------- Rocket launches: The Space Devs Launch Library (tools/launches.mjs) ---------- */
@@ -5075,14 +5078,14 @@ function drawShield(g,x,y,num,s){const sh=k=>{const p=new Path2D(),P=(a,b)=>[a*k
   let f=13;while(f>5&&measure(g,'INTERSTATE',`600 ${f}px ${FD}`,.3)>41)f-=.2;text(g,'INTERSTATE',0,-20.2,`600 ${f}px ${FD}`,'#ffffff','center','alphabetic',.3);const N=String(num);let nf=N.length>2?24:30;while(nf>10&&measure(g,N,`800 ${nf}px ${FD}`)>(N.length>2?46:42))nf--;text(g,N,0,15.5,`800 ${nf}px ${FD}`,'#ffffff','center');g.restore()}
 function renderHolTravel(g,sc,t){blurBg(g,sc.region||'ne');const A=htAuto(),di=sc.day==null||sc.day==='auto'?A.day:+sc.day;const routes=(sc.routes||['i81','i76','i78','i80','i95']).filter(k=>HT_ROUTES[k]).slice(0,6),airs=(sc.airports||['MDT','PHL','PIT','BWI','NYC','BOS']).filter(k=>HT_AIR[k]).slice(0,8);
   const tick=tickOn()?64:0,top=250,bot=H-tick-40;
-  const col=(x,w,title,rows,draw,bot=H-tick-40)=>{const q=ease((t-.3)/.5);g.save();g.globalAlpha=q;text(g,title,x+4,top+24,`800 26px ${FD}`,'#ffb21e','left','alphabetic',3);g.restore();const rh=Math.min(112,(bot-top-44)/Math.max(1,rows.length));rows.forEach((r,i)=>{const p=ease((t-.45-i*.08)/.45);if(p<=0)return;const y=top+44+i*rh;g.save();g.globalAlpha=p;g.translate(40*(1-p),0);glass(g,x,y,w,rh-12,10);draw(r,x,y,w,rh-12);g.restore()})};
+  const col=(x,w,title,rows,draw,bot=H-tick-40)=>{const q=ease((t-.3)/.5);g.save();g.globalAlpha=q;text(g,title,x+4,top+24,`800 26px ${FD}`,fc('#ffb21e'),'left','alphabetic',3);g.restore();const rh=Math.min(112,(bot-top-44)/Math.max(1,rows.length));rows.forEach((r,i)=>{const p=ease((t-.45-i*.08)/.45);if(p<=0)return;const y=top+44+i*rh;g.save();g.globalAlpha=p;g.translate(40*(1-p),0);thCard(g,x,y,w,rh-12,10);draw(r,x,y,w,rh-12);g.restore()})};
   const chip=(lb,lv,x,y,h,al='right')=>{const f=`800 ${Math.min(22,h*.3)}px ${FD}`,w=measure(g,lb,f,2)+28,cx=al==='right'?x-w:x;g.fillStyle=htCol(lv);rr(g,cx,y-h*.22,w,h*.44,8);g.fill();text(g,lb,cx+w/2,y+h*.1,f,lv===1?'#0a1a3a':'#ffffff','center','alphabetic',2)};
   col(70,1000,'ROADS',routes,(k,x,y,w,h)=>{const R=HT_ROUTES[k],cs=R[2].filter(c=>CITIES[c]),C=cs.map(c=>htCond(c,di)).filter(Boolean);const worst=C.reduce((a,b)=>b.lv>a.lv?b:a,{lv:0,lb:'GOOD'});const cy=y+h/2;
-    drawShield(g,x+52,cy,R[0],Math.min(1.25,h/60));text(g,R[1].toUpperCase(),x+102,cy-h*.12,`800 ${Math.min(28,h*.3)}px ${FD}`,'#ffffff','left','alphabetic',1);
-    let xx=x+102;cs.slice(0,6).forEach((c,i)=>{const z=C[i];if(!z||xx<0)return;const lab=CITIES[c][0].replace(/^New York.*/,'NYC').replace('Wilkes-Barre','W-Barre');const f=`700 ${Math.min(19,h*.2)}px ${FD}`;const tw2=measure(g,lab+' '+(z.d.hi??'--')+'°',f)+54;if(xx+tw2>x+w-190){xx=-1;return}drawIcon(g,z.d.code,xx+14,cy+h*.22,h*.3);text(g,lab+' '+(z.d.hi??'--')+'°',xx+32,cy+h*.28,f,z.lv?htCol(z.lv):'#c9d6ec','left');xx+=measure(g,lab+' '+(z.d.hi??'--')+'°',f)+54});
+    drawShield(g,x+52,cy,R[0],Math.min(1.25,h/60));text(g,R[1].toUpperCase(),x+102,cy-h*.12,`800 ${Math.min(28,h*.3)}px ${FD}`,fc('#ffffff',1),'left','alphabetic',1);
+    let xx=x+102;cs.slice(0,6).forEach((c,i)=>{const z=C[i];if(!z||xx<0)return;const lab=CITIES[c][0].replace(/^New York.*/,'NYC').replace('Wilkes-Barre','W-Barre');const f=`700 ${Math.min(19,h*.2)}px ${FD}`;const tw2=measure(g,lab+' '+(z.d.hi??'--')+'°',f)+54;if(xx+tw2>x+w-190){xx=-1;return}drawIcon(g,z.d.code,xx+14,cy+h*.22,h*.3);text(g,lab+' '+(z.d.hi??'--')+'°',xx+32,cy+h*.28,f,z.lv?htCol(z.lv):fc('#c9d6ec',2),'left');xx+=measure(g,lab+' '+(z.d.hi??'--')+'°',f)+54});
     chip(worst.lv?worst.lb:'GOOD',worst.lv,x+w-24,cy,h)});
-  col(1110,740,'AIRPORTS',airs,(k,x,y,w,h)=>{const A2=HT_AIR[k],z=htCond(A2[1],di),cy=y+h/2;text(g,k,x+26,cy+h*.16,`800 ${Math.min(44,h*.46)}px ${FD}`,'#ffffff','left','alphabetic',1);text(g,A2[0].toUpperCase(),x+26+Math.min(110,h*1.2),cy+h*.12,`700 ${Math.min(22,h*.24)}px ${FD}`,'#c9d6ec','left','alphabetic',1);
-    if(!z)return;drawIcon(g,z.d.code,x+w-385,cy,h*.6);text(g,(z.d.hi??'--')+'°',x+w-348,cy+h*.14,`800 ${Math.min(36,h*.4)}px ${FD}`,'#ffffff','left');const L=di===0?(k==='NYC'?['EWR','JFK','LGA']:[k]).map(faaStat).filter(s=>s&&s.lv>0).sort((a,b)=>b.lv-a.lv)[0]:null;if(di===0)faaLoad();if(L)chip(L.short||L.label,Math.min(2,L.lv),x+w-24,cy,h);else chip(z.lv>=2?'DELAYS LIKELY':z.lv===1?'DELAYS POSSIBLE':'NO WX DELAYS',z.lv,x+w-24,cy,h)},H-tick-(show.settings.showBug!==false?200:40));
+  col(1110,740,'AIRPORTS',airs,(k,x,y,w,h)=>{const A2=HT_AIR[k],z=htCond(A2[1],di),cy=y+h/2;text(g,k,x+26,cy+h*.16,`800 ${Math.min(44,h*.46)}px ${FD}`,fc('#ffffff',1),'left','alphabetic',1);text(g,A2[0].toUpperCase(),x+26+Math.min(110,h*1.2),cy+h*.12,`700 ${Math.min(22,h*.24)}px ${FD}`,fc('#c9d6ec',2),'left','alphabetic',1);
+    if(!z)return;drawIcon(g,z.d.code,x+w-385,cy,h*.6);text(g,(z.d.hi??'--')+'°',x+w-348,cy+h*.14,`800 ${Math.min(36,h*.4)}px ${FD}`,fc('#ffffff',1),'left');const L=di===0?(k==='NYC'?['EWR','JFK','LGA']:[k]).map(faaStat).filter(s=>s&&s.lv>0).sort((a,b)=>b.lv-a.lv)[0]:null;if(di===0)faaLoad();if(L)chip(L.short||L.label,Math.min(2,L.lv),x+w-24,cy,h);else chip(z.lv>=2?'DELAYS LIKELY':z.lv===1?'DELAYS POSSIBLE':'NO WX DELAYS',z.lv,x+w-24,cy,h)},H-tick-(show.settings.showBug!==false?200:40));
   const dd=(getDaily('harrisburg')[di]||{}).date||new Date();const dl=di===0?'Today':DAYN[dd.getDay()];
   drawHeader(g,sc.title||((A.hol?A.hol.replace(/'s Day$/,"'s").replace(' Day','')+' ':'Holiday ')+'Travel Forecast'),sc.sub||(dl+' · '+(A.hol&&di===A.day?'Busiest travel day':'Roads and airports')),t)}
 function natAlertSummary(){
@@ -5097,24 +5100,24 @@ function renderExtremes(g,sc,t){
   const cold=pool2.map(k=>[k,natValue(k,cf)]).filter(x=>x[1]!=null).sort((a,b)=>a[1]-b[1]).slice(0,3);
   const showA=sc.showAlerts!==false,py=250,tk=tickOn()?64:0;const nA=!showA?0:sc.area==='eu'?Math.min(3,Object.values(euWarn.byC).filter(l=>euMax(l)>=3||Object.keys(euWarn.byC).length<4).length):natAlertSummary().slice(0,3).length;const aH=showA?Math.min(280,96+Math.max(1,nA)*46):0;const ph=showA?clamp(H-tk-150-24-aH-py,380,520):560,big=ph>=480;
   [[hot,sc.field==='daily'?"TODAY'S HIGHEST":'HOTTEST RIGHT NOW',80],[cold,sc.field==='daily'?"TONIGHT'S LOWEST":'COLDEST RIGHT NOW',990]].forEach(([list,lab,x],pi)=>{
-    const q=ease((t-.3-pi*.15)/.5);if(q<=0)return;g.save();g.globalAlpha=q;g.translate(0,40*(1-q));glass(g,x,py,850,ph,16);
-    text(g,lab,x+34,py+56,`800 34px ${FD}`,pi?'#7cc4ff':'#ffb21e','left','alphabetic',3);
+    const q=ease((t-.3-pi*.15)/.5);if(q<=0)return;g.save();g.globalAlpha=q;g.translate(0,40*(1-q));thCard(g,x,py,850,ph,16);
+    text(g,lab,x+34,py+56,`800 34px ${FD}`,pi?fc('#7cc4ff'):fc('#ffb21e'),'left','alphabetic',3);
     const rh=(ph-90)/3;list.forEach(([k,v],i)=>{const y=py+80+i*rh;const col=tempRGB(v);
-      text(g,String(i+1),x+40,y+rh*.62,`800 40px ${FD}`,'#5f7396','left');text(g,CITIES[k][0].toUpperCase(),x+90,y+rh*.62,`800 ${big?52:44}px ${FD}`,'#ffffff','left','alphabetic',1.5);
-      text(g,cityST(k),x+90+measure(g,CITIES[k][0].toUpperCase(),`800 ${big?52:44}px ${FD}`,1.5)+12,y+rh*.62,`600 28px ${FD}`,'#8fb0e0');
+      text(g,String(i+1),x+40,y+rh*.62,`800 40px ${FD}`,fc('#5f7396',2),'left');text(g,CITIES[k][0].toUpperCase(),x+90,y+rh*.62,`800 ${big?52:44}px ${FD}`,fc('#ffffff',1),'left','alphabetic',1.5);
+      text(g,cityST(k),x+90+measure(g,CITIES[k][0].toUpperCase(),`800 ${big?52:44}px ${FD}`,1.5)+12,y+rh*.62,`600 28px ${FD}`,fc('#8fb0e0',2));
       g.fillStyle=rgb(col);rr(g,x+850-180,y+rh*.12,150,rh*.76,10);g.fill();text(g,v+'°',x+850-105,y+rh*.5+2,`800 ${big?68:56}px ${FD}`,lum(col)>.62?'#0b1a38':'#ffffff','center','middle')});
     g.restore()});
-  if(showA){const q=ease((t-.7)/.5);if(q>0){const y=py+ph+24,h2=H-tk-150-y;g.save();g.globalAlpha=q;glass(g,80,y,W-160-420,h2,16);
-    if(sc.area==='eu'){text(g,euWarn.sample?'WARNINGS ACROSS EUROPE · SAMPLE':'WARNINGS ACROSS EUROPE',114,y+46,`800 30px ${FD}`,'#ffb21e','left','alphabetic',3);
+  if(showA){const q=ease((t-.7)/.5);if(q>0){const y=py+ph+24,h2=H-tk-150-y;g.save();g.globalAlpha=q;thCard(g,80,y,W-160-420,h2,16);
+    if(sc.area==='eu'){text(g,euWarn.sample?'WARNINGS ACROSS EUROPE · SAMPLE':'WARNINGS ACROSS EUROPE',114,y+46,`800 30px ${FD}`,fc('#ffb21e'),'left','alphabetic',3);
       const er=Object.entries(euWarn.byC).map(([iso,l])=>[iso,l,euMax(l)]).filter(r=>r[2]>=3||Object.keys(euWarn.byC).length<4).sort((a,b)=>b[2]-a[2]).slice(0,3);
-      if(!er.length)text(g,euWarn.status==='loading'?'LOADING WARNINGS':'NO ORANGE OR RED WARNINGS IN EFFECT',114,y+110,`700 32px ${FD}`,'#c8d4e8');
-      er.forEach(([iso,l,mx],i)=>{const yy=y+64+i*44;g.fillStyle=AW_LV[mx][1];rr(g,114,yy+6,26,26,5);g.fill();text(g,(MA_NAME[iso]||iso).toUpperCase(),156,yy+29,`700 28px ${FD}`,'#ffffff','left','alphabetic',1);
-        text(g,AW_LV[mx][0]+' · '+[...new Set(l.filter(w=>w.level===mx).map(w=>(AW_TYPES[w.type]||'').toUpperCase()))].slice(0,3).join(', '),W-160-420+80-30,yy+29,`600 26px ${FD}`,'#c8d4e8','right','alphabetic',1)});
+      if(!er.length)text(g,euWarn.status==='loading'?'LOADING WARNINGS':'NO ORANGE OR RED WARNINGS IN EFFECT',114,y+110,`700 32px ${FD}`,fc('#c8d4e8',2));
+      er.forEach(([iso,l,mx],i)=>{const yy=y+64+i*44;g.fillStyle=AW_LV[mx][1];rr(g,114,yy+6,26,26,5);g.fill();text(g,(MA_NAME[iso]||iso).toUpperCase(),156,yy+29,`700 28px ${FD}`,fc('#ffffff',1),'left','alphabetic',1);
+        text(g,AW_LV[mx][0]+' · '+[...new Set(l.filter(w=>w.level===mx).map(w=>(AW_TYPES[w.type]||'').toUpperCase()))].slice(0,3).join(', '),W-160-420+80-30,yy+29,`600 26px ${FD}`,fc('#c8d4e8',2),'right','alphabetic',1)});
       g.restore()}else{
-    text(g,alerts.sample?'ALERTS NATIONWIDE · SAMPLE':'ALERTS NATIONWIDE',114,y+46,`800 30px ${FD}`,'#ffb21e','left','alphabetic',3);
-    const rows=natAlertSummary().slice(0,3);if(!rows.length)text(g,alerts.status==='loading'?'LOADING ALERTS':'NO MAJOR ALERTS IN EFFECT',114,y+110,`700 32px ${FD}`,'#c8d4e8');
-    rows.forEach((r,i)=>{const yy=y+64+i*44;g.fillStyle=alertColor(r.event);rr(g,114,yy+6,26,26,5);g.fill();text(g,alertShort(r.event),156,yy+29,`700 28px ${FD}`,'#ffffff','left','alphabetic',1);
-      const st=[...r.states].filter(s=>US_NEED[s]).sort();text(g,`${r.count} ALERT${r.count>1?'S':''}${st.length?' · '+st.slice(0,7).join(', ')+(st.length>7?' +'+(st.length-7):''):''}`,W-160-420+80-30,yy+29,`600 26px ${FD}`,'#c8d4e8','right','alphabetic',1)});
+    text(g,alerts.sample?'ALERTS NATIONWIDE · SAMPLE':'ALERTS NATIONWIDE',114,y+46,`800 30px ${FD}`,fc('#ffb21e'),'left','alphabetic',3);
+    const rows=natAlertSummary().slice(0,3);if(!rows.length)text(g,alerts.status==='loading'?'LOADING ALERTS':'NO MAJOR ALERTS IN EFFECT',114,y+110,`700 32px ${FD}`,fc('#c8d4e8',2));
+    rows.forEach((r,i)=>{const yy=y+64+i*44;g.fillStyle=alertColor(r.event);rr(g,114,yy+6,26,26,5);g.fill();text(g,alertShort(r.event),156,yy+29,`700 28px ${FD}`,fc('#ffffff',1),'left','alphabetic',1);
+      const st=[...r.states].filter(s=>US_NEED[s]).sort();text(g,`${r.count} ALERT${r.count>1?'S':''}${st.length?' · '+st.slice(0,7).join(', ')+(st.length>7?' +'+(st.length-7):''):''}`,W-160-420+80-30,yy+29,`600 26px ${FD}`,fc('#c8d4e8',2),'right','alphabetic',1)});
     g.restore()}}}
   drawHeader(g,sc.title||(sc.area==='eu'?'European Extremes':DEF_TITLES.extremes),sc.sub||(sc.area==='eu'?'Across Europe':'Across the Country'),t);
 }
