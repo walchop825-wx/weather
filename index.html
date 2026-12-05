@@ -255,7 +255,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-05 · 244</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-05 · 245</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -1791,7 +1791,7 @@ function renderForecast(g,sc,t){if(flatLook())return renderForecastFlat(g,sc,t);
     text(g,(day.lo??'--')+'°',x+cw/2+4,y+Y(500,488),`700 58px ${FD}`,'#8fb0e0','center');
     g.fillStyle='rgba(255,255,255,.08)';rr(g,x+18,y+ch-78,cw-36,52,10);g.fill();
     if(day.snowTxt){text(g,'SNOW '+day.snowTxt.toUpperCase(),x+cw/2,y+ch-42,`700 28px ${FD}`,'#bfe0ff','center','alphabetic',1)}else if(day.pop==null&&sc.mode==='custom'){}else if(day.snow>=.1){text(g,'SNOW '+(day.snow<1?'<1':Math.round(day.snow))+'"',x+cw/2,y+ch-42,`700 28px ${FD}`,'#bfe0ff','center','alphabetic',1)}
-    else{text(g,'PRECIP '+day.pop+'%',x+cw/2,y+ch-42,`700 28px ${FD}`,day.pop>=50?'#7cc4ff':'#c8d4e8','center','alphabetic',1)}
+    else{text(g,'PRECIP '+Math.round(day.pop/10)*10+'%',x+cw/2,y+ch-42,`700 28px ${FD}`,day.pop>=50?'#7cc4ff':'#c8d4e8','center','alphabetic',1)}
     if(sc.conf!==false&&sc.mode!=='custom'){const lv=confFor(sc.city,day.date);if(lv!=null){const L=CONF_L[lv];let f=15;while(f>10&&measure(g,L[0],`800 ${f}px ${FD}`,1.5)>cw-20)f--;g.fillStyle=L[1];g.beginPath();g.arc(x+cw/2-measure(g,L[0],`800 ${f}px ${FD}`,1.5)/2-10,y+ch-11,4.5,0,7);g.fill();text(g,L[0],x+cw/2+6,y+ch-6,`800 ${f}px ${FD}`,L[1],'center','alphabetic',1.5)}}
     g.restore();
   });
@@ -1807,7 +1807,19 @@ function nowcast(k){const pl=CITIES[k];if(!pl||pl[2]>=-30)return null;let N=nowc
     if(wet(i0)){let e=i0;while(e<ts.length&&wet(e))e++;kind=typ(i0);text=e>=ts.length?kind[0].toUpperCase()+kind.slice(1)+' continues for the next several hours':kind[0].toUpperCase()+kind.slice(1)+' ending around '+at(e)}
     else{let s0=i0;while(s0<ts.length&&!wet(s0))s0++;if(s0<ts.length){kind=typ(s0);text=kind[0].toUpperCase()+kind.slice(1)+' starting around '+at(s0)}else text='Dry for the next several hours'}
     N.text=text;N.kind=kind;N.status='ok';N.t=Date.now();queueThumbs()}).catch(()=>{N.status='fail';N.t=Date.now()});return N}
-function renderConditions(g,sc,t){
+/* Right now in the flat look: sky picture with the temperature, then four white detail cards */
+function renderConditionsFlat(g,sc,t){g.drawImage(contourBg(),0,0,W,H);const k=sc.city,c=getCur(k),d=(getDaily(k)||[])[0],navy=shade(BP(),-.35),blue=shade(BP(),.12);
+  if(!c){nsMsg(g,'Loading current conditions');flatTitleBar(g,sc.title||'Right Now',sc.sub||(CITIES[k]?CITIES[k][0]:''),t);return}
+  const x=90,y=196,w=W-180,h=470,p=ease((t-.25)/.45);g.save();g.globalAlpha=p;g.translate(0,30*(1-p));thCard(g,x,y,w,h);
+  const px=x+24,py=y+24,pw=w*.48,ph=h-48,kind=+c.code===1?'msun':iconKind(c.code);drawSky(g,kind,px,py,pw,ph,t,0,skyLvl({code:c.code,snow:0}),null);if(!c.day)skyNight(g,kind,px,py,pw,ph,t,5);
+  const tx=px+pw+60;let desc=(!c.day&&+c.code<=1?'Clear':+c.code===0?'Sunny':+c.code===1?'Mostly Sunny':String(WMO[c.code]||'')).toUpperCase();let df=64;while(df>30&&measure(g,desc,`800 ${df}px ${FF}`)>x+w-tx-40)df-=2;
+  text(g,desc,tx,y+120,`800 ${df}px ${FF}`,navy,'left');text(g,c.t+'°',tx-8,y+h-110,`800 230px ${FF}`,navy,'left');
+  if(d)text(g,`High ${d.hi??'--'}°   Low ${d.lo??'--'}°`,tx,y+h-44,`600 36px ${FF}`,blue,'left');g.restore();
+  const R=[['Feels like',c.feels+'°'],['Wind',`${dirTxt(c.wdir)} ${c.wind} mph`],['Humidity',c.rh+'%'],['Dew point',c.dew+'°']],bw=(w-3*20)/4,by=y+h+20,bh=150;
+  R.forEach(([a,b],i)=>{const q=ease((t-.5-i*.08)/.45);if(q<=0)return;const bx=x+i*(bw+20);g.save();g.globalAlpha=q;thCard(g,bx,by,bw,bh);text(g,a.toUpperCase(),bx+bw/2,by+50,`700 26px ${FF}`,blue,'center','alphabetic',1);let vf=60;while(vf>30&&measure(g,b,`800 ${vf}px ${FF}`)>bw-30)vf-=2;text(g,b,bx+bw/2,by+120,`800 ${vf}px ${FF}`,navy,'center');g.restore()});
+  flatTitleBar(g,sc.title||'Right Now',sc.sub||(CITIES[k]?CITIES[k][0]:''),t)}
+
+function renderConditions(g,sc,t){if(flatLook())return renderConditionsFlat(g,sc,t);
   blurBg(g,regionFor(sc.city));const c=getCur(sc.city);const d=getDaily(sc.city)[0];if(!c)return;
   const p=ease((t-.3)/.6);g.save();g.globalAlpha=p;g.translate(-80*(1-p),0);
   glass(g,90,250,830,640,18);const col=tempRGB(c.t);
@@ -2823,7 +2835,7 @@ function renderHourly(g,sc,t){if(flatLook())return renderHourlyFlat(g,sc,t);
     const hr=d.getHours();const code=h.code?h.code[idx]:(getDaily(sc.city)[0]||{}).code;drawIcon(g,code??2,cx,y+200,Math.min(116,cw-20),hr<6||hr>=18);
     const tp=h.temp[idx];text(g,tp==null?'--':Math.round(tp)+'°',cx+4,y+352,`800 70px ${FD}`,'#ffffff','center');
     const col=tempRGB(tp);g.fillStyle=rgb(col);rr(g,cx-34,y+376,68,7,3);g.fill();
-    const pop=h.pop?h.pop[idx]:null;text(g,pop==null?'':Math.round(pop)+'%',cx,y+466,`800 38px ${FD}`,pop>=50?'#7cc4ff':'#c8d4e8','center','alphabetic',1);text(g,'PRECIP',cx,y+498,`800 19px ${FD}`,'#b8c8e6','center','alphabetic',2);
+    const pop=h.pop?h.pop[idx]:null;text(g,pop==null?'':Math.round(pop/10)*10+'%',cx,y+466,`800 38px ${FD}`,pop>=50?'#7cc4ff':'#c8d4e8','center','alphabetic',1);text(g,'PRECIP',cx,y+498,`800 19px ${FD}`,'#b8c8e6','center','alphabetic',2);
     if(h.wind){const ws=h.wind[idx],wd=h.wdir?h.wdir[idx]:null;if(ws!=null){g.save();g.translate(cx,y+550);if(wd!=null)g.rotate((wd+180)*Math.PI/180);g.scale(1.25,1.25);g.fillStyle='#ffffff';g.beginPath();g.moveTo(0,-14);g.lineTo(8,8);g.lineTo(0,3);g.lineTo(-8,8);g.closePath();g.fill();g.restore();text(g,Math.round(ws)+' MPH',cx,y+612,`800 24px ${FD}`,'#dfe8f7','center','alphabetic',1)}}
     g.restore()}
   {const runs=[];let r=null;for(let c=0;c<n;c++){const d=h.time[i0+c*step];if(d&&isAlertHour(d,sc.city)){if(!r){r={a:c,b:c,da:d,db:d};runs.push(r)}else{r.b=c;r.db=d}}else r=null}
@@ -4646,26 +4658,26 @@ function renderTowns(g,sc,t){blurBg(g,sc.region||'pa');const per=sc.period||'tod
   const cw=Math.min(cols===4?420:540,(W-160-(cols-1)*gap)/cols),ch=Math.min(200,(bot-top-(rows-1)*gap)/rows),x0=(W-(cols*cw+(cols-1)*gap))/2,y0=top+Math.max(0,(bot-top-(rows*ch+(rows-1)*gap))/2);
   if(!n)text(g,'Pick towns in the Scene panel.',W/2,H/2,`600 40px ${FD}`,'#cfe0ff','center');
   ks.forEach((k,i)=>{const p=ease((t-.3-i*.06)/.45);if(p<=0)return;const c=i%cols,r=Math.floor(i/cols),x=x0+c*(cw+gap),y=y0+r*(ch+gap);const v=townVals(k,per);
-    g.save();g.globalAlpha=p;g.translate(0,30*(1-p));glass(g,x,y,cw,ch,12);
+    g.save();g.globalAlpha=p;g.translate(0,30*(1-p));thCard(g,x,y,cw,ch);const T=TH();
     const nm=CITIES[k][0].toUpperCase(),pf=`800 ${Math.round(Math.min(30,ch*.17))}px ${FD}`,pw=v&&v.pop!=null?measure(g,Math.round(v.pop/10)*10+'%',pf)+40:0;let fs=Math.min(36,ch*.2);while(fs>18&&measure(g,nm,`800 ${fs}px ${FD}`,1.2)>cw-50-pw)fs-=2;
-    text(g,nm,x+22,y+fs+16,`800 ${fs}px ${FD}`,'#ffffff','left','alphabetic',1.2);
+    text(g,nm,x+22,y+fs+16,`800 ${fs}px ${FD}`,T.ink,'left','alphabetic',1.2);
     if(v){const iy=y+ch*.62,is=Math.min(ch*.5,cw*.28);drawIcon(g,v.code,x+22+is/2,iy,is,v.night);
-      const tx=x+40+is,big=`800 ${Math.round(Math.min(64,ch*.36))}px ${FD}`;text(g,(v.big??'--')+'°',tx,iy+ch*.1,big,v.night?'#9fc3ff':'#ffffff','left');
-      const bw=measure(g,(v.big??'--')+'°',big);if(v.small!=null&&tx+bw+16+60<x+cw-20)text(g,v.small+'°',tx+bw+14,iy+ch*.08,`700 ${Math.round(Math.min(34,ch*.19))}px ${FD}`,'#8fb0e0','left');
+      const tx=x+40+is,big=`800 ${Math.round(Math.min(64,ch*.36))}px ${FD}`;text(g,(v.big??'--')+'°',tx,iy+ch*.1,big,v.night?T.ink2:T.ink,'left');
+      const bw=measure(g,(v.big??'--')+'°',big);if(v.small!=null&&tx+bw+16+60<x+cw-20)text(g,v.small+'°',tx+bw+14,iy+ch*.08,`700 ${Math.round(Math.min(34,ch*.19))}px ${FD}`,T.ink2,'left');
       if(v.pop!=null){const pc=Math.round(v.pop/10)*10;text(g,pc+'%',x+cw-22,y+fs+16,`800 ${Math.round(Math.min(30,ch*.17))}px ${FD}`,pc>=50?'#5fd0ff':'#8fb0e0','right');drawDrop(g,x+cw-22-measure(g,pc+'%',`800 ${Math.round(Math.min(30,ch*.17))}px ${FD}`)-16,y+fs+6,Math.min(12,ch*.07),pc>=50?'#5fd0ff':'#8fb0e0')}}
-    else text(g,'Loading',x+22,y+ch*.7,`600 26px ${FD}`,'#8fb0e0','left');
+    else text(g,'Loading',x+22,y+ch*.7,`600 26px ${FD}`,T.ink2,'left');
     g.restore()});
   drawHeader(g,sc.title||DEF_TITLES.towns,sc.sub||autoSub(sc),t)}
 function drawDrop(g,x,y,r,col){g.save();g.fillStyle=col;g.beginPath();g.moveTo(x,y-r*1.6);g.quadraticCurveTo(x+r,y-r*.2,x+r,y+r*.2);g.arc(x,y+r*.2,r,0,Math.PI);g.quadraticCurveTo(x-r,y-r*.2,x,y-r*1.6);g.fill();g.restore()}
 /* ==================== Travel, climate, outdoors and sky scenes (Build 225) ==================== */
 /* Shared: a list card with a code or label on the left, two lines of text and a status chip on the right */
 const NS_COL=['#2fa968','#f2c230','#ff8a1e','#e0333a','#3a7bd5','#7a8aa8'];
-function nsRow(g,x,y,w,h,o){glass(g,x,y,w,h,12);const cy=y+h/2;let nx=x+24;
-  if(o.big){const kf=`800 ${Math.round(Math.min(o.bigSize||44,h*.44))}px ${FD}`;text(g,o.big,x+24,cy+h*.16,kf,o.bigCol||'#ffffff','left','alphabetic',1);nx=x+24+(o.bigW||measure(g,o.big,kf,1))+20}
-  const lf=`800 ${Math.round(Math.min(22,h*.22))}px ${FD}`,lw=o.chip?measure(g,o.chip,lf,2)+32:0,room=x+w-nx-lw-(o.chip?44:24)-(o.rightW||0);
-  let nm=String(o.l1||'').toUpperCase(),nf=Math.round(Math.min(26,h*.25));while(nf>14&&measure(g,nm,`700 ${nf}px ${FD}`,1)>room)nf--;if(measure(g,nm,`700 ${nf}px ${FD}`,1)>room)nm=fitStr(g,nm,room,`700 ${nf}px ${FD}`,1);
-  text(g,nm,nx,cy-(o.l2?4:-8),`700 ${nf}px ${FD}`,'#e6eefc','left','alphabetic',1);
-  if(o.l2){const df=`600 ${Math.round(Math.min(20,h*.19))}px ${FD}`;text(g,fitStr(g,String(o.l2),room,df,0),nx,cy+h*.26,df,o.l2Col||'#a9bcde','left')}
+function nsRow(g,x,y,w,h,o){const T=TH(),F=T.F;thCard(g,x,y,w,h);const cy=y+h/2;let nx=x+24;
+  if(o.big){const kf=`800 ${Math.round(Math.min(o.bigSize||44,h*.44))}px ${F}`;text(g,o.big,x+24,cy+h*.16,kf,o.bigCol||T.ink,'left','alphabetic',1);nx=x+24+(o.bigW||measure(g,o.big,kf,1))+20}
+  const lf=`800 ${Math.round(Math.min(22,h*.22))}px ${F}`,lw=o.chip?measure(g,o.chip,lf,2)+32:0,room=x+w-nx-lw-(o.chip?44:24)-(o.rightW||0);
+  let nm=String(o.l1||'').toUpperCase(),nf=Math.round(Math.min(26,h*.25));while(nf>14&&measure(g,nm,`700 ${nf}px ${F}`,1)>room)nf--;if(measure(g,nm,`700 ${nf}px ${F}`,1)>room)nm=fitStr(g,nm,room,`700 ${nf}px ${F}`,1);
+  text(g,nm,nx,cy-(o.l2?4:-8),`700 ${nf}px ${F}`,T.ink,'left','alphabetic',1);
+  if(o.l2){const df=`600 ${Math.round(Math.min(20,h*.19))}px ${F}`;text(g,fitStr(g,String(o.l2),room,df,0),nx,cy+h*.26,df,o.l2Col||T.ink2,'left')}
   if(o.chip){const bx=x+w-22-lw,bh=Math.min(46,h*.46);g.fillStyle=NS_COL[o.lv]||o.lv;rr(g,bx,cy-bh/2,lw,bh,8);g.fill();text(g,o.chip,bx+lw/2,cy+bh*.2,lf,o.lv===1?'#1a1400':'#ffffff','center','alphabetic',2)}
   if(o.right)o.right(x+w-(o.chip?lw+44:22),cy)}
 function nsList(g,sc,t,rows,draw,o={}){const n=rows.length,cols=o.cols||(n>6?2:1),per=Math.ceil(n/cols)||1,top=o.top||250,bot=H-(tickOn()?64:0)-(show.settings.showBug!==false?150:60)-(o.foot?30:0),gap=14,
@@ -4770,14 +4782,15 @@ function renderClimo(g,sc,t){blurBg(g,regionFor(sc.city));const mode=sc.src||'se
   if(C.status!=='ok'){nsMsg(g,C.status==='fail'?(C.why==='nostation'?'No long-term weather station for '+nm:'Station records are not available right now'):'Loading station records');drawHeader(g,sc.title||DEF_TITLES['climo:'+mode]||'Climate',sc.sub||nm,t);return}
   if(mode==='season'&&flatLook()){renderSeasonFlat(g,sc,t,C);return}
   if(mode==='season'){const p=ease((t-.3)/.5),dif=C.norm!=null?C.tot-C.norm:null;g.save();g.globalAlpha=p;glass(g,100,250,560,420,14);
-    text(g,'SEASON SO FAR',130,300,`800 26px ${FD}`,'#ffb21e','left','alphabetic',2);text(g,C.tot.toFixed(1)+'"',130,430,`800 128px ${FD}`,'#ffffff','left');
+    text(g,'SEASON SO FAR',130,300,`800 26px ${FD}`,'#ffb21e','left','alphabetic',2);if(C.tot<.05){text(g,'NO MEASURABLE',130,380,`800 60px ${FD}`,'#ffffff','left','alphabetic',2);text(g,'SNOW YET',130,440,`800 60px ${FD}`,'#ffffff','left','alphabetic',2)}else text(g,C.tot.toFixed(1)+'"',130,430,`800 128px ${FD}`,'#ffffff','left');
     text(g,dif==null?'':Math.abs(dif)<.05?'RIGHT AT NORMAL':Math.abs(dif).toFixed(1)+'" '+(dif>0?'ABOVE':'BELOW')+' NORMAL',130,480,`800 32px ${FD}`,dif==null?'#fff':dif>=0?'#7fd3ff':'#ffb27a','left','alphabetic',1);
     [['Normal to date',C.norm!=null?C.norm.toFixed(1)+'"':'--'],['Last season to date',C.last.toFixed(1)+'"'],['Biggest day this season',C.big>.05?C.big.toFixed(1)+'" '+clDate(C.bigD):'--']].forEach(([a,b],i)=>{text(g,a.toUpperCase(),130,540+i*44,`700 22px ${FD}`,'#a9bcde','left','alphabetic',1);text(g,b,630,540+i*44,`800 24px ${FD}`,'#ffffff','right')});g.restore();
     // month bars: this season vs the 1991-2020 average
     const ms=[6,7,8,9,10,11,0,1,2,3,4,5],X0=720,bw=(W-100-X0)/12,base=H-(tickOn()?64:0)-(show.settings.showBug!==false?200:110),top=300,mx=Math.max(4,...ms.map(m=>Math.max(C.mon[m]||0,C.mavg[m]||0)));
     ms.forEach((m,i)=>{const q=ease((t-.5-i*.04)/.4);if(q<=0)return;const x=X0+i*bw,hN=(C.mavg[m]||0)/mx*(base-top),hT=(C.mon[m]||0)/mx*(base-top)*q;g.fillStyle='rgba(255,255,255,.16)';rr(g,x+bw*.12,base-hN,bw*.76,hN,6);g.fill();
       if(C.mon[m]!=null){g.fillStyle='#7fd3ff';rr(g,x+bw*.24,base-hT,bw*.52,hT,6);g.fill();if(C.mon[m]>.05)text(g,C.mon[m].toFixed(1),x+bw/2,base-hT-10,`800 20px ${FD}`,'#ffffff','center')}
-      text(g,['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'][m],x+bw/2,base+30,`700 18px ${FD}`,'#c8d6ee','center','alphabetic',1)});
+      if((C.mavg[m]||0)>=.1&&!(C.mon[m]>=.05&&hT>hN-34))text(g,(C.mavg[m]).toFixed(1),x+bw/2,base-hN-10,`700 18px ${FD}`,'rgba(255,255,255,.6)','center');text(g,['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'][m],x+bw/2,base+30,`700 22px ${FD}`,m===new Date().getMonth()?'#ffb21e':'#c8d6ee','center','alphabetic',1)});
+    {const cm=ms.indexOf(new Date().getMonth()),fr=new Date().getDate()/new Date(new Date().getFullYear(),new Date().getMonth()+1,0).getDate(),tx=X0+cm*bw+bw*fr;g.strokeStyle='#ff4d5e';g.lineWidth=3;g.setLineDash([8,6]);g.beginPath();g.moveTo(tx,top+10);g.lineTo(tx,base+8);g.stroke();g.setLineDash([]);g.fillStyle='#ff4d5e';rr(g,tx-34,base+40,68,26,6);g.fill();text(g,'TODAY',tx,base+59,`800 18px ${FD}`,'#ffffff','center','alphabetic',1)}
     text(g,'■ THIS SEASON   ',X0,top-30,`800 18px ${FD}`,'#7fd3ff','left','alphabetic',1);text(g,'■ NORMAL MONTH (1991–2020)',X0+170,top-30,`800 18px ${FD}`,'rgba(255,255,255,.55)','left','alphabetic',1)}
   else if(mode==='streaks'){const rows=C.rows.map(([lab,d])=>({l1:lab,l2:d?'Last on '+d.toLocaleDateString([], {month:'long',day:'numeric',year:'numeric'}):'',chip:clAgo(d).toUpperCase(),lv:4}));
     rows.push({l1:'Dry streak',l2:'Days in a row without measurable rain or snow',chip:C.dry+' DAY'+(C.dry===1?'':'S'),lv:C.dry>=14?2:C.dry>=7?1:4});nsList(g,sc,t,rows,(r,x,y,w,h)=>nsRow(g,x,y,w,h,r),{cols:1,foot:'NWS STATION RECORDS VIA ACIS'+(C.name?' · '+String(C.name).toUpperCase():'')})}
@@ -4915,12 +4928,12 @@ function renderAirDelay(g,sc,t){blurBg(g,sc.region||'ne');faaLoad();const rows=f
   if(faa.status!=='ok'&&!n)text(g,faa.status==='fail'?'FAA delay information is not available right now':'Loading FAA delay information',W/2,H/2,`700 38px ${FD}`,'#cfe0ff','center');
   else if(!n)text(g,'NO DELAYS REPORTED NATIONWIDE',W/2,H/2,`800 52px ${FD}`,'#ffffff','center','alphabetic',2);
   rows.forEach(([k,st],i)=>{const p=ease((t-.3-i*.06)/.45);if(p<=0)return;const c=Math.floor(i/per),r=i%per,x=x0+c*(cw+30),y=top+r*(rh+gap);
-    g.save();g.globalAlpha=p;g.translate(40*(1-p),0);glass(g,x,y,cw,rh,12);const cy=y+rh/2;
-    const kf=`800 ${Math.round(Math.min(46,rh*.44))}px ${FD}`;text(g,k,x+24,cy+rh*.16,kf,'#ffffff','left','alphabetic',1);
+    g.save();g.globalAlpha=p;g.translate(40*(1-p),0);thCard(g,x,y,cw,rh);const cy=y+rh/2,T=TH();
+    const kf=`800 ${Math.round(Math.min(46,rh*.44))}px ${FD}`;text(g,k,x+24,cy+rh*.16,kf,T.ink,'left','alphabetic',1);
     const nx=x+24+measure(g,'WWW',kf,1)+18;const lf=`800 ${Math.round(Math.min(22,rh*.22))}px ${FD}`,lb=st?st.label:'',lw=st?measure(g,lb,lf,2)+32:0,room=cw-(nx-x)-lw-44;
     let nm=faaName(k).toUpperCase(),nf=Math.round(Math.min(26,rh*.25));while(nf>15&&measure(g,nm,`700 ${nf}px ${FD}`,1)>room)nf--;
-    text(g,nm,nx,cy-(st&&st.detail?4:-8),`700 ${nf}px ${FD}`,'#e6eefc','left','alphabetic',1);
-    if(st&&st.detail){let dt=st.detail,df=`600 ${Math.round(Math.min(20,rh*.19))}px ${FD}`;while(dt.length>8&&measure(g,dt,df)>room)dt=dt.slice(0,-2);if(dt!==st.detail)dt=dt.trim()+'…';text(g,dt,nx,cy+rh*.26,df,/^Weather/.test(st.detail)?'#ffd27a':'#a9bcde','left')}
+    text(g,nm,nx,cy-(st&&st.detail?4:-8),`700 ${nf}px ${FD}`,T.ink,'left','alphabetic',1);
+    if(st&&st.detail){let dt=st.detail,df=`600 ${Math.round(Math.min(20,rh*.19))}px ${FD}`;while(dt.length>8&&measure(g,dt,df)>room)dt=dt.slice(0,-2);if(dt!==st.detail)dt=dt.trim()+'…';text(g,dt,nx,cy+rh*.26,df,/^Weather/.test(st.detail)?(T.flat?'#b5560f':'#ffd27a'):T.ink2,'left')}
     if(st){const bx=x+cw-22-lw,bh=Math.min(46,rh*.46);g.fillStyle=FAA_COL[st.lv];rr(g,bx,cy-bh/2,lw,bh,8);g.fill();text(g,lb,bx+lw/2,cy+bh*.2,lf,st.lv===1?'#1a1400':'#ffffff','center','alphabetic',2)}
     g.restore()});
   const at=faa.d&&faa.d.at?new Date(faa.d.at):null;text(g,'FAA AIR TRAFFIC CONTROL SYSTEM COMMAND CENTER'+(at?' · UPDATED '+at.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}).toUpperCase():''),x0,Math.min(bot+36,H-(tickOn()?78:20)),`700 16px ${FD}`,'#c8d6ee','left','alphabetic',2);
