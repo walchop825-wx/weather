@@ -112,6 +112,7 @@ label.chk{display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer}
 .chips.cl{max-height:220px;overflow:auto}
 .trk{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:12px}
 .item.cue{box-shadow:inset 0 0 0 2px #3ddc8c}
+.item.offair canvas,.item.offair .meta .t{opacity:.4}.item.offair .meta .s span:first-child{color:var(--accent)}
 .menu{position:relative}.menu>summary{list-style:none;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:7px 11px;cursor:pointer;user-select:none}.menu>summary::-webkit-details-marker{display:none}.menu>summary::after{content:" ▾";color:var(--muted)}.menu[open]>summary{border-color:var(--accent)}
 .menu .pop{position:absolute;right:0;top:calc(100% + 6px);z-index:30;min-width:220px;display:grid;gap:6px;padding:10px;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 30px rgba(0,0,0,.5)}.menu .pop button{justify-content:flex-start}.menu .pop hr{border:0;border-top:1px solid var(--line);margin:2px 0;width:100%}
 .updbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:#10304f;border:1px solid #4fb3ff;border-radius:10px;padding:8px 12px;margin-bottom:12px}
@@ -262,7 +263,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-06 · 281</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-06 · 282</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -5261,7 +5262,7 @@ let frameErrAt=0;
 function frame(ms){requestAnimationFrame(frame);try{frameBody(ms)}catch(e){try{ctx.restore&&ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.filter='none';drawChrome(ctx,ms/1000)}catch(x){}if(Date.now()-frameErrAt>30000){frameErrAt=Date.now();console.error('Frame error',e);try{toast('A graphic hit an error while drawing: '+String(e&&e.message||e).slice(0,80))}catch(x){}}}}
 function frameBody(ms){
   const T=ms/1000;
-  if(playing&&!trans&&!chanHold()){const sc=scene();if(T-sceneStart>sceneDur(sc)){const ch=show.settings.chOn,nx=cued!=null&&cued<show.scenes.length?cued:ch?chanNext(cur):cur+1;cued=null;if(nx<show.scenes.length||show.settings.loop||ch){goTo(nx%show.scenes.length,true,T)}else{stopPlay();if(recorder)setTimeout(()=>recorder&&recorder.stop(),400)}}}
+  if(playing&&!trans&&!chanHold()){const sc=scene();if(T-sceneStart>sceneDur(sc)){const ch=show.settings.chOn,nx=cued!=null&&cued<show.scenes.length?cued:ch?chanNext(cur):nextShown(cur);cued=null;if(nx<show.scenes.length||show.settings.loop||ch){goTo(nx%show.scenes.length,true,T)}else{stopPlay();if(recorder)setTimeout(()=>recorder&&recorder.stop(),400)}}}
   ctx.setTransform(1,0,0,1,0,0);
   if(trans){const p=clamp((T-trans.start)/trans.dur);const ins=show.scenes[trans.to],outs=show.scenes[trans.from];
     renderScene(ctx,outs,T-trans.outStart,{animTele:playing});renderScene(bctx,ins,T-sceneStart,{animTele:playing});
@@ -5292,7 +5293,7 @@ function goTo(i,withTrans=false,T=performance.now()/1000){
   if(withTrans&&i!==cur)sndPlay('trans');if(withTrans&&show.settings.transition!=='cut'&&i!==cur){trans={from:cur,to:i,start:T,dur:show.settings.transition==='fade'?.6:show.settings.transition==='fly'?1.15:.75,outStart:sceneStart}}
   if(i!==cur)inspTab='scene';cur=i;sceneStart=T;sel=null;draft=null;mstep=null;renderRundown();renderInspector();updateTools();
 }
-function startPlay(fromStart=false){if(fromStart)goTo(0);playing=true;sceneStart=performance.now()/1000;updateAir()}
+function startPlay(fromStart=false){if(fromStart){const f=show.scenes.findIndex(x=>!x.offAir);goTo(f<0?0:f)}playing=true;sceneStart=performance.now()/1000;updateAir()}
 function stopPlay(){playing=false;trans=null;updateAir()}
 function updateAir(){const a=$('#airPill');a.className='pill'+(playing?' air':'');a.querySelector('span').textContent=recorder?'Recording':playing?'On air':'Standby';$('#bPlay').textContent=playing?'Stop':'Play rundown';$('#bRec').textContent=recorder?'Stop recording':'Record video';renderRundown()}
 
@@ -5300,10 +5301,10 @@ function updateAir(){const a=$('#airPill');a.className='pill'+(playing?' air':''
 let dragFrom=null;
 function renderRundown(){
   const ol=$('#list');ol.innerHTML='';let total=0;
-  show.scenes.forEach((sc,i)=>{total+=+sc.duration||0;if(sc.segment&&String(sc.segment).trim()){const sg=document.createElement('li');sg.className='seg';sg.textContent=String(sc.segment).trim();ol.appendChild(sg)}const li=document.createElement('li');li.className='item'+(i===cur?' sel':'')+(i===cur&&playing?' live':'')+(i===cued?' cue':'');li.draggable=true;li.tabIndex=0;
+  show.scenes.forEach((sc,i)=>{if(!sc.offAir)total+=+sc.duration||0;if(sc.segment&&String(sc.segment).trim()){const sg=document.createElement('li');sg.className='seg';sg.textContent=String(sc.segment).trim();ol.appendChild(sg)}const li=document.createElement('li');li.className='item'+(sc.offAir?' offair':'')+(i===cur?' sel':'')+(i===cur&&playing?' live':'')+(i===cued?' cue':'');li.draggable=true;li.tabIndex=0;
     const sub=['ustemps','travel','extremes'].includes(sc.type)?'United States':isMapType(sc.type)?REGIONS[sc.region].name:cityFull(sc.city);
-    li.innerHTML=`<span class="num">${String(i+1).padStart(2,'0')}</span><canvas width="192" height="108" aria-hidden="true"></canvas><div class="meta"><div class="t"></div><div class="s"><span></span><span>· ${sc.duration}s${show.settings.chOn&&sc.parts&&sc.parts.length?' · '+sc.parts.map(p=>p[0].toUpperCase()+p.slice(1,3)).join('/'):''}</span></div></div><div class="acts"><button data-a="up" title="Move up" aria-label="Move up">↑</button><button data-a="down" title="Move down" aria-label="Move down">↓</button><button data-a="dup">Copy</button><button data-a="del">Delete</button></div>`;
-    li.querySelector('.t').textContent=sceneTitle(sc);li.querySelector('.s span').textContent=sceneKind(sc)+' · '+sub;
+    li.innerHTML=`<span class="num">${String(i+1).padStart(2,'0')}</span><canvas width="192" height="108" aria-hidden="true"></canvas><div class="meta"><div class="t"></div><div class="s"><span></span><span>· ${sc.duration}s${show.settings.chOn&&sc.parts&&sc.parts.length?' · '+sc.parts.map(p=>p[0].toUpperCase()+p.slice(1,3)).join('/'):''}</span></div></div><div class="acts"><button data-a="up" title="Move up" aria-label="Move up">↑</button><button data-a="down" title="Move down" aria-label="Move down">↓</button><button data-a="dup">Copy</button><button data-a="hide" title="${sc.offAir?'Put this scene back in the broadcast':'Keep this scene in the rundown but skip it on air'}">${sc.offAir?'Show':'Hide'}</button><button data-a="del">Delete</button></div>`;
+    li.querySelector('.t').textContent=sceneTitle(sc);li.querySelector('.s span').textContent=(sc.offAir?'Hidden from air · ':'')+sceneKind(sc)+' · '+sub;
     li.addEventListener('click',e=>{const a=e.target.closest('button')?.dataset.a;if(a){e.stopPropagation();act(a,i);return}if(i!==cur)goTo(i,playing)});
     li.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target===li)goTo(i,playing)});
     li.addEventListener('dragstart',()=>{dragFrom=i;li.classList.add('drag')});li.addEventListener('dragend',()=>li.classList.remove('drag'));
@@ -5315,6 +5316,7 @@ function renderRundown(){
 function move(a,b){const curId=scene().id;const [s]=show.scenes.splice(a,1);show.scenes.splice(b,0,s);cur=show.scenes.findIndex(x=>x.id===curId);save();renderRundown()}
 function act(a,i){
   if(a==='up'&&i>0)move(i,i-1);else if(a==='down'&&i<show.scenes.length-1)move(i,i+1);
+  else if(a==='hide'){const sc=show.scenes[i];sc.offAir=!sc.offAir;if(cued===i&&sc.offAir)cued=null;save();renderRundown();drawPreview()}
   else if(a==='dup'){const c=JSON.parse(JSON.stringify(show.scenes[i]));c.id=uid();show.scenes.splice(i+1,0,newScene(c.type,c));save();goTo(i+1)}
   else if(a==='del'){if(show.scenes.length<2){toast('A rundown needs at least one scene.');return}show.scenes.splice(i,1);if(cur>=show.scenes.length)cur=show.scenes.length-1;save();goTo(Math.min(cur,show.scenes.length-1))}
 }
@@ -5907,7 +5909,7 @@ document.addEventListener('keydown',e=>{
   if(e.target.closest('input,textarea,select'))return;if(e.key==='Enter'&&e.target.closest('button,[role=button],a'))return;
   if(e.key===' '){e.preventDefault();$('#bPlay').click()}
   else if(e.key==='ArrowRight'||e.key==='PageDown'){e.preventDefault();if(clickMode())takeNext();else goTo(Math.min(show.scenes.length-1,cur+1),true)}
-  else if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();goTo(Math.max(0,cur-1),true)}
+  else if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();goTo(prevShown(),true)}
   else if(e.key==='Escape'&&scene()&&scene().type==='radar'&&(scene().alertSel||scene().spcSel)){scene().spcSel=null;selectAlert(scene(),null);setTool('select')}
   else if(e.key==='v'||e.key==='V'||e.key==='Escape')setTool('select');
   else if(e.key==='t'||e.key==='T')setTool('pen');
@@ -5936,10 +5938,13 @@ let cued=null,recVert=null;
 const PARTS=[['morning','Morning 5-11'],['afternoon','Afternoon 11-5'],['evening','Evening 5-11'],['overnight','Overnight 11-5']];
 function partNow(){const h=new Date().getHours();return h>=5&&h<11?'morning':h>=11&&h<17?'afternoon':h>=17&&h<23?'evening':'overnight'}
 function sceneEmpty(sc){try{if(sc.type==='closings')return!closingsList().length;if(sc.type==='totals'){const r=totRows(sc);return r.status!=='loading'&&!r.rows.length}if(sc.type==='cams')return camD.status!=='idle'&&camD.status!=='loading'&&!camPick(sc).length;if(sc.type==='launches'){const R=nsRx['launches.json'];return!!(R&&R.status==='ok'&&R.d&&!(R.d.launches||[]).length)}if(sc.type==='airdelay'&&sc.mode==='all')return faa.status==='ok'&&!faaRows(sc).length;if(sc.type==='spaghetti')return trk.status==='ok'&&!trk.storms.length;if(sc.type==='tropics'||sc.type==='quake'){}}catch(e){}return false}
-function chanPlayable(sc){if(!sc)return false;if(sc.id===show.settings.breakingId&&!brkLiveAlert()&&!(show.settings.brkTest&&show.settings.brkTest.sceneId===sc.id))return false;const p=sc.parts;if(p&&p.length&&!p.includes(partNow()))return false;if(show.settings.chSkip!==false&&sceneEmpty(sc))return false;return true}
+function chanPlayable(sc){if(!sc||sc.offAir)return false;if(sc.id===show.settings.breakingId&&!brkLiveAlert()&&!(show.settings.brkTest&&show.settings.brkTest.sceneId===sc.id))return false;const p=sc.parts;if(p&&p.length&&!p.includes(partNow()))return false;if(show.settings.chSkip!==false&&sceneEmpty(sc))return false;return true}
 function chanNext(from){const n=show.scenes.length;for(let k=1;k<=n;k++){const i=(from+k)%n;if(chanPlayable(show.scenes[i]))return i}return(from+1)%n}
 const chanHold=()=>{const st=show.settings;return st.chOn&&st.chHoldUntil>Date.now()&&scene()&&scene().id===st.breakingId};
-const nextIdx=()=>cued!=null&&cued<show.scenes.length?cued:show.settings.chOn?chanNext(cur):(cur+1)%show.scenes.length;
+/* Hidden scenes (sc.offAir) stay in the rundown but playback, Next and Channel mode pass over them. Returns the raw index (>= length means past the end) */
+function prevShown(){for(let i=cur-1;i>=0;i--)if(!show.scenes[i].offAir)return i;return Math.max(0,cur-1)}
+function nextShown(from){const n=show.scenes.length;for(let k=1;k<=n;k++){const i=from+k;if(!show.scenes[i%n].offAir)return i}return from+1}
+const nextIdx=()=>cued!=null&&cued<show.scenes.length?cued:show.settings.chOn?chanNext(cur):nextShown(cur)%show.scenes.length;
 function channelSec(st){const left=st.chHoldUntil>Date.now()?Math.ceil((st.chHoldUntil-Date.now())/60e3):0;
   return`<div class="sec"><h3>Channel mode</h3><label class="chk"><input type="checkbox" data-s="chOn"${st.chOn?' checked':''}>Run as a 24/7 weather channel</label>
   <label class="chk"><input type="checkbox" data-s="chAuto"${st.chAuto?' checked':''}>Start playing when the studio opens</label>
@@ -6195,7 +6200,7 @@ function gestLoop(){if(!GEST.on)return;GEST.raf=requestAnimationFrame(gestLoop);
    if(gn==='Thumb_Down'&&gn===GEST.last&&now-GEST.since>700&&now-GEST.fired>1500&&sc){GEST.fired=now;GEST.since=now+1e9;sc.tele=[];save();queueThumbs();gestShow('Thumbs down: drawing cleared',1);return}}
   if(gn==='Pointing_Up'){const tip=lm[8];GEST.ptr={x:clamp((1-tip.x-.15)/.7,0,1),y:clamp((tip.y-.1)/.7,0,1)};GEST.ptrAt=now}else if(now-GEST.ptrAt>400)GEST.ptr=null;
   const wx=1-lm[0].x;GEST.trail.push([now,wx]);GEST.trail=GEST.trail.filter(p=>now-p[0]<380);
-  if(gn!=='Pointing_Up'&&gn!=='Closed_Fist'&&now-GEST.fired>1000&&GEST.trail.length>3){const dx=wx-GEST.trail[0][1];if(Math.abs(dx)>.25){GEST.fired=now;GEST.trail=[];if(dx<0){takeNext();gestShow('Swipe left: next scene',1)}else{goTo(Math.max(0,cur-1),true);gestShow('Swipe right: back',1)}return}}
+  if(gn!=='Pointing_Up'&&gn!=='Closed_Fist'&&now-GEST.fired>1000&&GEST.trail.length>3){const dx=wx-GEST.trail[0][1];if(Math.abs(dx)>.25){GEST.fired=now;GEST.trail=[];if(dx<0){takeNext();gestShow('Swipe left: next scene',1)}else{goTo(prevShown(),true);gestShow('Swipe right: back',1)}return}}
   if(gn!==GEST.last){GEST.last=gn;GEST.since=now}
   if(gn==='Closed_Fist'&&now-GEST.since>800&&now-GEST.fired>1500){GEST.fired=now;GEST.since=now+1e9;if(playing){stopPlay();gestShow('Fist: paused',1)}else{startPlay();gestShow('Fist: playing',1)}return}
   gestShow(gn==='Pointing_Up'?'Pointer on':gn==='Closed_Fist'?'Fist: keep holding':gn==='Open_Palm'?'Open hand: swipe to change scenes':'Hand found')}
@@ -6205,7 +6210,7 @@ function drawGestPtr(g){if(!GEST.ptr){GEST.sx=null;return}const x=GEST.ptr.x*W,y
 const VOICE={on:false,rec:null,hitAt:0};
 function voiceUI(m,hit){const b=$('#voiceBox'),bt=$('#bVoice');if(b)b.hidden=!VOICE.on&&!m;if(bt){bt.classList.toggle('on',VOICE.on);bt.textContent=VOICE.on?'Voice control: on':'Voice control'}const el=$('#voiceMsg');if(el&&m!=null){el.textContent=m;el.classList.toggle('hit',!!hit)}}
 function voiceCmd(raw){const t=raw.toLowerCase().replace(/[.,!?]/g,'').replace(/^(studio|okay studio|ok studio)\s+/,'').trim();const sc=scene();
-  const A={next:()=>takeNext(),'next scene':()=>takeNext(),take:()=>takeNext(),back:()=>goTo(Math.max(0,cur-1),true),'go back':()=>goTo(Math.max(0,cur-1),true),previous:()=>goTo(Math.max(0,cur-1),true),play:()=>startPlay(),pause:()=>stopPlay(),stop:()=>stopPlay(),'zoom in':()=>{if(canPan(sc))zoomBtn(1/1.4)},'zoom out':()=>{if(canPan(sc))zoomBtn(1.4)},animate:()=>{if(sc&&sc.type==='radar')radToggle()},loop:()=>{if(sc&&sc.type==='radar')radToggle()},'clear drawing':()=>{if(sc){sc.tele=[];save();queueThumbs()}},'first scene':()=>goTo(0,true),'last scene':()=>goTo(show.scenes.length-1,true)};
+  const A={next:()=>takeNext(),'next scene':()=>takeNext(),take:()=>takeNext(),back:()=>goTo(prevShown(),true),'go back':()=>goTo(prevShown(),true),previous:()=>goTo(prevShown(),true),play:()=>startPlay(),pause:()=>stopPlay(),stop:()=>stopPlay(),'zoom in':()=>{if(canPan(sc))zoomBtn(1/1.4)},'zoom out':()=>{if(canPan(sc))zoomBtn(1.4)},animate:()=>{if(sc&&sc.type==='radar')radToggle()},loop:()=>{if(sc&&sc.type==='radar')radToggle()},'clear drawing':()=>{if(sc){sc.tele=[];save();queueThumbs()}},'first scene':()=>goTo(0,true),'last scene':()=>goTo(show.scenes.length-1,true)};
   if(A[t]){A[t]();voiceUI('"'+t+'"',1);return}
   const m=t.match(/^(go to|show|show me|switch to|bring up)\s+(the\s+)?(.+)$/);if(m){const q=m[3].replace(/\s+scene$/,'');const nm=(x)=>(x.title||DEF_TITLES[x.type]||TYPE_NAMES[x.type]||'').toLowerCase();let i=show.scenes.findIndex(x=>nm(x)===q);if(i<0)i=show.scenes.findIndex(x=>nm(x).includes(q)||(TYPE_NAMES[x.type]||'').toLowerCase().includes(q));if(i>=0){goTo(i,true);voiceUI('"'+t+'"',1)}else voiceUI('No scene called "'+q+'"');return}
   voiceUI('Heard "'+t.slice(0,40)+'"')}
@@ -6296,10 +6301,10 @@ const NTFY='https://ntfy.sh/';let remoteES=null,remoteLast='',remoteTopic=null;
 const newRemoteCode=()=>{const a='abcdefghjkmnpqrstuvwxyz23456789';let c='';const r=crypto.getRandomValues(new Uint8Array(14));r.forEach(x=>c+=a[x%a.length]);return c};
 const remoteLink=c=>location.origin+location.pathname+'?remote='+c;
 function remoteSend(obj){if(!remoteTopic)return;fetch(NTFY+remoteTopic,{method:'POST',body:JSON.stringify(obj)}).catch(()=>{})}
-function remoteState(){const sc=scene();return{t:'state',cur,n:show.scenes.length,titles:show.scenes.slice(0,40).map(x=>String(sceneTitle(x)).slice(0,30)),playing:!!playing,radar:sc&&sc.type==='radar'&&radarCtl.nF>1?{paused:radarCtl.paused&&radarCtl.id===sc.id}:null}}
+function remoteState(){const sc=scene();return{t:'state',cur,n:show.scenes.length,titles:show.scenes.slice(0,40).map(x=>(x.offAir?'(hidden) ':'')+String(sceneTitle(x)).slice(0,30)),playing:!!playing,radar:sc&&sc.type==='radar'&&radarCtl.nF>1?{paused:radarCtl.paused&&radarCtl.id===sc.id}:null}}
 function remoteStart(){const R=show.settings.remote||{};const want=R.on&&R.code?'wgs-'+R.code:null;if(want===remoteTopic)return;if(remoteES){try{remoteES.close()}catch(e){}remoteES=null}remoteTopic=want;remoteLast='';if(!want)return;
   try{remoteES=new EventSource(NTFY+want+'/sse');const seen=new Set();remoteES.onmessage=e=>{let m,mid;try{const o=JSON.parse(e.data);mid=o.id||e.lastEventId;m=JSON.parse(o.message)}catch(x){return}if(!m||m.from!=='remote')return;if(m.n){if(seen.has(m.n))return;seen.add(m.n)}else if(mid){if(seen.has(mid))return;seen.add(mid)}if(m.ts&&Math.abs(Date.now()-m.ts)>90000)return;
-    if(m.t==='hello'){remoteLast='';return}if(m.t!=='cmd')return;const c=m.c;if(c==='next')takeNext();else if(c==='prev')goTo(Math.max(0,cur-1),true);else if(c==='go'&&+m.i>=0&&+m.i<show.scenes.length)goTo(+m.i,true);else if(c==='play')startPlay();else if(c==='stop')stopPlay();else if(c==='radar')radToggle();drawPreview&&drawPreview()};
+    if(m.t==='hello'){remoteLast='';return}if(m.t!=='cmd')return;const c=m.c;if(c==='next')takeNext();else if(c==='prev')goTo(prevShown(),true);else if(c==='go'&&+m.i>=0&&+m.i<show.scenes.length)goTo(+m.i,true);else if(c==='play')startPlay();else if(c==='stop')stopPlay();else if(c==='radar')radToggle();drawPreview&&drawPreview()};
     remoteES.onerror=()=>{}}catch(e){}}
 setInterval(()=>{if(!remoteTopic)return;const st=JSON.stringify(remoteState());if(st!==remoteLast){remoteLast=st;remoteSend(Object.assign(JSON.parse(st),{from:'studio'}))}},1000);
 function runRemote(code){const topic='wgs-'+code;document.title='Weather Remote';[...document.body.children].forEach(x=>x.style.display='none');const wrap=document.createElement('div');wrap.id='remoteUI';document.body.appendChild(wrap);wrap.innerHTML=`<style>
