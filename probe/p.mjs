@@ -1,5 +1,5 @@
 const UA='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
-for(const base of ['https://www.511pa.com','https://ctroads.org']){const id=base.includes('511')?4691:308;
- for(const [lab,h] of [['none',{}],['ua',{'User-Agent':UA}],['ua+ref-self',{'User-Agent':UA,'Referer':base+'/'}],['ua+ref-gh',{'User-Agent':UA,'Referer':'https://walchop825-wx.github.io/'}],['ua+accept-img',{'User-Agent':UA,'Accept':'image/avif,image/webp,image/apng,image/*,*/*;q=0.8','Sec-Fetch-Dest':'image','Sec-Fetch-Mode':'no-cors','Sec-Fetch-Site':'cross-site','Referer':'https://walchop825-wx.github.io/'}]]){
-  try{const r=await fetch(`${base}/map/Cctv/${id}`,{headers:h,redirect:'manual'});const b=await r.arrayBuffer();console.log(base.slice(8),lab,r.status,r.headers.get('content-type'),r.headers.get('location')||'',b.byteLength, r.status>=400?Buffer.from(b).toString().slice(0,200).replace(/\s+/g,' '):'')}catch(e){console.log(lab,'ERR',e.message)}}
- try{const r=await fetch(base+'/',{headers:{'User-Agent':UA}});console.log('home',r.status)}catch(e){console.log('home ERR',e.message)}}
+for(let k=0;k<3;k++)for(const [base,id] of [['https://www.511pa.com',4691],['https://ctroads.org',308]]){for(const o of [null,'https://walchop825-wx.github.io']){const h={'User-Agent':UA};if(o)h.Origin=o;
+ try{const r=await fetch(`${base}/map/Cctv/${id}?t=${Date.now()}${o?'o':''}`,{headers:h});const b=await r.arrayBuffer();console.log(k,base.slice(8),o?'cors':'plain',r.status,r.headers.get('content-type'),'ACAO=',r.headers.get('access-control-allow-origin'),b.byteLength)}catch(e){console.log('ERR',e.message)}}
+ await new Promise(r=>setTimeout(r,5000))}
+const ip=await (await fetch('https://api.ipify.org')).text();console.log('ip',ip);
