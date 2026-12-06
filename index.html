@@ -262,7 +262,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-06 · 273</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-06 · 274</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -1847,7 +1847,7 @@ function renderAlmanacFlat(g,sc,t){g.drawImage(contourBg(),0,0,W,H);const k=sc.c
   const x0=110,gap=22,cw=(W-220-gap*3)/4,y=200,h=600;
   cols.forEach(([hd,rows],i)=>{const p=ease((t-.3-i*.08)/.45);if(p<=0)return;const x=x0+i*(cw+gap);g.save();g.globalAlpha=p;g.translate(0,30*(1-p));g.fillStyle='#ffffff';g.fillRect(x,y,cw,h);text(g,hd,x+cw/2,y+80,`800 44px ${FF}`,navy,'center');
     rows.forEach(([lb,v],j)=>{const yy=y+170+j*250;text(g,lb,x+cw/2,yy,`700 30px ${FF}`,navy,'center');text(g,v==null?'--':String(v),x+cw/2,yy+140,`800 140px ${FF}`,navy,'center');if(j===0)text(g,'v',x+cw/2,yy+185,`600 22px ${FF}`,navy,'center')});g.restore()});
-  {const i=3,p=ease((t-.54)/.45),x=x0+i*(cw+gap);g.save();g.globalAlpha=p;g.translate(0,30*(1-p));g.fillStyle='#ffffff';g.fillRect(x,y,cw,h);const ok=S&&S.status==='ok',today=ok?clNum((holRaw[k]&&holRaw[k].by&&holRaw[k].by[clIso(now)]||[])[4]):null;
+  {const i=3,p=ease((t-.54)/.45),x=x0+i*(cw+gap);g.save();g.globalAlpha=p;g.translate(0,30*(1-p));g.fillStyle='#ffffff';g.fillRect(x,y,cw,h);const ok=S&&S.status==='ok',sk=ok&&S.via?S.via:k,today=ok?clNum((holRaw[sk]&&holRaw[sk].by&&holRaw[sk].by[clIso(now)]||[])[4]):null;if(ok&&S.via&&CITIES[S.via])text(g,'AT '+CITIES[S.via][0].toUpperCase(),x+cw/2,y+50,`700 22px ${FF}`,shade(BP(),.12),'center','alphabetic',1.5);
     [['SNOWFALL',today==null||today<=0?'0':today<.05?'T':today.toFixed(1)],['SINCE JULY 1',ok?S.tot.toFixed(1):'--'],['SEASON DEPARTURE',ok&&S.norm!=null?((S.tot-S.norm)>=0?'+':'')+(S.tot-S.norm).toFixed(1)+'"':'--']].forEach(([lb,v],j)=>{const yy=y+110+j*180;text(g,lb,x+cw/2,yy,`800 32px ${FF}`,navy,'center');text(g,v,x+cw/2,yy+90,`800 80px ${FF}`,navy,'center')});g.restore()}
   flatTitleBar(g,sc.title||'Almanac',sc.sub||(CITIES[k]?CITIES[k][0]:''),t)}
 
@@ -4899,7 +4899,12 @@ const clNum=x=>x==='T'?.001:x==='M'||x==null||x===''?null:parseFloat(x);
 const clIso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 function clSeasonStart(d,mo=6){return new Date(d.getMonth()>=mo?d.getFullYear():d.getFullYear()-1,mo,1)}
 const clCache={};
-function clCalc(k,mode){const R=holRawLoad(k);if(R.status!=='ok')return{status:R.status,why:R.why};const key=k+'|'+mode+'|'+clIso(new Date());if(clCache[key])return clCache[key];const by=R.by,today=new Date();today.setHours(0,0,0,0);
+/* Snowfall comes from the nearest NWS climate site that measures snow when the city's own station does not (Lebanon's Muir Army Airfield, for one) */
+const SNOW_SITES=['KMDT','KAVP','KIPT','KERI','KPIT','KABE','KPHL','KBDL','KBDR','KACY','KILG','KBWI','KDCA','KIAD','KALB','KBGM','KSYR','KROC','KBUF','KJFK','KLGA','KEWR','KISP','KBOS','KORH','KPVD','KCON','KBTV','KPWM','KCAR','KHFD'];
+function snowSite(k){const C=CITIES[k];if(!C)return null;let best=null,bd=1.3**2;for(const k2 in STATIONS){if(k2===k||!SNOW_SITES.includes(STATIONS[k2])||!CITIES[k2])continue;const C2=CITIES[k2],d=(C2[1]-C[1])**2+((C2[2]-C[2])*Math.cos(C[1]*Math.PI/180))**2;if(d<bd){bd=d;best=k2}}return best}
+function clCalc(k,mode){const o=clCalc0(k,mode);if(mode!=='season'||o.status!=='ok')return o;const days=Math.round((new Date()-clSeasonStart(new Date()))/864e5)+1;
+  if(o.norm!=null&&o.miss<=days*.5)return o;const k2=snowSite(k);if(!k2)return{status:'fail',why:'nosnow'};const o2=clCalc0(k2,'season');return o2.status==='ok'?Object.assign({},o2,{via:k2}):o2}
+function clCalc0(k,mode){const R=holRawLoad(k);if(R.status!=='ok')return{status:R.status,why:R.why};const key=k+'|'+mode+'|'+clIso(new Date());if(clCache[key])return clCache[key];const by=R.by,today=new Date();today.setHours(0,0,0,0);
   const day=(d,i)=>{const r=by[clIso(d)];return r?clNum(r[i]):null};let out;
   if(mode==='season'){// snowfall since July 1 vs the 1991-2020 average to the same date, plus each month
     const s0=clSeasonStart(today);let tot=0,miss=0,big=0,bigD=null;const mon={};for(let d=new Date(s0);d<=today;d.setDate(d.getDate()+1)){const v=day(d,4);if(v==null){miss++;continue}tot+=v>.001?v:0;const m=d.getMonth();mon[m]=(mon[m]||0)+(v>.001?v:0);if(v>big){big=v;bigD=new Date(d)}}
@@ -4948,9 +4953,9 @@ function renderSeasonFlat(g,sc,t,C){const navy=shade(BP(),-.35),blue=shade(BP(),
     text(g,['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'][m],x+bw/2,base+38,`700 24px ${FF}`,i===curIdx?blue:navy,'center',1)});
   g.fillStyle='#e3e9f3';g.fillRect(X0,base,cw-80,2);
   if(curIdx>=0){const tx=X0+curIdx*bw+bw*frac;g.strokeStyle=ADRED;g.lineWidth=3;g.setLineDash([8,6]);g.beginPath();g.moveTo(tx,ytop-10);g.lineTo(tx,base);g.stroke();g.setLineDash([]);const tl='TODAY',tw2=measure(g,tl,`800 18px ${FF}`)+16;g.fillStyle=ADRED;g.fillRect(tx-tw2/2,ytop-38,tw2,28);text(g,tl,tx,ytop-18,`800 18px ${FF}`,'#ffffff','center')}
-  g.restore();flatTitleBar(g,sc.title||DEF_TITLES['climo:season'],sc.sub||(CITIES[sc.city]?CITIES[sc.city][0]:''),t)}
+  g.restore();flatTitleBar(g,sc.title||DEF_TITLES['climo:season'],sc.sub||(CITIES[sc.city]?CITIES[sc.city][0]:'')+(C.via&&CITIES[C.via]?' · measured at '+CITIES[C.via][0]:''),t)}
 function renderClimo(g,sc,t){blurBg(g,regionFor(sc.city));const mode=sc.src||'season',C=clCalc(sc.city,mode),nm=CITIES[sc.city]?CITIES[sc.city][0]:'';
-  if(C.status!=='ok'){nsMsg(g,C.status==='fail'?(C.why==='nostation'?'No long-term weather station for '+nm:'Station records are not available right now'):'Loading station records');drawHeader(g,sc.title||DEF_TITLES['climo:'+mode]||'Climate',sc.sub||nm,t);return}
+  if(C.status!=='ok'){nsMsg(g,C.status==='fail'?(C.why==='nostation'?'No long-term weather station for '+nm:C.why==='nosnow'?'No station near '+nm+' measures snow':'Station records are not available right now'):'Loading station records');drawHeader(g,sc.title||DEF_TITLES['climo:'+mode]||'Climate',sc.sub||nm,t);return}
   if(mode==='season'&&flatLook()){renderSeasonFlat(g,sc,t,C);return}
   if(mode==='season'){const p=ease((t-.3)/.5),dif=C.norm!=null?C.tot-C.norm:null;g.save();g.globalAlpha=p;glass(g,100,250,560,420,14);
     text(g,'SEASON SO FAR',130,300,`800 26px ${FD}`,'#ffb21e','left','alphabetic',2);if(C.tot<.05){text(g,'NO MEASURABLE',130,380,`800 60px ${FD}`,'#ffffff','left','alphabetic',2);text(g,'SNOW YET',130,440,`800 60px ${FD}`,'#ffffff','left','alphabetic',2)}else text(g,C.tot.toFixed(1)+'"',130,430,`800 128px ${FD}`,'#ffffff','left');
@@ -4973,7 +4978,7 @@ function renderClimo(g,sc,t){blurBg(g,regionFor(sc.city));const mode=sc.src||'se
       {l1:'Typical last spring freeze',l2:'Middle date, 1991–2020',chip:clDate(lm),lv:4},
       {l1:'Typical growing season',l2:'Days between the typical last and first freeze',chip:fm&&lm?Math.round((fm-lm)/864e5)+' DAYS':'--',lv:0}];
     nsList(g,sc,t,rows,(r,x,y,w,h)=>nsRow(g,x,y,w,h,r),{cols:1,foot:'NWS STATION RECORDS VIA ACIS'+(C.name?' · '+String(C.name).toUpperCase():'')})}
-  drawHeader(g,sc.title||DEF_TITLES['climo:'+mode],sc.sub||nm,t)}
+  drawHeader(g,sc.title||DEF_TITLES['climo:'+mode],sc.sub||nm+(C.via&&CITIES[C.via]?' · measured at '+CITIES[C.via][0]:''),t)}
 
 /* ---------- Marine forecast: NWS coastal waters zones, with any marine alerts ---------- */
 const MR_ZONES={ANZ335:'Long Island Sound west of New Haven',ANZ330:'Long Island Sound east of New Haven',ANZ340:'Peconic and Gardiners Bays',ANZ350:'Moriches Inlet to Montauk Point',ANZ355:'Sandy Hook to Fire Island',ANZ430:'Delaware Bay north',ANZ431:'Delaware Bay south',ANZ530:'Chesapeake Bay north of Pooles Island',ANZ531:'Chesapeake Bay, Pooles Island to Sandy Point',ANZ232:'Nantucket Sound',ANZ233:'Vineyard Sound',ANZ234:'Buzzards Bay',ANZ236:'Narragansett Bay'};
