@@ -262,7 +262,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-06 · 277</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-06 · 278</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -4714,7 +4714,9 @@ function showBreaking(a){const el=$('#breaking');el.hidden=false;el.style.border
   const tg=torTag(a);el.querySelector('.bt').textContent=tg==='emergency'?'TORNADO EMERGENCY':'New '+a.event+(tg?' · '+TOR_TAG[tg][2]:'');if(tg==='emergency')el.style.borderColor='#ff2bd6';el.querySelector('.ba').textContent=`${a.area.length>120?a.area.slice(0,120)+'…':a.area} · until ${fmtTime(a.expires.getTime())}`;el._alert=a;beep();
   if(show.settings.breaking&&show.settings.breaking.auto)takeAlert(a,true)}
 /* Seriousness for cut-ins: tornado emergency, then PDS or confirmed tornado, then the national ranking (tornado, extreme wind, severe storm, flash flood ...) */
-function brkRank(a){const tg=typeof torTag==='function'?torTag(a):null;return(tg==='emergency'?-3:tg?-1:0)+(/Emergency/.test(a.headline||'')&&/Flash Flood/.test(a.event)?-0.5:0)+alertRank(a.event)}
+/* Short-fuse warnings (minutes to an hour or two, drawn as storm polygons) outrank long-duration ones for cut-ins, so a snow squall beats a blizzard or ice storm warning that has been in effect for hours */
+const BRK_ORDER=['Tornado Warning','Extreme Wind Warning','Severe Thunderstorm Warning','Flash Flood Warning','Snow Squall Warning','Blizzard Warning','Ice Storm Warning'];
+function brkRank(a){const tg=typeof torTag==='function'?torTag(a):null,i=BRK_ORDER.indexOf(a.event);return(tg==='emergency'?-3:tg?-1:0)+(/Emergency/.test(a.headline||'')&&/Flash Flood/.test(a.event)?-0.5:0)+(i>=0?i:10+alertRank(a.event))}
 function brkLiveAlert(){const sc=show.scenes.find(s=>s.id===show.settings.breakingId),a=sc&&findAlert(sc.alertSel);return a&&a.expires&&a.expires.getTime()>Date.now()?a:null}
 function takeAlert(a,auto){
   // An automatic cut-in never replaces a more serious warning that is still in effect; the new one still runs in the alert crawl
