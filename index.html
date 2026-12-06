@@ -262,7 +262,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-06 · 269</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-06 · 270</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -1843,7 +1843,7 @@ function renderAlmanacFlat(g,sc,t){g.drawImage(contourBg(),0,0,W,H);const k=sc.c
   cols.forEach(([hd,rows],i)=>{const p=ease((t-.3-i*.08)/.45);if(p<=0)return;const x=x0+i*(cw+gap);g.save();g.globalAlpha=p;g.translate(0,30*(1-p));g.fillStyle='#ffffff';g.fillRect(x,y,cw,h);text(g,hd,x+cw/2,y+80,`800 44px ${FF}`,navy,'center');
     rows.forEach(([lb,v],j)=>{const yy=y+170+j*250;text(g,lb,x+cw/2,yy,`700 30px ${FF}`,navy,'center');text(g,v==null?'--':String(v),x+cw/2,yy+140,`800 140px ${FF}`,navy,'center');if(j===0)text(g,'v',x+cw/2,yy+185,`600 22px ${FF}`,navy,'center')});g.restore()});
   {const i=3,p=ease((t-.54)/.45),x=x0+i*(cw+gap);g.save();g.globalAlpha=p;g.translate(0,30*(1-p));g.fillStyle='#ffffff';g.fillRect(x,y,cw,h);const ok=S&&S.status==='ok',today=ok?clNum((holRaw[k]&&holRaw[k].by&&holRaw[k].by[clIso(now)]||[])[4]):null;
-    [['SNOWFALL',today==null?'0':today<.05?'T':today.toFixed(1)],['SINCE JULY 1',ok?S.tot.toFixed(1):'--'],['SEASON DEPARTURE',ok&&S.norm!=null?((S.tot-S.norm)>=0?'+':'')+(S.tot-S.norm).toFixed(1)+'"':'--']].forEach(([lb,v],j)=>{const yy=y+110+j*180;text(g,lb,x+cw/2,yy,`800 32px ${FF}`,navy,'center');text(g,v,x+cw/2,yy+90,`800 80px ${FF}`,navy,'center')});g.restore()}
+    [['SNOWFALL',today==null||today<=0?'0':today<.05?'T':today.toFixed(1)],['SINCE JULY 1',ok?S.tot.toFixed(1):'--'],['SEASON DEPARTURE',ok&&S.norm!=null?((S.tot-S.norm)>=0?'+':'')+(S.tot-S.norm).toFixed(1)+'"':'--']].forEach(([lb,v],j)=>{const yy=y+110+j*180;text(g,lb,x+cw/2,yy,`800 32px ${FF}`,navy,'center');text(g,v,x+cw/2,yy+90,`800 80px ${FF}`,navy,'center')});g.restore()}
   flatTitleBar(g,sc.title||'Almanac',sc.sub||(CITIES[k]?CITIES[k][0]:''),t)}
 
 /* 7-day days: from the shift hour (default 5 PM) today drops off and the list starts tomorrow */
