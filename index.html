@@ -1842,7 +1842,7 @@ function almTodayLo(k,fc){const omT=((data.daily||{})[k]||[]).find(d=>d.date&&is
 function renderAlmanacFlat(g,sc,t){g.drawImage(contourBg(),0,0,W,H);const k=sc.city,now=almDate(sc),ak=k+'|'+now.toDateString();let A=almCache[ak];if(!A)loadAlmanac(k,now);A=almCache[ak]||{};const fc=getDaily(k)[0]||{},S=clCalc(k,'season'),navy=shade(BP(),-.35);
   // Today's low is the calendar-day low (this morning), like the average and record beside it, not tonight's forecast low the 7-day uses
   const past=now.toDateString()!==new Date().toDateString(),N=past?null:almNow(k),O=A.obs;let c1;
-  if(past)c1=[almDayName(now),[['HIGH',O?O.hi:null],['LOW',O?O.lo:null]]];else if(N&&N.status==='ok')c1=['TODAY SO FAR',[['HIGH',N.hi],['LOW',N.lo]]];else{const tLo=almTodayLo(k,fc);c1=['FORECAST',[['HIGH',fc.hi],['LOW',tLo]]]}
+  if(past){let hi=O?O.hi:null,lo=O?O.lo:null;if(hi==null&&A.status&&A.status!=='loading'){const Y=almNow(k,now);if(Y.status==='ok'){hi=Y.hi;lo=Y.lo}}c1=[almDayName(now),[['HIGH',hi],['LOW',lo]]]}else if(N&&N.status==='ok')c1=['TODAY SO FAR',[['HIGH',N.hi],['LOW',N.lo]]];else{const tLo=almTodayLo(k,fc);c1=['FORECAST',[['HIGH',fc.hi],['LOW',tLo]]]}
   const cols=[c1,['AVERAGE',[['HIGH',A.nh],['LOW',A.nl]]],['RECORD',[['HIGH'+(A.rhy?' - '+A.rhy:''),A.rh],['LOW'+(A.rly?' - '+A.rly:''),A.rl]]]];
   const x0=110,gap=22,cw=(W-220-gap*3)/4,y=200,h=600;
   cols.forEach(([hd,rows],i)=>{const p=ease((t-.3-i*.08)/.45);if(p<=0)return;const x=x0+i*(cw+gap);g.save();g.globalAlpha=p;g.translate(0,30*(1-p));g.fillStyle='#ffffff';g.fillRect(x,y,cw,h);text(g,hd,x+cw/2,y+80,`800 44px ${FF}`,navy,'center');
@@ -1852,10 +1852,10 @@ function renderAlmanacFlat(g,sc,t){g.drawImage(contourBg(),0,0,W,H);const k=sc.c
     const mo=now.getMonth(),mode=sc.almCard==='snow'||sc.almCard==='rain'?sc.almCard:(mo>=10||mo<=2||((mo===9||mo===3)&&ok&&S.tot>=.1))?'snow':'rain';let rows;
     if(mode==='snow'){const sk=ok&&S.via?S.via:k,today=ok?clNum((holRaw[sk]&&holRaw[sk].by&&holRaw[sk].by[clIso(now)]||[])[4]):null;if(ok&&S.via&&CITIES[S.via])text(g,'AT '+CITIES[S.via][0].toUpperCase(),x+cw/2,y+50,`700 22px ${FF}`,shade(BP(),.12),'center','alphabetic',1.5);
       rows=[['SNOWFALL',today==null||today<=0?'0':today<.05?'T':today.toFixed(1)],['SINCE JULY 1',ok?S.tot.toFixed(1):'--'],['SEASON DEPARTURE',ok&&S.norm!=null?((S.tot-S.norm)>=0?'+':'')+(S.tot-S.norm).toFixed(1)+'"':'--']]}
-    else{const past2=now.toDateString()!==new Date().toDateString(),N2=past2?null:almNow(k),pt=past2?(A.obs?A.obs.pr:null):(N2&&N2.status==='ok'?N2.pr:null),P=almPrecip(k,'ytd',past2?now:new Date(Date.now()-864e5)),pk=P&&P.status==='ok';
+    else{const past2=now.toDateString()!==new Date().toDateString(),N2=past2?null:almNow(k),pt=past2?(A.obs?A.obs.pr:(()=>{const Y=almNow(k,now);return Y.status==='ok'?Y.pr:null})()):(N2&&N2.status==='ok'?N2.pr:null),pe=past2?now:new Date(Date.now()-864e5);let P=almPrecip(k,'ytd',pe);if(P&&P.status==='fail'&&snowSite(k)){const k3=snowSite(k);P=almPrecip(k3,'ytd',pe);if(P.status==='ok'&&CITIES[k3])text(g,'YEAR AT '+CITIES[k3][0].toUpperCase(),x+cw/2,y+50,`700 22px ${FF}`,shade(BP(),.12),'center','alphabetic',1.5)}const pk=P&&P.status==='ok';
       const fp=v=>v==null?'--':v>0&&v<.005?'T':v.toFixed(2)+'"';rows=[[past2?'PRECIP':'PRECIP TODAY',pt==null&&!past2&&N2&&N2.status==='ok'?'0.00"':fp(pt)],['SINCE JAN 1',pk?P.obs.toFixed(2)+'"':'--'],['YEAR DEPARTURE',pk?(P.dep>=0?'+':'')+P.dep.toFixed(2)+'"':'--']]}
     rows.forEach(([lb,v],j)=>{const yy=y+110+j*180;text(g,lb,x+cw/2,yy,`800 32px ${FF}`,navy,'center');let vf=80;while(vf>48&&measure(g,v,`800 ${vf}px ${FF}`)>cw-30)vf-=4;text(g,v,x+cw/2,yy+90,`800 ${vf}px ${FF}`,navy,'center')});g.restore()}
-  flatTitleBar(g,sc.title||'Almanac',sc.sub||(CITIES[k]?CITIES[k][0]:''),t)}
+  flatTitleBar(g,sc.title||'Almanac',sc.sub||(CITIES[k]?CITIES[k][0]:'')+(A.via&&CITIES[A.via]?' · records at '+CITIES[A.via][0]:''),t)}
 
 /* 7-day days: from the shift hour (default 5 PM) today drops off and the list starts tomorrow */
 function f7Days(sc){if(sc.mode==='custom'&&sc.custom)return customDays(sc);const d=getDaily(sc.city)||[],at=sc.shiftAt==null?17:+sc.shiftAt,n=new Date();if(sc.shiftAt!=='off'&&n.getHours()>=at&&d[0]&&d[0].date.toDateString()===n.toDateString())return d.slice(1);return d}
@@ -3237,18 +3237,18 @@ function almPrecip(k,pd,end){const y=end||new Date(Date.now()-864e5),key=k+'|'+p
     catch(e){A.status='fail';A.t=Date.now();A.why=e&&e.message==='nostation'?'nostation':''}queueThumbs();softInspect('almanac')})();return A}
 /* Today so far: measured high, low and precipitation since midnight at the city's NWS climate station, from its hourly airport reports (IEM), every 10 minutes */
 const almNowC={};
-function almNow(k){const sid=STATIONS[k]||'',st=(placeOf(k)||{}).st;let R=almNowC[k];if(R&&(R.status==='loading'||Date.now()-R.t<600e3))return R;const old=R;R=almNowC[k]=Object.assign({},old||{},{status:old&&old.status==='ok'?'ok':'loading',t:Date.now()});
-  if(!sid){R.status='fail';R.why='no station';return R}
-  const m0=new Date();m0.setHours(0,0,0,0);
+function almNow(k,day){const sid=STATIONS[k]||'',st=(placeOf(k)||{}).st,m0=new Date(day||new Date());m0.setHours(0,0,0,0);const past=m0.toDateString()!==new Date().toDateString(),ck=past?k+'|'+m0.toDateString():k;let R=almNowC[ck];if(R&&(R.status==='loading'||(past&&R.status==='ok')||Date.now()-R.t<600e3))return R;const old=R;R=almNowC[ck]=Object.assign({},old||{},{status:old&&old.status==='ok'?'ok':'loading',t:Date.now()});
+  if(!sid||(past&&Date.now()-m0>6.5*864e5)){R.status='fail';R.why='no station';return R}
+  const m1=new Date(m0);m1.setDate(m1.getDate()+1);
   const done=(o,src)=>{Object.assign(R,o,{status:'ok',src,t:Date.now()});queueThumbs();softInspect('almanac')};
   // 1) NWS: every observation since local midnight; high and low from the temperatures (tenths from the METAR T group when there), precipitation from the hourly P groups
-  fetchJSON(`https://api.weather.gov/stations/${sid}/observations?start=${m0.toISOString()}`,15000).then(j=>{let hi=null,lo=null,pr=null,at=0;
-    (j.features||[]).forEach(f=>{const p=f.properties||{},tv=Date.parse(p.timestamp);if(!isFinite(tv)||tv<m0.getTime())return;const raw=p.rawMessage||'';let c=p.temperature&&p.temperature.value;const tg=raw.match(/\sT([01])(\d{3})([01])(\d{3})/);if(tg)c=(tg[1]==='1'?-1:1)*(+tg[2])/10;
+  fetchJSON(`https://api.weather.gov/stations/${sid}/observations?start=${m0.toISOString()}`+(past?`&end=${m1.toISOString()}`:''),15000).then(j=>{let hi=null,lo=null,pr=null,at=0;
+    (j.features||[]).forEach(f=>{const p=f.properties||{},tv=Date.parse(p.timestamp);if(!isFinite(tv)||tv<m0.getTime()||tv>=m1.getTime())return;const raw=p.rawMessage||'';let c=p.temperature&&p.temperature.value;const tg=raw.match(/\sT([01])(\d{3})([01])(\d{3})/);if(tg)c=(tg[1]==='1'?-1:1)*(+tg[2])/10;
       if(c!=null&&isFinite(c)){const f2=c*9/5+32;hi=hi==null?f2:Math.max(hi,f2);lo=lo==null?f2:Math.min(lo,f2);at=Math.max(at,tv)}
       const pg=raw.match(/\sP(\d{4})(\s|$)/);if(pg&&/^\S+\s+\d{4}5\dZ/.test(raw.replace(/^(METAR|SPECI)\s+/,''))){pr=(pr||0)+(+pg[1])/100}});
     if(hi==null)throw 0;done({hi:Math.round(hi),lo:Math.round(lo),pr,at},'NWS')})
   // 2) IEM currents for the state's ASOS network, then pick the station
-  .catch(()=>st?fetchJSON(`${IEMB}/api/1/currents.json?network=${st}_ASOS`,15000).then(j=>{const d=(j.data||[]).find(x=>x.station===sid.replace(/^K/,''));if(!d||d.max_tmpf==null)throw 0;done({hi:Math.round(d.max_tmpf),lo:d.min_tmpf==null?null:Math.round(d.min_tmpf),pr:d.pday==null?null:+d.pday,at:Date.parse(d.utc_valid)},'IEM')}):Promise.reject())
+  .catch(()=>st&&!past?fetchJSON(`${IEMB}/api/1/currents.json?network=${st}_ASOS`,15000).then(j=>{const d=(j.data||[]).find(x=>x.station===sid.replace(/^K/,''));if(!d||d.max_tmpf==null)throw 0;done({hi:Math.round(d.max_tmpf),lo:d.min_tmpf==null?null:Math.round(d.min_tmpf),pr:d.pday==null?null:+d.pday,at:Date.parse(d.utc_valid)},'IEM')}):Promise.reject())
   .catch(()=>{if(R.status!=='ok'){R.status='fail';R.why='no reports'}R.t=Date.now()-480e3;queueThumbs()});return R}
 async function loadAlmanac(k,day){const now=day||new Date(),key=k+'|'+now.toDateString(),past=now.toDateString()!==new Date().toDateString();if(almCache[key])return almCache[key];const A=almCache[key]={status:'loading',t:Date.now()};
   const p2=n=>String(n).padStart(2,'0'),iso=`${now.getFullYear()}-${p2(now.getMonth()+1)}-${p2(now.getDate())}`,md=iso.slice(5);const sid=(STATIONS[k]||'').replace(/^K/,'');
@@ -3261,7 +3261,8 @@ async function loadAlmanac(k,day){const now=day||new Date(),key=k+'|'+now.toDate
     const sm=rj.smry||[],R6=sm.map(x=>{const f=firstPair(x);return f?{v:f[0],y:f[1].slice(0,4)}:null});const rh=firstPair(sm[0]),rl=firstPair(sm[1]);const nh=parseFloat(row[1]),nl=parseFloat(row[2]);if(isNaN(nh)||isNaN(nl))throw 0;
     const vr=rj.meta&&rj.meta.valid_daterange&&rj.meta.valid_daterange[0]&&rj.meta.valid_daterange[0][0];
     Object.assign(A,{status:'ok',src:'NWS station records'+(rj.meta&&rj.meta.name?' · '+rj.meta.name:nj.meta&&nj.meta.name?' · '+nj.meta.name:'')+(vr?' · records since '+String(vr).slice(0,4):''),nh:Math.round(nh),nl:Math.round(nl),rh:rh&&rh[0],rhy:rh&&rh[1].slice(0,4),rl:rl&&rl[0],rly:rl&&rl[1].slice(0,4),rec:{hi:R6[0],lo:R6[1],pr:R6[2],sn:R6[3],wlo:R6[4],chi:R6[5]}})}
-  catch(e){try{const y=now.getFullYear()-1;const j=await fetchJSON(`https://archive-api.open-meteo.com/v1/archive?latitude=${CITIES[k][1]}&longitude=${CITIES[k][2]}&start_date=1940-01-01&end_date=${y}-12-31&daily=temperature_2m_max,temperature_2m_min&temperature_unit=fahrenheit&timezone=America%2FNew_York`,25000);A.obs=null;
+  catch(e){const k2=snowSite(k);if(k2){const A2=await loadAlmanac(k2,now);if(A2&&A2.status==='ok'&&!/ERA5/.test(A2.src||'')){Object.assign(A,A2,{obs:null,via:k2,src:A2.src+' (nearest NWS climate site)'});queueThumbs();softInspect('almanac');return A}}
+  try{const y=now.getFullYear()-1;const j=await fetchJSON(`https://archive-api.open-meteo.com/v1/archive?latitude=${CITIES[k][1]}&longitude=${CITIES[k][2]}&start_date=1940-01-01&end_date=${y}-12-31&daily=temperature_2m_max,temperature_2m_min&temperature_unit=fahrenheit&timezone=America%2FNew_York`,25000);A.obs=null;
       const d=j.daily;let sh=0,sl=0,n=0,rh=-999,rhy='',rl=999,rly='';d.time.forEach((tm,i)=>{if(tm.slice(5)!==md)return;const hi=d.temperature_2m_max[i],lo=d.temperature_2m_min[i],yr=+tm.slice(0,4);if(hi==null||lo==null)return;if(yr>=1991&&yr<=2020){sh+=hi;sl+=lo;n++}if(hi>rh){rh=hi;rhy=tm.slice(0,4)}if(lo<rl){rl=lo;rly=tm.slice(0,4)}});if(!n)throw 0;
       Object.assign(A,{status:'ok',src:'ERA5 reanalysis since 1940 (not official station records)',nh:Math.round(sh/n),nl:Math.round(sl/n),rh:Math.round(rh),rhy,rl:Math.round(rl),rly})}
     catch(e2){const b=hash(k+md);Object.assign(A,{status:'sample',src:'Sample values. Live records did not load.',nh:Math.round(52+b*6-(now.getMonth()>9?8:0)),nl:Math.round(34+b*5-(now.getMonth()>9?6:0)),rh:Math.round(74+b*6),rhy:String(1950+Math.floor(b*70)),rl:Math.round(14+b*8),rly:String(1900+Math.floor(b*90))})}}
