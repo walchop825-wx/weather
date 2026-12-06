@@ -1,2 +1,4 @@
-for(const u of ['https://mesonet.agron.iastate.edu/api/1/currents.json?station=MDT&network=PA_ASOS','https://mesonet.agron.iastate.edu/api/1/currents.json?network=PA_ASOS','https://mesonet.agron.iastate.edu/json/current.py?station=MDT&network=PA_ASOS']){
- try{const r=await fetch(u,{headers:{'User-Agent':'Mozilla/5.0'}});const t=await r.text();console.log(u,r.status,t.length);try{const j=JSON.parse(t);const d=j.data?(j.data.find(x=>x.station==='MDT')||j.data[0]):j.last_ob;console.log(JSON.stringify(d).slice(0,1500))}catch(e){console.log(t.slice(0,300))}}catch(e){console.log(u,'ERR',e.message,e.cause&&e.cause.code)}}
+const H={'User-Agent':'wgs-probe (walchop825@example.com)','Accept':'application/geo+json'};
+const mid=new Date();const et=new Date(mid.toLocaleString('en-US',{timeZone:'America/New_York'}));const off=mid-et;const m0=new Date(et);m0.setHours(0,0,0,0);const start=new Date(m0.getTime()+off).toISOString();
+const r=await fetch(`https://api.weather.gov/stations/KMDT/observations?start=${start}`,{headers:H});const j=await r.json();console.log(r.status,start,(j.features||[]).length,r.headers.get('access-control-allow-origin'));
+(j.features||[]).forEach(f=>{const p=f.properties;console.log(p.timestamp,p.temperature.value,p.precipitationLastHour.value,p.maxTemperatureLast24Hours.value,p.minTemperatureLast24Hours.value)});
