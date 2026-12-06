@@ -262,7 +262,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-06 · 275</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-06 · 276</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -1851,7 +1851,9 @@ function renderAlmanacFlat(g,sc,t){g.drawImage(contourBg(),0,0,W,H);const k=sc.c
     // Snow card from November through March (and October or April once snow has fallen), precipitation the rest of the year; sc.almCard can pin either
     const mo=now.getMonth(),mode=sc.almCard==='snow'||sc.almCard==='rain'?sc.almCard:(mo>=10||mo<=2||((mo===9||mo===3)&&ok&&S.tot>=.1))?'snow':'rain';let rows;
     if(mode==='snow'){const sk=ok&&S.via?S.via:k,today=ok?clNum((holRaw[sk]&&holRaw[sk].by&&holRaw[sk].by[clIso(now)]||[])[4]):null;if(ok&&S.via&&CITIES[S.via])text(g,'AT '+CITIES[S.via][0].toUpperCase(),x+cw/2,y+50,`700 22px ${FF}`,shade(BP(),.12),'center','alphabetic',1.5);
-      rows=[['SNOWFALL',today==null||today<=0?'0':today<.05?'T':today.toFixed(1)],['SINCE JULY 1',ok?S.tot.toFixed(1):'--'],['SEASON DEPARTURE',ok&&S.norm!=null?((S.tot-S.norm)>=0?'+':'')+(S.tot-S.norm).toFixed(1)+'"':'--']]}
+      // a rainy day in snow season: the first row shows the rain instead of a 0 for snow
+      const pastD=now.toDateString()!==new Date().toDateString(),Nd=almNow(k,pastD?now:undefined),prD=pastD?(A.obs&&A.obs.pr!=null?A.obs.pr:Nd.status==='ok'?Nd.pr:null):Nd.status==='ok'?Nd.pr:null,rainy=!(today>0)&&prD!=null&&prD>=.01;
+      rows=[rainy?[pastD?'PRECIP':'PRECIP TODAY',prD.toFixed(2)+'"']:['SNOWFALL',today==null||today<=0?'0':today<.05?'T':today.toFixed(1)],[rainy?'SNOW SINCE JULY 1':'SINCE JULY 1',ok?S.tot.toFixed(1):'--'],[rainy?'SNOW DEPARTURE':'SEASON DEPARTURE',ok&&S.norm!=null?((S.tot-S.norm)>=0?'+':'')+(S.tot-S.norm).toFixed(1)+'"':'--']]}
     else{const past2=now.toDateString()!==new Date().toDateString(),N2=past2?null:almNow(k),pt=past2?(A.obs?A.obs.pr:(()=>{const Y=almNow(k,now);return Y.status==='ok'?Y.pr:null})()):(N2&&N2.status==='ok'?N2.pr:null),pe=past2?now:new Date(Date.now()-864e5);let P=almPrecip(k,'ytd',pe);if(P&&P.status==='fail'&&snowSite(k)){const k3=snowSite(k);P=almPrecip(k3,'ytd',pe);if(P.status==='ok'&&CITIES[k3])text(g,'YEAR AT '+CITIES[k3][0].toUpperCase(),x+cw/2,y+50,`700 22px ${FF}`,shade(BP(),.12),'center','alphabetic',1.5)}const pk=P&&P.status==='ok';
       const fp=v=>v==null?'--':v>0&&v<.005?'T':v.toFixed(2)+'"';rows=[[past2?'PRECIP':'PRECIP TODAY',pt==null&&!past2&&N2&&N2.status==='ok'?'0.00"':fp(pt)],['SINCE JAN 1',pk?P.obs.toFixed(2)+'"':'--'],['YEAR DEPARTURE',pk?(P.dep>=0?'+':'')+P.dep.toFixed(2)+'"':'--']]}
     rows.forEach(([lb,v],j)=>{const yy=y+110+j*180;text(g,lb,x+cw/2,yy,`800 32px ${FF}`,navy,'center');let vf=80;while(vf>48&&measure(g,v,`800 ${vf}px ${FF}`)>cw-30)vf-=4;text(g,v,x+cw/2,yy+90,`800 ${vf}px ${FF}`,navy,'center')});g.restore()}
