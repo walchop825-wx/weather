@@ -262,7 +262,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-06 · 278</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-06 · 279</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -798,7 +798,7 @@ async function loadLive(force){
   const fetchDaily=async(keys,tz)=>{const o={};for(let i=0;i<keys.length;i+=150){const ks=keys.slice(i,i+150);const j=await fetchJSON(`https://api.open-meteo.com/v1/forecast?${qFor(ks,tz)}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,snowfall_sum&forecast_days=8`,20000);(Array.isArray(j)?j:[j]).forEach((r,n)=>{const d=r.daily;if(!d)return;
       o[ks[n]]=d.time.map((t,x)=>({date:parseLocal(t),code:d.weather_code[x],hi:Math.round(d.temperature_2m_max[x]),lo:Math.round(d.temperature_2m_min[x]),pop:d.precipitation_probability_max[x]??0,snow:+(d.snowfall_sum[x]||0).toFixed(1)}))})}return o};
   const blocked=C.block&&now<C.block;let firstErr=null;
-  const tier=async(name,keys,maxAge,fn,tz,critical)=>{if(!keys.length)return;const c=C[name];const fresh=c&&c.at&&now-c.at<maxAge&&keys.every(k=>c.v&&c.v[k]);
+  const tier=async(name,keys,maxAge,fn,tz,critical)=>{if(!keys.length)return;const c=C[name];const fresh=c&&c.at&&now-c.at<maxAge&&keys.every(k=>c.v&&c.v[k])&&!(name[0]==='d'&&keys.some(k=>Array.isArray(c.v[k])&&c.v[k].length<8));/* daily saved before 8 days were loaded counts as stale */
     if(!fresh&&omLeader&&!(C.block&&Date.now()<C.block)){try{const v=await fn(keys,tz);C[name]={at:now,v:Object.assign({},(c&&c.v)||{},v)}}catch(e){if(/429/.test(String(e&&e.message||e)))C.block=now+60*60e3;firstErr=firstErr||e;if(critical&&!(c&&c.v))throw e}}};
   const T1s=new Set(usedCities()),T1=NA.filter(k=>T1s.has(k)),T2=NA.filter(k=>hs.has(k)&&!T1s.has(k)),T3=COLD;const euOn=omCities().some(k=>CITIES[k][2]>=-30);
   try{
@@ -964,7 +964,9 @@ const pastCut=new WeakMap();
 function dropPast(a){if(!a||!a.length)return a||[];const t=new Date();t.setHours(0,0,0,0);const d0=a[0].date;if(!(d0 instanceof Date)||d0>=t)return a;const c=pastCut.get(a);if(c&&c.t===+t)return c.out;const out=a.filter(d=>!(d.date instanceof Date)||d.date>=t);pastCut.set(a,{t:+t,out});return out}
 // Open-Meteo first; when its saved days run short (old data that could not refresh), the NWS forecast fills in
 function omShort(k){const a=dropPast(data.daily[k]||[]);return a.length<7}
-const baseDaily=k=>{if(show.settings.forecastSource==='nws'&&nws.fc[k])return dropPast(nws.fc[k]);const a=dropPast(data.daily[k]||[]);if(a.length<7&&nws.fc[k]){const b=dropPast(nws.fc[k]);if(b.length>a.length)return b}return a};
+/* NWS covers about 7 days from its first period, so between 5 and 6 PM (after the 7-day moves to tomorrow, before NWS starts with Tonight) it is a day short: later days come from Open-Meteo */
+const nwsPlus=(b,k)=>{const o=dropPast(data.daily[k]||[]),last=b.length?b[b.length-1].date.getTime():0;return b.concat(o.filter(x=>x.date.getTime()>last+12*3600e3))};
+const baseDaily=k=>{if(show.settings.forecastSource==='nws'&&nws.fc[k])return nwsPlus(dropPast(nws.fc[k]),k);const a=dropPast(data.daily[k]||[]);if(a.length<8&&nws.fc[k]){const b=dropPast(nws.fc[k]);if(b.length>a.length)return nwsPlus(b,k)}return a};
 const myFcMap=k=>show.settings.myFcOn!==false&&show.settings.myFc&&show.settings.myFc[k]&&Object.keys(show.settings.myFc[k]).length?show.settings.myFc[k]:null;
 const myNum=x=>x===''||x==null||isNaN(+x)?null:+x;
 /* Snow as shown: a typed amount or range from My forecast (1-3 becomes 1–3"), else the number */
