@@ -263,7 +263,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-06 · 282</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-06 · 283</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -4622,7 +4622,9 @@ function openProgram(){try{if(progWin&&!progWin.closed){progWin.focus();return}p
   const d=progWin.document;d.open();d.write('<!doctype html><meta charset="utf-8"><title>Program Out</title><style>html,body{margin:0;height:100%;background:#000;overflow:hidden;cursor:none}canvas{width:100vw;height:100vh;object-fit:contain;display:block}</style><canvas width="1920" height="1080"></canvas><script>document.addEventListener("dblclick",function(){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()})<\/script>');d.close();
   progCtx=d.querySelector('canvas').getContext('2d');updProgBtn();toast('Program window is open. Drag it to your second screen and double-click it for full screen.')}catch(e){progWin=null;toast('The program window is not available in this view. Open the studio in its own browser tab.')}}
 function updProgBtn(){const b=$('#bProg');if(b){const on=!!(progWin&&!progWin.closed);b.classList.toggle('on',on);b.textContent=on?'Program window: open':'Program window'}}
-function feedProgram(T){if(!progWin)return;if(progWin.closed){progWin=null;progCtx=null;updProgBtn();return}if(!progCtx)return;try{progCtx.setTransform(1,0,0,1,0,0);if(trans)progCtx.drawImage(cv,0,0);else{renderScene(progCtx,scene(),T-sceneStart,{animTele:playing});drawChrome(progCtx,T)}}catch(e){}}
+function feedProgram(T){if(!progWin)return;if(progWin.closed){progWin=null;progCtx=null;updProgBtn();return}if(!progCtx)return;try{progCtx.setTransform(1,0,0,1,0,0);if(trans){progCtx.drawImage(cv,0,0);return}
+  // Draw on a canvas that belongs to this page, then copy it over: the program window's own page has none of the studio fonts loaded, so text drawn there falls back to other fonts (and changed look after every transition)
+  if(!feedProgram.c){feedProgram.c=document.createElement('canvas');feedProgram.c.width=W;feedProgram.c.height=H}const pg=feedProgram.c.getContext('2d');pg.setTransform(1,0,0,1,0,0);renderScene(pg,scene(),T-sceneStart,{animTele:playing});drawChrome(pg,T);progCtx.drawImage(feedProgram.c,0,0)}catch(e){}}
 
 /* ---------- Breaking alert takeover ---------- */
 let seenAlerts=null;
