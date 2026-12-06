@@ -262,7 +262,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-06 · 272</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-06 · 273</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -3231,10 +3231,19 @@ function almPrecip(k,pd,end){const y=end||new Date(Date.now()-864e5),key=k+'|'+p
     catch(e){A.status='fail';A.t=Date.now();A.why=e&&e.message==='nostation'?'nostation':''}queueThumbs();softInspect('almanac')})();return A}
 /* Today so far: measured high, low and precipitation since midnight at the city's NWS climate station, from its hourly airport reports (IEM), every 10 minutes */
 const almNowC={};
-function almNow(k){const sid=(STATIONS[k]||'').replace(/^K/,''),st=(placeOf(k)||{}).st;let R=almNowC[k];if(R&&(R.status==='loading'||Date.now()-R.t<600e3))return R;const old=R;R=almNowC[k]=Object.assign({},old||{},{status:old&&old.status==='ok'?'ok':'loading',t:Date.now()});
-  if(!sid||!st){R.status='fail';return R}
-  fetchJSON(`${IEMB}/api/1/currents.json?station=${sid}&network=${st}_ASOS`,15000).then(j=>{const d=(j.data||[])[0];if(!d||d.max_tmpf==null)throw 0;const lv=new Date(d.local_valid||d.utc_valid);if(lv.toDateString()!==new Date().toDateString())throw 0;
-    Object.assign(R,{status:'ok',hi:Math.round(d.max_tmpf),lo:d.min_tmpf==null?null:Math.round(d.min_tmpf),pr:d.pday==null?null:+d.pday,at:lv.getTime(),t:Date.now()});queueThumbs()}).catch(()=>{if(R.status!=='ok')R.status='fail';R.t=Date.now()-480e3;queueThumbs()});return R}
+function almNow(k){const sid=STATIONS[k]||'',st=(placeOf(k)||{}).st;let R=almNowC[k];if(R&&(R.status==='loading'||Date.now()-R.t<600e3))return R;const old=R;R=almNowC[k]=Object.assign({},old||{},{status:old&&old.status==='ok'?'ok':'loading',t:Date.now()});
+  if(!sid){R.status='fail';R.why='no station';return R}
+  const m0=new Date();m0.setHours(0,0,0,0);
+  const done=(o,src)=>{Object.assign(R,o,{status:'ok',src,t:Date.now()});queueThumbs();softInspect('almanac')};
+  // 1) NWS: every observation since local midnight; high and low from the temperatures (tenths from the METAR T group when there), precipitation from the hourly P groups
+  fetchJSON(`https://api.weather.gov/stations/${sid}/observations?start=${m0.toISOString()}`,15000).then(j=>{let hi=null,lo=null,pr=null,at=0;
+    (j.features||[]).forEach(f=>{const p=f.properties||{},tv=Date.parse(p.timestamp);if(!isFinite(tv)||tv<m0.getTime())return;const raw=p.rawMessage||'';let c=p.temperature&&p.temperature.value;const tg=raw.match(/\sT([01])(\d{3})([01])(\d{3})/);if(tg)c=(tg[1]==='1'?-1:1)*(+tg[2])/10;
+      if(c!=null&&isFinite(c)){const f2=c*9/5+32;hi=hi==null?f2:Math.max(hi,f2);lo=lo==null?f2:Math.min(lo,f2);at=Math.max(at,tv)}
+      const pg=raw.match(/\sP(\d{4})(\s|$)/);if(pg&&/^\S+\s+\d{4}5\dZ/.test(raw.replace(/^(METAR|SPECI)\s+/,''))){pr=(pr||0)+(+pg[1])/100}});
+    if(hi==null)throw 0;done({hi:Math.round(hi),lo:Math.round(lo),pr,at},'NWS')})
+  // 2) IEM currents for the state's ASOS network, then pick the station
+  .catch(()=>st?fetchJSON(`${IEMB}/api/1/currents.json?network=${st}_ASOS`,15000).then(j=>{const d=(j.data||[]).find(x=>x.station===sid.replace(/^K/,''));if(!d||d.max_tmpf==null)throw 0;done({hi:Math.round(d.max_tmpf),lo:d.min_tmpf==null?null:Math.round(d.min_tmpf),pr:d.pday==null?null:+d.pday,at:Date.parse(d.utc_valid)},'IEM')}):Promise.reject())
+  .catch(()=>{if(R.status!=='ok'){R.status='fail';R.why='no reports'}R.t=Date.now()-480e3;queueThumbs()});return R}
 async function loadAlmanac(k,day){const now=day||new Date(),key=k+'|'+now.toDateString(),past=now.toDateString()!==new Date().toDateString();if(almCache[key])return almCache[key];const A=almCache[key]={status:'loading',t:Date.now()};
   const p2=n=>String(n).padStart(2,'0'),iso=`${now.getFullYear()}-${p2(now.getMonth()+1)}-${p2(now.getDate())}`,md=iso.slice(5);const sid=(STATIONS[k]||'').replace(/^K/,'');
   try{if(!sid)throw 0;const acis=p=>fetchJSON('https://data.rcc-acis.org/StnData?params='+encodeURIComponent(JSON.stringify(p)),12000);
