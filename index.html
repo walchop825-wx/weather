@@ -262,7 +262,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-06 · 276</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-06 · 277</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -4712,8 +4712,13 @@ function speakAlert(a,force){const st=show.settings;if(!('speechSynthesis' in wi
   const txt=alertSpeech(a);setTimeout(()=>{say(txt);if(st.voiceTwice)say('Again. '+txt)},force?0:1200);return true}
 function showBreaking(a){const el=$('#breaking');el.hidden=false;el.style.borderColor=alertColor(a.event);
   const tg=torTag(a);el.querySelector('.bt').textContent=tg==='emergency'?'TORNADO EMERGENCY':'New '+a.event+(tg?' · '+TOR_TAG[tg][2]:'');if(tg==='emergency')el.style.borderColor='#ff2bd6';el.querySelector('.ba').textContent=`${a.area.length>120?a.area.slice(0,120)+'…':a.area} · until ${fmtTime(a.expires.getTime())}`;el._alert=a;beep();
-  if(show.settings.breaking&&show.settings.breaking.auto)takeAlert(a)}
-function takeAlert(a){
+  if(show.settings.breaking&&show.settings.breaking.auto)takeAlert(a,true)}
+/* Seriousness for cut-ins: tornado emergency, then PDS or confirmed tornado, then the national ranking (tornado, extreme wind, severe storm, flash flood ...) */
+function brkRank(a){const tg=typeof torTag==='function'?torTag(a):null;return(tg==='emergency'?-3:tg?-1:0)+(/Emergency/.test(a.headline||'')&&/Flash Flood/.test(a.event)?-0.5:0)+alertRank(a.event)}
+function brkLiveAlert(){const sc=show.scenes.find(s=>s.id===show.settings.breakingId),a=sc&&findAlert(sc.alertSel);return a&&a.expires&&a.expires.getTime()>Date.now()?a:null}
+function takeAlert(a,auto){
+  // An automatic cut-in never replaces a more serious warning that is still in effect; the new one still runs in the alert crawl
+  if(auto){const cur=brkLiveAlert();if(cur&&cur.id!==a.id&&brkRank(cur)<brkRank(a)){toast(a.event+' came in. '+cur.event+' stays on air because it is more serious.');return}}
   if(a.test&&!show.settings.brkTest){const ex=show.scenes.find(s=>s.id===show.settings.breakingId);show.settings.brkTest={created:!ex,sceneId:ex?ex.id:null,prev:ex?JSON.stringify(ex):null,prevIdx:ex?show.scenes.indexOf(ex):-1,prevTicker:show.settings.tickerOverride?JSON.stringify(show.settings.tickerOverride):null}}
   if(!findAlert(a.id))alerts.list.push(a);const sts=a.states||[];const region=sts.includes('PA')?'pa':sts.includes('CT')?'ct':'us';
   let sc=show.scenes.find(s=>s.id===show.settings.breakingId);if(!sc){sc=newScene('radar',{region,title:'Breaking Weather'});show.scenes.unshift(sc);show.settings.breakingId=sc.id}
@@ -5927,7 +5932,7 @@ let cued=null,recVert=null;
 const PARTS=[['morning','Morning 5-11'],['afternoon','Afternoon 11-5'],['evening','Evening 5-11'],['overnight','Overnight 11-5']];
 function partNow(){const h=new Date().getHours();return h>=5&&h<11?'morning':h>=11&&h<17?'afternoon':h>=17&&h<23?'evening':'overnight'}
 function sceneEmpty(sc){try{if(sc.type==='closings')return!closingsList().length;if(sc.type==='totals'){const r=totRows(sc);return r.status!=='loading'&&!r.rows.length}if(sc.type==='cams')return camD.status!=='idle'&&camD.status!=='loading'&&!camPick(sc).length;if(sc.type==='launches'){const R=nsRx['launches.json'];return!!(R&&R.status==='ok'&&R.d&&!(R.d.launches||[]).length)}if(sc.type==='airdelay'&&sc.mode==='all')return faa.status==='ok'&&!faaRows(sc).length;if(sc.type==='spaghetti')return trk.status==='ok'&&!trk.storms.length;if(sc.type==='tropics'||sc.type==='quake'){}}catch(e){}return false}
-function chanPlayable(sc){if(!sc)return false;const p=sc.parts;if(p&&p.length&&!p.includes(partNow()))return false;if(show.settings.chSkip!==false&&sceneEmpty(sc))return false;return true}
+function chanPlayable(sc){if(!sc)return false;if(sc.id===show.settings.breakingId&&!brkLiveAlert()&&!(show.settings.brkTest&&show.settings.brkTest.sceneId===sc.id))return false;const p=sc.parts;if(p&&p.length&&!p.includes(partNow()))return false;if(show.settings.chSkip!==false&&sceneEmpty(sc))return false;return true}
 function chanNext(from){const n=show.scenes.length;for(let k=1;k<=n;k++){const i=(from+k)%n;if(chanPlayable(show.scenes[i]))return i}return(from+1)%n}
 const chanHold=()=>{const st=show.settings;return st.chOn&&st.chHoldUntil>Date.now()&&scene()&&scene().id===st.breakingId};
 const nextIdx=()=>cued!=null&&cued<show.scenes.length?cued:show.settings.chOn?chanNext(cur):(cur+1)%show.scenes.length;
