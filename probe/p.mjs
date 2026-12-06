@@ -1,5 +1,12 @@
-const P={west:-84.6,east:-70.6,north:43.9,south:38.0};const lat=[],lon=[];for(let j=0;j<13;j++)for(let i=0;i<22;i++){lat.push(+(P.north-(P.north-P.south)*j/12).toFixed(3));lon.push(+(P.west+(P.east-P.west)*i/21).toFixed(3))}
-for(const [m,v,h] of [['gfs_seamless','temperature_2m,dew_point_2m,wind_gusts_10m,pressure_msl',168],['ecmwf_ifs025','cape,lifted_index,wind_speed_10m,wind_direction_10m,wind_speed_500hPa,wind_direction_500hPa',168],['gfs_hrrr','precipitation,snowfall,weather_code',48]]){
- const u=`https://api.open-meteo.com/v1/forecast?latitude=${lat.join(',')}&longitude=${lon.join(',')}&hourly=${v}&models=${m}&forecast_hours=${h}&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=GMT`;
- const t=Date.now();try{const r=await fetch(u);const txt=await r.text();console.log(m,r.status,u.length,txt.length,Date.now()-t,'ms',txt.slice(0,160).replace(/\n/g,' '));
- if(r.ok){const j=JSON.parse(txt);const a=Array.isArray(j)?j:[j];console.log(' n',a.length,'hrs',a[0].hourly.time.length,'nonnull',v.split(',').map(k=>k+':'+a[100].hourly[k].filter(x=>x!=null).length).join(' '))}}catch(e){console.log(m,'ERR',e.message)}}
+import { chromium } from 'playwright';
+for(const u of ['https://www.511pa.com/map/Cctv/4691','https://ctroads.org/map/Cctv/308']){try{const r=await fetch(u+'?t=1',{headers:{'Origin':'http://localhost:8080'}});console.log(u,r.status,r.headers.get('content-type'),r.headers.get('access-control-allow-origin'),r.headers.get('x-cache'),(await r.arrayBuffer()).byteLength)}catch(e){console.log(u,'ERR',e.message)}}
+const b=await chromium.launch();const p=await b.newPage({viewport:{width:1600,height:1000}});
+p.on('console',m=>{if(/cam|Cctv|CORS|Failed/i.test(m.text()))console.log('CONSOLE',m.text().slice(0,200))});
+p.on('requestfailed',r=>{if(/Cctv/.test(r.url()))console.log('FAIL',r.url().slice(0,80),r.failure()&&r.failure().errorText)});
+p.on('response',r=>{if(/Cctv/.test(r.url()))console.log('RESP',r.status(),r.url().slice(0,70),r.headers()['access-control-allow-origin'])});
+await p.goto('http://localhost:8080/index.html');await p.waitForTimeout(4000);await p.click('#bStarter').catch(()=>{});
+await p.evaluate(()=>{const sc=newScene('cams',{city:'harrisburg'});show.scenes=[sc];goTo(0)});await p.waitForTimeout(15000);
+console.log(await p.evaluate(()=>JSON.stringify(Object.entries(camImg).slice(0,6).map(([k,v])=>[k,v.st||v.status,!!v.img,v.err,v.tries]))));
+await p.screenshot({path:'shots/cams.png',clip:{x:0,y:0,width:1150,height:660}});
+await p.evaluate(()=>{const sc=newScene('cams',{city:'windsorlocks'});show.scenes=[sc];goTo(0)});await p.waitForTimeout(12000);
+await p.screenshot({path:'shots/cams2.png',clip:{x:0,y:0,width:1150,height:660}});await b.close();
