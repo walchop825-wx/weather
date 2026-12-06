@@ -262,7 +262,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-06 · 280</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-06 · 281</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -1298,7 +1298,7 @@ function euCountryAt(sc,lon,lat){if(sc.euWarn===false||!worldGeo)return null;let
 const DEF_TITLES={planner:"Today's Planner",whenneed:'When, Impact, Need',impactcards:'Weather Headlines',daypanel:'Tomorrow','daypanel:today':'Today','daypanel:tonight':'Tonight','daypanel:tomorrow':'Tomorrow',rail:'Train Status','rail:station':'Amtrak Trains','rail:routes':'Amtrak Routes','rail:septa':'SEPTA Regional Rail',hwycommute:'Highway Commute',climo:'Climate','climo:season':'Season Snowfall','climo:streaks':'Weather Streaks','climo:freeze':'Freeze Dates',marine:'Marine Forecast',uv:'UV Index',solunar:'Fishing and Hunting Forecast',launches:'Rocket Launches',iss:'Space Station Passes',airdelay:'Airport Delays',towns:'Town By Town',trend:'Forecast Trend',seasonal:'Seasonal Outlook',history:'On This Date',garden:'Garden And Farm','storm:winter':'Winter Storm Coverage','storm:severe':'Severe Storm Coverage','storm:flood':'Flooding Rain Coverage','storm:tropical':'Tropical Storm Coverage',holtravel:'Holiday Travel Forecast',aurora:'Northern Lights Outlook',smoke:'Wildfire Smoke',quake:'Earthquake Report',briefing:'Weather Briefing','briefing:rain':'Rain Briefing','briefing:snow':'Snow Briefing','briefing:blizzard':'Blizzard Briefing','briefing:ice':'Ice Briefing','briefing:mix':'Wintry Mix Briefing','briefing:severe':'Severe Storm Briefing','briefing:wind':'Wind Briefing','briefing:heat':'Heat Briefing','briefing:cold':'Cold Briefing','briefing:flood':'Flood Briefing','briefing:fog':'Fog Briefing','briefing:tropical':'Tropical Briefing','briefing:nice':'Nice Weather Briefing',bottomline:'The Bottom Line',impacts:'Weather Impacts','history:holiday':'Holiday Weather History','radar:future':'Future Radar','radar:none':'Weather Alerts','radar:sitevel':'Single Site Radar','radar:satir':'Satellite','nwsmap:spc':'Severe Weather Outlook','nwsmap:fire':'Fire Weather Outlook','nwsmap:nhc':'Tropical Update','nwsmap:nhc7':'Tropical Outlook','nwsmap:fronts':'Weather Map','nwsmap:cpc':'Hazards Outlook',event:'Event Forecast','event:football':'Friday Night Football','event:commute':'Commute Forecast','event:busstop':'Bus Stop Forecast','event:weekend':'Weekend Planner','event:custom':'Event Forecast','nwsmap:snowdepth':'Snow Depth',wxmap:'Weather Map',drought:'Drought Monitor','wxmap:change':'Temperature Change','wxmap:dew':'Dew Point','wxmap:aqi':'Air Quality','wxmap:freeze':'Frost and Freeze','wxmap:snowprob':'Snow Chances','wxmap:departure':'Departure From Average','wxmap:outage':'Power Outage Threat','wxmap:gusts':'Forecast Wind Gusts','wxmap:wind':'Current Winds','wxmap:fwind':'Future Winds','wxmap:cape':'Storm Fuel','wxmap:vis':'Visibility','wxmap:clouds':'Cloud Cover','wxmap:uv':'UV Index','wxmap:snowdepth':'Snow On The Ground','wxmap:soil':'Soil Temperature',survey:'Damage Survey',stormreports:'Storm Reports',gusts:'Measured Wind Gusts',outages:'Power Outages',roads:'Road Conditions','snowfall:reports':'Observed Snowfall','rainfall:mrms':'Radar Estimated Rainfall','snowfall:mrms':'Radar Estimated Snowfall',timeline:'Storm Timeline',hourly:'Hour by Hour',meteo:'Meteogram',cams:'Traffic Cameras',totals:'Rain Totals',tides:'Tides and Water Temps',snowday:'Snow Day Predictor',spaghetti:'Spaghetti Models',almanac:'Almanac',rivers:'River Levels',impact:'Storm Impact',closings:'Closings and Delays',nwsmap:'NWS Outlook',snowfall:'Future Snowfall',rainfall:'Rainfall Forecast',futuremap:'Futurecast',winter:'Winter Storm Severity',ustemps:'National Temperatures',travel:'Travel Forecast',extremes:'National Extremes',temps:'Current Temperatures',conditions:'Right Now',forecast7:'7-Day Forecast',models:'Model Comparison',snow:'Snowfall Forecast',radar:'Doppler Radar'};
 const TYPE_NAMES={planner:'Day planner',whenneed:'When, impact, need',impactcards:'Weather headlines',daypanel:'Day panel',rail:'Train status',hwycommute:'Highway commute',climo:'Climate records',marine:'Marine forecast',uv:'UV index',solunar:'Fishing and hunting',launches:'Rocket launches',iss:'Space station passes',airdelay:'Airport delays',towns:'Town by town',roads:'Road conditions',impacts:'Impacts',trend:'Forecast trend',seasonal:'Seasonal outlook',history:'On this date',garden:'Garden and farm',holtravel:'Holiday travel',aurora:'Northern lights',smoke:'Smoke',quake:'Earthquakes',briefing:'Briefing',bottomline:'Bottom line',event:'Event forecast',wxmap:'Weather map',drought:'Drought',survey:'Damage survey',stormreports:'Storm reports',gusts:'Measured wind gusts',outages:'Power outages',timeline:'Timeline',hourly:'Hour by hour',meteo:'Meteogram',cams:'Traffic cameras',totals:'Totals list',tides:'Tides',snowday:'Snow day',spaghetti:'Spaghetti models',almanac:'Almanac',rivers:'Rivers',impact:'Impact meter',closings:'Closings',nwsmap:'NWS outlook',snowfall:'Model snow',rainfall:'Rainfall',futuremap:'Future map',winter:'Winter',ustemps:'National temps',travel:'Travel',extremes:'Extremes',temps:'Temps map',conditions:'Conditions',forecast7:'7-Day',models:'Models',snow:'Snow map',radar:'Radar'};
 function newScene(type,o={}){
-  const sc=Object.assign({id:uid(),type,title:'',sub:'',duration:type==='radar'?10:8,region:'pa',city:'harrisburg',tele:[]},o);
+  const sc=Object.assign({id:uid(),type,title:'',sub:'',duration:type==='radar'?10:8,region:'paonly',city:'harrisburg',tele:[]},o);
   if(type==='temps'){sc.hidden=sc.hidden||[];if(!sc.offsets)declutter(sc)}
   if(type==='models'){sc.v=sc.v||'temp';sc.hours=sc.hours||72;sc.show=sc.show||MODELS.filter(m=>!m.x).map(m=>m.id)}
   if(type==='snow'){sc.bands=sc.bands||[];sc.totals=sc.totals||[];sc.guide=sc.guide||'editor';sc.src=sc.src||'consensus';sc.clip=sc.clip===true||sc.clip===undefined?(REGIONS[sc.region]?.isolate?'state':'land'):sc.clip===false?'none':sc.clip==='pa'?'state':sc.clip;sc.cities=sc.cities!==false;if(!sc.sub)sc.sub='Next 72 Hours'}
@@ -1336,7 +1336,7 @@ function newScene(type,o={}){
   if(type==='wxmap'){sc.kind=sc.kind||'change';sc.clip=sc.clip||(REGIONS[sc.region]?.isolate?'state':'land');sc.labels=sc.labels||[];sc.duration=o.duration||8}
   if(type==='drought'){sc.clip=sc.clip||(REGIONS[sc.region]?.isolate?'state':'land');sc.labels=sc.labels||[];sc.duration=o.duration||8}
   if(type==='survey'){sc.days=sc.days||14;sc.svArea=sc.svArea||'us';sc.labels=sc.labels||[];sc.duration=o.duration||10;sc.cityList=sc.cityList||[]}
-  if(type==='aurora'){sc.region=o.region&&o.region!=='pa'?o.region:'us';if(!o.view&&sc.region==='us')sc.view={lon:-86,lat:46,latSpan:30};sc.labels=sc.labels||[];sc.duration=o.duration||12}
+  if(type==='aurora'){sc.region=o.region&&o.region!=='pa'&&o.region!=='paonly'?o.region:'us';if(!o.view&&sc.region==='us')sc.view={lon:-86,lat:46,latSpan:30};sc.labels=sc.labels||[];sc.duration=o.duration||12}
   if(type==='smoke'){sc.hour=sc.hour||0;sc.labels=sc.labels||[];sc.duration=o.duration||10}
   if(type==='spaghetti'){if(!o.region)sc.region='atl';sc.labels=sc.labels||[];sc.duration=o.duration||10}
   if(type==='cams'){sc.camN=sc.camN||4;sc.duration=o.duration||10}
@@ -1366,8 +1366,8 @@ function defaultShow(){
     newScene('snow',{region:'paonly',sub:'Thursday'}),
     newScene('snow',{region:'epa',sub:'Thursday'}),
     newScene('snow',{region:'ct',sub:'Next 72 Hours'}),
-    newScene('snowfall',{region:'pa'}),
-    newScene('rainfall',{region:'pa'}),
+    newScene('snowfall',{region:'paonly'}),
+    newScene('rainfall',{region:'paonly'}),
     newScene('forecast7',{city:'harrisburg'}),
     newScene('radar',{region:'us'}),newScene('ustemps'),newScene('travel'),newScene('extremes')
   ]};
@@ -1405,9 +1405,9 @@ if(!show.settings.nationalAdded){
   show.settings.nationalAdded=true;save();
 }
 if(!show.settings.euAdded){show.scenes.push(newScene('radar',{region:'eu',title:'European Radar'}),newScene('temps',{region:'eu',title:'Across Europe'}));show.settings.euAdded=true;save()}
-if(!show.settings.rainAdded){const i=show.scenes.map(x=>x.type).lastIndexOf('snow');show.scenes.splice(i<0?show.scenes.length:i+1,0,newScene('rainfall',{region:'pa'}));show.settings.rainAdded=true;save()}
+if(!show.settings.rainAdded){const i=show.scenes.map(x=>x.type).lastIndexOf('snow');show.scenes.splice(i<0?show.scenes.length:i+1,0,newScene('rainfall',{region:'paonly'}));show.settings.rainAdded=true;save()}
 if(!show.settings.autoRatio){show.scenes.forEach(x=>{if(x.type==='snowfall'&&(x.ratio===10||x.ratio==null))x.ratio='auto'});show.settings.autoRatio=true;save()}
-if(!show.settings.snowfallAdded){const i=show.scenes.findIndex(x=>x.type==='rainfall');show.scenes.splice(i<0?show.scenes.length:i,0,newScene('snowfall',{region:'pa'}));show.settings.snowfallAdded=true;save()}
+if(!show.settings.snowfallAdded){const i=show.scenes.findIndex(x=>x.type==='rainfall');show.scenes.splice(i<0?show.scenes.length:i,0,newScene('snowfall',{region:'paonly'}));show.settings.snowfallAdded=true;save()}
 if(!show.settings.usLayout3){show.scenes.filter(s=>s.type==='temps'&&s.region==='us').forEach(s=>{s.hidden=s.hidden||[];declutter(s)});show.settings.usLayout3=true;show.settings.usLayout2=true;save()}
 if(!show.settings.usLayout2){show.scenes.filter(s=>s.type==='temps'&&s.region==='us').forEach(s=>{s.hidden=s.hidden||[];declutter(s)});show.settings.usLayout2=true;save()}
 if(!show.settings.ctMapAdded){
@@ -2500,7 +2500,7 @@ function sceneAt(sc0,v){const rk=regionForView(sc0.region,v);return rk===sc0.reg
 const radarCtl={id:null,paused:false,fi:0,nF:0,shown:'',drag:false};
 /* loop timing with pause points: frame index at time t */
 function loopIdx(t,t0,N,spd,isStop,hold,endHold){const d=[];let T=0;for(let i=0;i<N;i++){d.push(T);T+=spd+(isStop(i)?hold:0)+(i===N-1?endHold:0)}const u=Math.max(0,t-t0)%T;for(let k=0;k<N;k++){if(u<(k+1<N?d[k+1]:T))return{i:k,T}}return{i:N-1,T}}
-function addFutRadar(){const cs=scene();const sc=newScene('radar',{region:cs&&cs.region||'pa'});sc.product='future';sc.title='Future Radar';addScenes([sc])}
+function addFutRadar(){const cs=scene();const sc=newScene('radar',{region:cs&&cs.region||'paonly'});sc.product='future';sc.title='Future Radar';addScenes([sc])}
 function futLoopLen(sc){const FR=futRange(sc),st=new Set((sc.futStops||[]).map(Number));return loopIdx(0,0,FR.e-FR.s+1,+sc.futSpd||.6,i=>st.has(FR.s+i),+sc.futHold||2,1.8).T}
 function futRange(sc){let a=Math.max(0,Math.min(17,Math.round(+sc.futS||0))),b=sc.futE!=null?Math.round(+sc.futE):18;b=Math.max(a+1,Math.min(18,b));return{s:a,e:b}}
 function radFi(sc,nF,fi){const c=radarCtl;return c.paused&&c.id===sc.id&&nF>1?Math.max(0,Math.min(nF-1,c.fi)):fi}
@@ -5902,7 +5902,7 @@ $('#bLoop').addEventListener('click',e=>{show.settings.loop=!show.settings.loop;
 $('#bPng').addEventListener('click',exportPng);$('#bRec').addEventListener('click',startRec);
 $('#bRefresh').addEventListener('click',()=>{for(const k in radarImgs)delete radarImgs[k];refresh.force=true;refresh()});
 $('#bSafe').addEventListener('click',e=>{const s=$('#safe');s.hidden=!s.hidden;e.currentTarget.classList.toggle('on',!s.hidden)});
-$('#bAdd').addEventListener('click',()=>{const t=$('#addType').value;const sc=newScene(t,{region:'pa',city:show.settings.bugCity||'harrisburg'});addScenes([sc])});
+$('#bAdd').addEventListener('click',()=>{const t=$('#addType').value;const sc=newScene(t,{region:'paonly',city:show.settings.bugCity||'harrisburg'});addScenes([sc])});
 document.addEventListener('keydown',e=>{
   if(e.target.closest('input,textarea,select'))return;if(e.key==='Enter'&&e.target.closest('button,[role=button],a'))return;
   if(e.key===' '){e.preventDefault();$('#bPlay').click()}
@@ -5996,7 +5996,7 @@ const MV_FIELDS={
   cape:{n:'CAPE (storm fuel)',g:'svr',u:'J/kg',get:(D,i,h)=>D.cape[i][h],col:v=>MV_STOPS([[100,[120,200,120]],[500,[240,220,60]],[1000,[240,150,40]],[2000,[220,40,40]],[3000,[200,60,200]],[4500,[250,200,250]]],v),leg:[[[120,200,120],'100'],[[240,220,60],'500'],[[240,150,40],'1000'],[[220,40,40],'2000'],[[200,60,200],'3000'],[[250,200,250],'4500']],fmt:v=>Math.round(v)},
   li:{n:'Lifted index',g:'svr',u:'',get:(D,i,h)=>D.lifted_index[i][h],col:v=>v>0?null:MV_STOPS([[0,[240,220,60]],[2,[240,150,40]],[4,[220,40,40]],[6,[200,60,200]],[8,[250,200,250]]],-v),leg:[[[240,220,60],'0'],[[240,150,40],'-2'],[[220,40,40],'-4'],[[200,60,200],'-6'],[[250,200,250],'-8']],fmt:v=>v.toFixed(0)},
   shear:{n:'Wind shear, surface to 500 mb',g:'svr',u:'kt',get:(D,i,h)=>{const a=D.wind_speed_10m[i][h],ad=D.wind_direction_10m[i][h],b=D.wind_speed_500hPa[i][h],bd=D.wind_direction_500hPa[i][h];if([a,ad,b,bd].some(x=>x==null))return null;const r=Math.PI/180,u=b*Math.sin(bd*r)-a*Math.sin(ad*r),w=b*Math.cos(bd*r)-a*Math.cos(ad*r);return Math.hypot(u,w)*.869},col:v=>MV_STOPS([[20,[130,190,230]],[30,[60,200,120]],[40,[240,210,60]],[50,[240,130,40]],[60,[220,40,40]],[75,[200,60,200]]],v),leg:[[[130,190,230],'20'],[[60,200,120],'30'],[[240,210,60],'40'],[[240,130,40],'50'],[[220,40,40],'60'],[[200,60,200],'75']],fmt:v=>Math.round(v)}};
-const MV={m:'gfs_seamless',r:'pa',f:'temp',h:0,step:3,play:false,cache:{},nx:22,ny:13,cv:null,timer:null};
+const MV={m:'gfs_seamless',r:'paonly',f:'temp',h:0,step:3,play:false,cache:{},nx:22,ny:13,cv:null,timer:null};
 function mvKey(){return MV.m+'|'+MV.r+'|'+MV_FIELDS[MV.f].g}
 function mvGrid(rk){const P=proj(rk),pad=.08,lw=P.east-P.west,lh=P.north-P.south,W0=P.west-lw*pad,E0=P.east+lw*pad,N0=P.north+lh*pad,S0=P.south-lh*pad,lat=[],lon=[];
   for(let j=0;j<MV.ny;j++)for(let i=0;i<MV.nx;i++){lat.push(+(N0-(N0-S0)*j/(MV.ny-1)).toFixed(3));lon.push(+(W0+(E0-W0)*i/(MV.nx-1)).toFixed(3))}return{W0,E0,N0,S0,lat,lon}}
@@ -6082,7 +6082,7 @@ function renderStory(){const el=$('#storyBody');if(!el)return;storyCache=storyId
   el.querySelectorAll('[data-si]').forEach(b=>b.addEventListener('click',()=>{const x=storyCache[+b.dataset.si];if(x)addScenes(x.make())}))}
 function openStory(){const p=$('#storyPop');p.hidden=!p.hidden;if(!p.hidden){renderStory();setTimeout(()=>{if(!p.hidden)renderStory()},2500);setTimeout(()=>{if(!p.hidden)renderStory()},7000)}}
 function addScenes(list,at=cur+1){at=Math.min(at,show.scenes.length);list.forEach((sc,i)=>show.scenes.splice(at+i,0,sc));save();goTo(at);toast(list.length>1?list.length+' scenes added.':'Scene added.')}
-function baseOpts(){const c=show.settings.bugCity||'harrisburg';return{city:c,region:regionFor(c)==='us'?'pa':regionFor(c)}}
+function baseOpts(){const c=show.settings.bugCity||'harrisburg',r=regionFor(c);return{city:c,region:r==='us'||r==='pa'?'paonly':r}}
 const TEMPLATES=[['Morning Show','Temps, conditions, radar, hour by hour, 7-day and almanac',()=>{const b=baseOpts();return[newScene('temps',{region:b.region}),newScene('conditions',{city:b.city}),newScene('radar',{region:b.region}),newScene('hourly',{city:b.city}),newScene('forecast7',{city:b.city}),newScene('almanac',{city:b.city})]}],
   ['Winter Storm','Radar, model snow, your snow map, timeline, NWS severity, impact, closings and 7-day',()=>{const b=baseOpts();return[newScene('radar',{region:b.region}),newScene('snowfall',{region:b.region}),newScene('snow',{region:b.region,sub:'Next 72 Hours'}),newScene('timeline',{region:b.region}),newScene('winter',{region:b.region}),newScene('impact',{region:b.region,level:3}),newScene('closings',{region:b.region}),newScene('forecast7',{city:b.city})]}],
   ['Severe Day','SPC outlook, radar, timeline, hour by hour and 7-day',()=>{const b=baseOpts();return[newScene('nwsmap',{svc:'spc',region:'us'}),newScene('nwsmap',{svc:'spc',region:b.region,title:'Severe Risk'}),newScene('radar',{region:b.region}),newScene('stormreports',{region:b.region}),newScene('timeline',{region:b.region}),newScene('hourly',{city:b.city}),newScene('forecast7',{city:b.city})]}],
@@ -6114,7 +6114,7 @@ function stormRundown(kind,o){const reg=o.region||'pa',city=o.city||show.setting
   if(kind==='winter'){out.push(newScene('futuremap',{region:reg,v:'ptype',hours:48}),newScene('snowfall',{region:reg}),newScene('winter',{region:reg}),newScene('closings',{region:reg,city}))}
   if(kind==='severe'){out.push(newScene('radar',{region:reg}),newScene('futuremap',{region:reg,v:'ptype',hours:24}),newScene('stormreports',{region:reg}),newScene('wxmap',{region:reg,kind:'gusts'}))}
   if(kind==='flood'){out.push(newScene('radar',{region:reg}),newScene('rainfall',{region:reg}),newScene('rivers',{region:reg,city}))}
-  if(kind==='tropical'){out.push(newScene('nwsmap',{region:reg==='pa'?'us':reg,svc:'nhc'}),newScene('rainfall',{region:reg}),newScene('wxmap',{region:reg,kind:'gusts'}),newScene('wxmap',{region:reg,kind:'outage'}))}
+  if(kind==='tropical'){out.push(newScene('nwsmap',{region:reg==='pa'||reg==='paonly'?'us':reg,svc:'nhc'}),newScene('rainfall',{region:reg}),newScene('wxmap',{region:reg,kind:'gusts'}),newScene('wxmap',{region:reg,kind:'outage'}))}
   out.push(newScene('forecast7',{city,region:reg}));return out}
 function openPick(){tplArm=null;$('#addPick').hidden=false;renderPick()}
 function closePick(){$('#addPick').hidden=true}
