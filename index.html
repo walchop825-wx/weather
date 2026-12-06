@@ -262,7 +262,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-06 · 270</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-06 · 271</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -1837,8 +1837,12 @@ function renderDayPanel(g,sc,t){const T=TH();thBg(g,sc);const k=sc.city||'harris
       g.beginPath();g.moveTo(ix,iy-34);g.lineTo(ix,iy-4);g.moveTo(ix-9,night?iy-13:iy-25);g.lineTo(ix,night?iy-4:iy-34);g.lineTo(ix+9,night?iy-13:iy-25);g.stroke();text(g,(night?'Sunset:  ':'Sunrise:  ')+(S?nsTime(night?S.set:S.rise):'--'),bx+150,iy+16,`600 46px ${T.F}`,navy,'left')}});g.restore();
   thTitle(g,sc.title||(per==='tonight'?'Tonight':per==='today'?'Today':'Tomorrow'),sc.sub||(C?C[0]:''),t)}
 /* Almanac in the flat look: four white columns, like the station packages */
+/* Today's calendar-day low (Open-Meteo, which counts this morning), unless My forecast sets one. NWS pairs today's high with tonight's low, which can run warm. */
+function almTodayLo(k,fc){const omT=((data.daily||{})[k]||[]).find(d=>d.date&&isToday(d.date)),myT=((show.settings.myFc||{})[k]||{})[isoDay(new Date())]||{};if(myT.lo!=null&&myT.lo!=='')return fc.lo;return omT&&omT.lo!=null&&fc.lo!=null?Math.min(omT.lo,fc.lo):fc.lo}
 function renderAlmanacFlat(g,sc,t){g.drawImage(contourBg(),0,0,W,H);const k=sc.city,now=almDate(sc),ak=k+'|'+now.toDateString();let A=almCache[ak];if(!A)loadAlmanac(k,now);A=almCache[ak]||{};const fc=getDaily(k)[0]||{},S=clCalc(k,'season'),navy=shade(BP(),-.35);
-  const cols=[['TODAY',[['HIGH',fc.hi],['LOW',fc.lo]]],['AVERAGE',[['HIGH',A.nh],['LOW',A.nl]]],['RECORD',[['HIGH'+(A.rhy?' - '+A.rhy:''),A.rh],['LOW'+(A.rly?' - '+A.rly:''),A.rl]]]];
+  // Today's low is the calendar-day low (this morning), like the average and record beside it, not tonight's forecast low the 7-day uses
+  const tLo=almTodayLo(k,fc);
+  const cols=[['TODAY',[['HIGH',fc.hi],['LOW',tLo]]],['AVERAGE',[['HIGH',A.nh],['LOW',A.nl]]],['RECORD',[['HIGH'+(A.rhy?' - '+A.rhy:''),A.rh],['LOW'+(A.rly?' - '+A.rly:''),A.rl]]]];
   const x0=110,gap=22,cw=(W-220-gap*3)/4,y=200,h=600;
   cols.forEach(([hd,rows],i)=>{const p=ease((t-.3-i*.08)/.45);if(p<=0)return;const x=x0+i*(cw+gap);g.save();g.globalAlpha=p;g.translate(0,30*(1-p));g.fillStyle='#ffffff';g.fillRect(x,y,cw,h);text(g,hd,x+cw/2,y+80,`800 44px ${FF}`,navy,'center');
     rows.forEach(([lb,v],j)=>{const yy=y+170+j*250;text(g,lb,x+cw/2,yy,`700 30px ${FF}`,navy,'center');text(g,v==null?'--':String(v),x+cw/2,yy+140,`800 140px ${FF}`,navy,'center');if(j===0)text(g,'v',x+cw/2,yy+185,`600 22px ${FF}`,navy,'center')});g.restore()});
@@ -3260,8 +3264,8 @@ function renderAlmanac(g,sc,t){if(flatLook())return renderAlmanacFlat(g,sc,t);
       let dl='';if(O.hi!=null&&A.nh!=null){const d=Math.round(O.hi-A.nh);dl=d===0?'   ·   HIGH RIGHT AT NORMAL':`   ·   HIGH ${Math.abs(d)}° ${d>0?'ABOVE':'BELOW'} NORMAL`}s=`HIGH ${O.hi??'--'}°   LOW ${O.lo??'--'}°   ${pr}${sn}${dl}`}
     const lw=measure(g,almDayName(now),`800 30px ${FD}`,2)+70;let cx2=x0+34;RC.forEach(r=>{const lb=(r.tie?'TIED RECORD ':'NEW RECORD ')+r.lab,bf=`800 20px ${FD}`,bw2=measure(g,lb,bf,2)+24;g.fillStyle=r.tie?'#ffb21e':'#e8303a';rr(g,cx2,by+82,bw2,36,8);g.fill();text(g,lb,cx2+bw2/2,by+107,bf,r.tie?'#0b1a38':'#ffffff','center','alphabetic',2);cx2+=bw2+12});let f=36;while(f>22&&measure(g,s,`800 ${f}px ${FD}`,1)>pw-lw-68)f-=2;text(g,s,x0+pw-34,by+62,`800 ${f}px ${FD}`,'#ffffff','right','alphabetic',1);g.restore()}
   else if(p>0&&fc.hi!=null){g.save();g.globalAlpha=p;glass(g,x0,by,cw*3+gx*2,96,14);
-    let s=`TODAY'S FORECAST  ${fc.hi}° / ${fc.lo}°`;if(A&&A.nh!=null){const dlt=fc.hi-A.nh;s+=dlt===0?'  ·  RIGHT AT NORMAL':`  ·  ${Math.abs(dlt)}° ${dlt>0?'ABOVE':'BELOW'} NORMAL`}text(g,s,x0+34,by+62,`800 36px ${FD}`,'#ffffff','left','alphabetic',1);
-    const rp=A&&A.rh!=null&&fc.hi>=A.rh?(fc.hi>A.rh?'RECORD HIGH POSSIBLE':'COULD TIE RECORD HIGH'):A&&A.rl!=null&&fc.lo!=null&&fc.lo<=A.rl?(fc.lo<A.rl?'RECORD LOW POSSIBLE':'COULD TIE RECORD LOW'):'';if(rp){const bf=`800 22px ${FD}`,bw2=measure(g,rp,bf,2)+28,pw=cw*3+gx*2;g.fillStyle='#e8303a';rr(g,x0+pw-30-bw2,by+28,bw2,40,8);g.fill();text(g,rp,x0+pw-30-bw2/2,by+56,bf,'#ffffff','center','alphabetic',2)}g.restore()}
+    const tLo=almTodayLo(k,fc);let s=`TODAY'S FORECAST  ${fc.hi}° / ${tLo}°`;if(A&&A.nh!=null){const dlt=fc.hi-A.nh;s+=dlt===0?'  ·  RIGHT AT NORMAL':`  ·  ${Math.abs(dlt)}° ${dlt>0?'ABOVE':'BELOW'} NORMAL`}text(g,s,x0+34,by+62,`800 36px ${FD}`,'#ffffff','left','alphabetic',1);
+    const rp=A&&A.rh!=null&&fc.hi>=A.rh?(fc.hi>A.rh?'RECORD HIGH POSSIBLE':'COULD TIE RECORD HIGH'):A&&A.rl!=null&&tLo!=null&&tLo<=A.rl?(tLo<A.rl?'RECORD LOW POSSIBLE':'COULD TIE RECORD LOW'):'';if(rp){const bf=`800 22px ${FD}`,bw2=measure(g,rp,bf,2)+28,pw=cw*3+gx*2;g.fillStyle='#e8303a';rr(g,x0+pw-30-bw2,by+28,bw2,40,8);g.fill();text(g,rp,x0+pw-30-bw2/2,by+56,bf,'#ffffff','center','alphabetic',2)}g.restore()}
   let sy=by+140;const pd=sc.almPd==null?'ytd':String(sc.almPd);const pEnd=past?now:new Date(Date.now()-864e5);if(pd!=='off'&&ALM_PD[pd]){const P=almPrecip(k,pd,pEnd),py=by+bh+16,pw=cw*3+gx*2,pp=ease((t-1.1)/.5);sy=py+96+44;
     if(pp>0){g.save();g.globalAlpha=pp;glass(g,x0,py,pw,96,14);text(g,'PRECIP '+ALM_PD[pd][1],x0+34,py+60,`800 30px ${FD}`,'#3ddc8c','left','alphabetic',2);
       if(P.status==='ok'){const d=P.dep,col=Math.abs(d)<.005?'#ffffff':d>0?'#3ddc8c':'#ffb26b',ds=Math.abs(d)<.005?'RIGHT AT NORMAL':Math.abs(d).toFixed(2)+'" '+(d>0?'ABOVE':'BELOW')+' NORMAL';
