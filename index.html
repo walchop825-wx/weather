@@ -263,7 +263,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-06 · 284</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-06 · 285</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -832,7 +832,9 @@ async function loadLive(force){
   const staleM=force||!C.md||now-C.md.at>(omKey?60:180)*60e3;const XN=xNeed(),xMiss=k=>MODELS.some(m=>m.x&&XN[m.id].has(k)&&!(Date.now()-(xFail[m.id]||0)<3*3600e3)&&!(C.md&&C.md.m[k]&&C.md.m[k][m.id]));const getM=staleM?need:need.filter(k=>!(C.md&&C.md.m[k])||xMiss(k));
   if(getM.length&&omLeader&&!(C.block&&now<C.block))loadModelsBg(getM,haveCache,!staleM,!staleM&&getM.every(k=>C.md&&C.md.m[k]));
 }
-async function loadModelsBg(keys,haveCache,merge,onlyX){if(omBusy)return;omBusy=true;const ok={};const out={};
+/* A request that arrives while models are loading (a scene moved to a new area) is not dropped: it runs again when the current load ends */
+let omAgain=false;
+async function loadModelsBg(keys,haveCache,merge,onlyX){if(omBusy){omAgain=true;return}omBusy=true;const ok={};const out={};
   const XN=xNeed();try{for(const m of MODELS){let mk=m.id==='gfs_hrrr'||m.us?keys.filter(usPt):keys;if(m.x)mk=mk.filter(k=>XN[m.id].has(k)&&!(onlyX&&data.models[k]&&data.models[k][m.id]));if(onlyX&&!m.x)mk=[];if(!mk.length)continue;
     try{const mj=await fetchJSON(`https://api.open-meteo.com/v1/forecast?${omQ(mk,'America%2FNew_York')}&hourly=temperature_2m,precipitation,snowfall,temperature_925hPa,temperature_850hPa,temperature_700hPa&models=${m.id}&forecast_days=8`,20000);const ma=Array.isArray(mj)?mj:[mj];
       ma.forEach((r,i)=>{const h=r.hourly;const key=p=>Object.keys(h).find(x=>x.startsWith(p));const o={time:h.time.map(parseLocal),temp:h[key('temperature_2m')],precip:h[key('precipitation')],snow:h[key('snowfall')],t925:h[key('temperature_925hPa')],t850:h[key('temperature_850hPa')],t700:h[key('temperature_700hPa')]};(out[mk[i]]=out[mk[i]]||{})[m.id]=o;
@@ -840,7 +842,7 @@ async function loadModelsBg(keys,haveCache,merge,onlyX){if(omBusy)return;omBusy=
     catch(e){ok[m.id]=false;if(m.x){xFail[m.id]=Date.now();data.modelOK[m.id]=false;data.xErr=data.xErr||{};data.xErr[m.id]=String(e&&e.message||e)}else if(!haveCache)data.modelOK[m.id]=false;if(!m.x)data.omErr=data.omErr||omErrText(e)}
     data.updated=new Date();for(const k in guideCache)delete guideCache[k];queueThumbs();if(MODELS.slice(MODELS.indexOf(m)+1).some(n=>n.x?XN[n.id].size:!onlyX))await new Promise(r=>setTimeout(r,keys.length>60?16000:5000))}
     if(Object.values(ok).some(Boolean)){const C=await omRead();if(merge&&C.md){for(const k in out)C.md.m[k]=Object.assign(C.md.m[k]||{},out[k]);C.md.ok=Object.assign(C.md.ok||{},ok)}else C.md={at:Date.now(),m:out,ok};await omWrite(C)}}
-  finally{omBusy=false}}
+  finally{omBusy=false;if(omAgain){omAgain=false;ensureCoverage()}}}
 let covT=null;function ensureCoverage(){clearTimeout(covT);covT=setTimeout(async()=>{if(data.source!=='live')return;const need=modelCities();const XN=xNeed();if(need.some(k=>!data.hourly[k]||!MODELS.some(m=>data.models[k]&&data.models[k][m.id])||MODELS.some(m=>m.x&&XN[m.id].has(k)&&!(data.models[k]&&data.models[k][m.id])&&!(Date.now()-(xFail[m.id]||0)<3*3600e3)))){try{await loadLive(false);queueThumbs()}catch(e){}}},2500)}
 
 /* ---------- NWS backup when Open-Meteo is unavailable (US cities) ---------- */
