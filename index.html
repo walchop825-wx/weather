@@ -263,7 +263,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-07 · 294</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-07 · 295</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -926,7 +926,7 @@ function textCode(t,fb){t=(t||'').toLowerCase();if(!t)return fb;
   if(t.includes('mostly sunny')||t.includes('mostly clear')||t.includes('few clouds'))return 1;
   if(t.includes('sunny')||t.includes('clear')||t.includes('fair'))return 0;
   return fb}
-const nws={obs:{},obsAt:null,obsStatus:'off',fc:{},fcStatus:'off'};
+const nws={obs:{},obsAt:null,obsStatus:'off',fc:{},fcStatus:'off',hr:{}};
 async function loadNwsObs(){
   nws.obsStatus='loading';const keys=CITY_KEYS.filter(k=>STATIONS[k]);const out={};
   await pool(keys,6,async k=>{try{
@@ -947,11 +947,14 @@ async function nwsForecast(k){
   const ck='wgs-pt-'+k;let url=null;try{const c=await cacheGet(ck);if(typeof c==='string')url=c}catch(e){}
   if(!url){const j=await fetchJSON(`https://api.weather.gov/points/${CITIES[k][1].toFixed(4)},${CITIES[k][2].toFixed(4)}`,10000);url=j.properties.forecast;cacheSet(ck,url)}
   const per=(await fetchJSON(url,12000)).properties.periods;const by={};
+  /* NWS hour by hour (about 6.5 days): splits each night at midnight like a TV 7-day, so a day's chance covers that calendar day, evening rain is named on that day and rain after midnight goes to the next morning */
+  try{const hp=(await fetchJSON(url+'/hourly',12000)).properties.periods;nws.hr[k]={time:hp.map(p=>Date.parse(p.startTime)/1000),pop:hp.map(p=>(p.probabilityOfPrecipitation&&p.probabilityOfPrecipitation.value)||0),wx:hp.map(p=>p.shortForecast||'')}}catch(e){}
+  const H=nws.hr[k],hrPop=dt=>{if(!H)return null;const d0=new Date(dt);d0.setHours(0,0,0,0);const a=d0.getTime()/1000,b=a+86400,nowS=Date.now()/1000-3600;let m=null,n=0;H.time.forEach((t,i)=>{if(t<a||t>=b||t<nowS)return;n++;m=Math.max(m||0,H.pop[i])});return n>=(a<nowS?1:20)?m:null};
   per.forEach(p=>{const d=p.startTime.slice(0,10);(by[d]||(by[d]={}))[p.isDaytime?'day':'night']=p});
   const om=data.daily[k]||[];
   nws.fc[k]=Object.keys(by).sort().slice(0,8).map(d=>{const e=by[d];const dt=parseLocal(d);const o=om.find(x=>x.date.toDateString()===dt.toDateString())||{};const main=e.day||e.night;
     const pp=p=>p?(p.probabilityOfPrecipitation&&p.probabilityOfPrecipitation.value)||0:null,pD=pp(e.day),pN=pp(e.night);
-    return{date:dt,code:textCode(main.shortForecast,o.code??3),hi:e.day?e.day.temperature:(o.hi??null),lo:e.night?e.night.temperature:(o.lo??null),/* the chance shown is the daytime period's, matching the daytime picture; the night's chance and wording ride along for the description */pop:pD!=null?pD:(pN||0),popN:pN,nightText:e.day&&e.night?e.night.shortForecast:null,snow:(()=>{const v=[e.day,e.night].filter(Boolean).map(nwsSnow);if(v.every(x=>x===0))return 0;if(v.some(x=>x==null))return o.snow||0;return+v.reduce((a,x)=>a+x,0).toFixed(1)})(),text:main.shortForecast}});
+    return{date:dt,code:textCode(main.shortForecast,o.code??3),hi:e.day?e.day.temperature:(o.hi??null),lo:e.night?e.night.temperature:(o.lo??null),/* the chance shown is the daytime period's, matching the daytime picture; the night's chance and wording ride along for the description */...(()=>{const hp=hrPop(dt);return hp!=null?{pop:hp,popN:null,nightText:null}:{pop:pD!=null?pD:(pN||0),popN:pN,nightText:e.day&&e.night?e.night.shortForecast:null}})(),snow:(()=>{const v=[e.day,e.night].filter(Boolean).map(nwsSnow);if(v.every(x=>x===0))return 0;if(v.some(x=>x==null))return o.snow||0;return+v.reduce((a,x)=>a+x,0).toFixed(1)})(),text:main.shortForecast}});
 }
 async function loadNws(){
   const st=show.settings;const jobs=[];
@@ -1674,8 +1677,11 @@ function flatTitleBar(g,title,sub,t){const p=ease(t/.5);if(p<=0)return;const x=6
   text(g,title.toUpperCase(),tx,y+h/2+tf*.36,`800 ${tf}px ${FF}`,shade(BP(),-.35),'left','alphabetic',0);if(sub)text(g,sub.toUpperCase(),x+w-40,y+h/2+11,`700 30px ${FF}`,shade(BP(),.1),'right','alphabetic',1);g.restore()}
 /* ---------- Flat look extras: hourly details per day, normals, smart wording, and the day panel scene ---------- */
 /* Per-day details from the city's hourly forecast: strongest gust, when rain or snow falls, and the main kind of precip */
-function dayDetail(k,date){const D=evLoad(k),h=D&&D.h;if(!h)return null;const d0=new Date(date);d0.setHours(0,0,0,0);const a=d0/1000,b=a+86400;let gust=0,parts={am:0,pm:0,eve:0,night:0},snow=0,rain=0,storm=0,n=0;
+function dayDetail(k,date){const D=evLoad(k),h=(D&&D.h)||(show.settings.forecastSource==='nws'&&nws.hr[k]?{time:[]}:null);if(!h)return null;const d0=new Date(date);d0.setHours(0,0,0,0);const a=d0/1000,b=a+86400;let gust=0,parts={am:0,pm:0,eve:0,night:0},snow=0,rain=0,storm=0,n=0;
   h.time.forEach((tm,i)=>{if(tm<a||tm>=b)return;n++;gust=Math.max(gust,h.wind_gusts_10m[i]||0);const c=+h.weather_code[i],p=h.precipitation_probability[i]||0,wet=(c>=51&&c<=67)||(c>=71&&c<=86)||c>=95;if(wet&&p>=40){const hr=new Date(tm*1000).getHours();parts[hr<6?'night':hr<12?'am':hr<18?'pm':'eve']++;if(c>=71&&c<=86)snow++;else if(c>=95)storm++;else rain++}});
+  const NH=show.settings.forecastSource==='nws'&&nws.hr[k];if(NH){// NWS forecast: timing from the NWS hour by hour, so the wording matches the NWS chances
+    let m=0,P2={am:0,pm:0,eve:0,night:0},sn=0,rn=0,st=0;NH.time.forEach((tm,i)=>{if(tm<a||tm>=b)return;m++;const w=NH.wx[i].toLowerCase();if(NH.pop[i]>=40&&/rain|shower|drizzle|snow|flurr|sleet|freezing|thunder|storm/.test(w)){const hr=new Date(tm*1000).getHours();P2[hr<6?'night':hr<12?'am':hr<18?'pm':'eve']++;if(/thunder|storm/.test(w))st++;else if(/snow|flurr/.test(w))sn++;else rn++}});
+    if(m>=12)return{gust,parts:P2,snow:sn,rain:rn,storm:st}}
   if(n<12)return null;return{gust,parts,snow,rain,storm}}
 function dayTiming(P){const on=Object.entries(P).filter(([,v])=>v>=2).map(([k])=>k);if(!on.length)return null;if(on.length>=3)return'';const s=on.join(',');return s==='am'?'AM':s==='pm'?'PM':s==='eve'?'Night':s==='night'?'Early':s==='am,pm'?'':s==='pm,eve'?'Late':s==='am,night'?'AM':s==='eve,night'?'Night':''}
 /* Normal high and low for a date (1991-2020 average, 7 days centered on it) from the station's full record */
