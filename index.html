@@ -263,7 +263,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-07 · 295</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-07 · 296</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -1678,7 +1678,7 @@ function flatTitleBar(g,title,sub,t){const p=ease(t/.5);if(p<=0)return;const x=6
 /* ---------- Flat look extras: hourly details per day, normals, smart wording, and the day panel scene ---------- */
 /* Per-day details from the city's hourly forecast: strongest gust, when rain or snow falls, and the main kind of precip */
 function dayDetail(k,date){const D=evLoad(k),h=(D&&D.h)||(show.settings.forecastSource==='nws'&&nws.hr[k]?{time:[]}:null);if(!h)return null;const d0=new Date(date);d0.setHours(0,0,0,0);const a=d0/1000,b=a+86400;let gust=0,parts={am:0,pm:0,eve:0,night:0},snow=0,rain=0,storm=0,n=0;
-  h.time.forEach((tm,i)=>{if(tm<a||tm>=b)return;n++;gust=Math.max(gust,h.wind_gusts_10m[i]||0);const c=+h.weather_code[i],p=h.precipitation_probability[i]||0,wet=(c>=51&&c<=67)||(c>=71&&c<=86)||c>=95;if(wet&&p>=40){const hr=new Date(tm*1000).getHours();parts[hr<6?'night':hr<12?'am':hr<18?'pm':'eve']++;if(c>=71&&c<=86)snow++;else if(c>=95)storm++;else rain++}});
+  h.time.forEach((tm,i)=>{if(tm<a||tm>=b)return;n++;gust=Math.max(gust,h.wind_gusts_10m[i]||0);const c=+h.weather_code[i],p=h.precipitation_probability[i]||0,wet=(c>=51&&c<=67)||(c>=71&&c<=86)||c>=95;if(wet&&p>=40){const hr=new Date(tm*1000).getHours();parts[hr<6?'night':hr<12?'am':hr<18?'pm':'eve']++;if((c>=71&&c<=77)||c===85||c===86)snow++;else if(c>=95)storm++;else rain++}});
   const NH=show.settings.forecastSource==='nws'&&nws.hr[k];if(NH){// NWS forecast: timing from the NWS hour by hour, so the wording matches the NWS chances
     let m=0,P2={am:0,pm:0,eve:0,night:0},sn=0,rn=0,st=0;NH.time.forEach((tm,i)=>{if(tm<a||tm>=b)return;m++;const w=NH.wx[i].toLowerCase();if(NH.pop[i]>=40&&/rain|shower|drizzle|snow|flurr|sleet|freezing|thunder|storm/.test(w)){const hr=new Date(tm*1000).getHours();P2[hr<6?'night':hr<12?'am':hr<18?'pm':'eve']++;if(/thunder|storm/.test(w))st++;else if(/snow|flurr/.test(w))sn++;else rn++}});
     if(m>=12)return{gust,parts:P2,snow:sn,rain:rn,storm:st}}
@@ -1898,7 +1898,10 @@ function renderAlmanacFlat(g,sc,t){g.drawImage(contourBg(),0,0,W,H);const k=sc.c
   flatTitleBar(g,sc.title||'Almanac',sc.sub||(CITIES[k]?CITIES[k][0]:'')+(A.via&&CITIES[A.via]?' · records at '+CITIES[A.via][0]:''),t)}
 
 /* 7-day days: from the shift hour (default 6 PM, when NWS starts with Tonight) today drops off and the list starts tomorrow */
-function f7Days(sc){if(sc.mode==='custom'&&sc.custom)return customDays(sc);const d=getDaily(sc.city)||[],at=sc.shiftAt==null?18:+sc.shiftAt,n=new Date();if(sc.shiftAt!=='off'&&n.getHours()>=at&&d[0]&&d[0].date.toDateString()===n.toDateString())return d.slice(1);return d}
+/* The 7-day picture shows the daytime: a day whose rain or snow falls only in the evening or after midnight gets its daytime sky (the most common dry sky from 7 AM to 6 PM), and the timing words and chips say when the wet weather comes */
+function dayPicCode(k,x){if(!x||x.myCode!=null||x.text)return x&&x.code;const c=+x.code,kd=iconKind(c);if(!['rain','snow','ice','storm'].includes(kd))return x.code;const X=dayDetail(k,x.date);if(!X||X.parts.am>=2||X.parts.pm>=2)return x.code;
+  const D=evLoad(k),h=D&&D.h;if(!h)return x.code;const d0=new Date(x.date);d0.setHours(7,0,0,0);const a=d0/1000,b=a+11*3600,cnt={};h.time.forEach((t,i)=>{if(t<a||t>=b)return;const v=+h.weather_code[i];if(v<=4||v===45||v===48)cnt[v]=(cnt[v]||0)+1});const best=Object.entries(cnt).sort((p,q)=>q[1]-p[1])[0];return best?+best[0]:3}
+function f7Days(sc){if(sc.mode==='custom'&&sc.custom)return customDays(sc);const d=(getDaily(sc.city)||[]).map(x=>{const c=dayPicCode(sc.city,x);return c===x.code?x:Object.assign({},x,{code:c})}),at=sc.shiftAt==null?18:+sc.shiftAt,n=new Date();if(sc.shiftAt!=='off'&&n.getHours()>=at&&d[0]&&d[0].date.toDateString()===n.toDateString())return d.slice(1);return d}
 const isToday=d=>!!d&&d.toDateString()===new Date().toDateString();
 function renderForecastFlat(g,sc,t){g.drawImage(contourBg(),0,0,W,H);const d=f7Days(sc).slice(0,sc.ndays==='3'?3:sc.ndays==='5'?5:7),n=d.length||1,three=n<=3;
   const dts=sc.flatDate!==false,band=sc.flatBand!==false,deg=sc.flatDeg!==false?'°':'',avg=sc.flatAvg!==false&&sc.mode!=='custom';const x0=90,gap=three?24:12,cw=(W-180-gap*(n-1))/n,y0=three?190:196,anyAI=d.some(dd=>dd.date&&dayAlertInfo(dd.date,sc.city)),hh=(three?96:92)+((dts&&!three)||anyAI?16:0),bnd=band?40:0,ph=(three?320:270)-bnd,lowH=three?250:280,navy=shade(BP(),-.35),blue=shade(BP(),.12);
