@@ -263,7 +263,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-07 · 289</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-07 · 290</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -2235,23 +2235,34 @@ function parseL3(buf){const u=new Uint8Array(buf),dv=new DataView(u.buffer,u.byt
   const hw=h=>m+(h-1)*2;const f32=h=>dv.getFloat32(hw(h));const scale=f32(31),offset=f32(33);const comp=dv.getInt16(hw(51));
   let sym=u.subarray(m+120);if(comp===1)sym=bunzip(sym);const sv=new DataView(sym.buffer,sym.byteOffset,sym.byteLength);
   // symbology block: -1,1,len(4),layers(2), -1, layerlen(4) then packets
-  let p=16;const pk=sv.getUint16(p);if(pk!==16)throw Error('packet '+pk);const first=sv.getInt16(p+2),nb=sv.getInt16(p+4),rsf=sv.getInt16(p+10),nr=sv.getInt16(p+12);p+=14;
+  let p=16;const pk=sv.getUint16(p);
+  if(pk===0xAF1F){// run-length radials (storm-relative velocity N0S): 16 levels, each byte = run (high 4 bits) and level (low 4 bits); thresholds in halfwords 31-46
+    const nb=sv.getInt16(p+4),nr=sv.getInt16(p+12);p+=14;const rad=[];for(let i=0;i<nr;i++){const n=sv.getInt16(p)*2,st=sv.getInt16(p+2)/10,dl=sv.getInt16(p+4)/10,d=new Uint8Array(nb);let o=0;for(let k=0;k<n;k++){const b=sym[p+6+k],run=b>>4,lv=b&15;for(let q=0;q<run&&o<nb;q++)d[o++]=lv}rad.push({st,dl,d});p+=6+n}
+    const lev=[];for(let i=0;i<16;i++){const t=dv.getUint16(hw(31+i));lev[i]=t&0x8000?null:(t&0x100?-1:1)*(t&0xff)}
+    return{code,lat,lon,time:((vd-1)*86400+vt)*1000,elev,lev,nb,binKm:1,rad}}
+  if(pk!==16)throw Error('packet '+pk);const first=sv.getInt16(p+2),nb=sv.getInt16(p+4),rsf=sv.getInt16(p+10),nr=sv.getInt16(p+12);p+=14;
   const rad=[];for(let i=0;i<nr;i++){const n=sv.getInt16(p),st=sv.getInt16(p+2)/10,dl=sv.getInt16(p+4)/10;rad.push({st,dl,d:sym.subarray(p+6,p+6+Math.min(n,nb))});p+=6+n+(n&1)}
-  return{code,lat,lon,time:((vd-1)*86400+vt)*1000,elev,scale,offset,first,nb,binKm:rsf/1000,rad}}
+  let sc2=scale,of2=offset;if(code===153||code===154){// digital reflectivity and velocity: minimum and step (tenths) in halfwords 31 and 32; velocity is kept in knots
+    const mn=dv.getInt16(hw(31)),inc=dv.getInt16(hw(32))||5;sc2=10/inc;of2=2-mn/inc;if(code===154)sc2/=1.94384}
+  return{code,lat,lon,time:((vd-1)*86400+vt)*1000,elev,scale:sc2,offset:of2,first,nb,binKm:.25,rad}}
 const DP={sitecc:{code:'N0C',tag:'DEBRIS (CC)',stops:[[.2,'#0a0a3c'],[.45,'#2020a0'],[.6,'#3c5cff'],[.7,'#00b4ff'],[.8,'#00d890'],[.85,'#7ee000'],[.9,'#ffe600'],[.93,'#ffa000'],[.96,'#ff3c00'],[.98,'#c80028'],[1,'#ff70c8'],[1.05,'#ffffff']],marks:[[.2,'.2'],[.7,'.7'],[.8,'.8'],[.9,'.9'],[.95,'.95'],[1,'1']]},
   sitezdr:{code:'N0X',tag:'DROP SHAPE (ZDR)',stops:[[-4,'#3a3a3a'],[-2,'#7a7a7a'],[-.5,'#c8c8c8'],[0,'#e6e6ff'],[.5,'#5a8cff'],[1,'#00c8ff'],[1.5,'#00e070'],[2,'#a0e000'],[2.5,'#ffe600'],[3,'#ffa000'],[4,'#ff3c00'],[5,'#c80028'],[6,'#ff70c8'],[8,'#ffffff']],marks:[[-2,'-2'],[0,'0'],[1,'1'],[2,'2'],[3,'3'],[4,'4'],[6,'6 dB']]},
   sitehca:{code:'N0H',tag:'PRECIP TYPE',cls:{10:['BIRDS/BUGS','#9c9c9c'],20:['CLUTTER','#5e5e5e'],30:['ICE CRYSTALS','#ffb0ff'],40:['DRY SNOW','#9ccfff'],50:['WET SNOW','#3f7fff'],60:['RAIN','#6cff6c'],70:['HEAVY RAIN','#00a000'],80:['BIG DROPS','#ffff00'],90:['GRAUPEL','#d0a000'],100:['HAIL AND RAIN','#ff2020'],110:['LARGE HAIL','#a00000'],120:['GIANT HAIL','#ff00ff'],140:['UNKNOWN','#6a0080']}}};
+/* Reflectivity (N0B), velocity (N0G) and storm-relative velocity (N0S) from the same archive: fresher than the IEM tiles, which are the fallback */
+const VEL_ST=[[-70,'#b0fff0'],[-50,'#00ff40'],[-30,'#00b000'],[-15,'#005a00'],[-3,'#30402f'],[0,'#585858'],[3,'#40302f'],[15,'#6a0000'],[30,'#c00000'],[50,'#ff2828'],[70,'#ffb4b4']];
+const L3X={siteref:{code:'N0B',tag:'REFLECTIVITY',stops:N0Q.map(([d,c])=>[d,'#'+c.map(v=>v.toString(16).padStart(2,'0')).join('')])},sitevel:{code:'N0G',tag:'VELOCITY',stops:VEL_ST,rf:1},sitesrv:{code:'N0S',tag:'STORM RELATIVE',stops:VEL_ST,rf:15}};
+const L3P=p=>DP[p]||L3X[p];
 const L3B='https://unidata-nexrad-level3.s3.amazonaws.com/',dpC={};let DPG=null;
 function dpGeom(){if(DPG)return DPG;const N=1200,az=new Uint16Array(N*N),bin=new Uint16Array(N*N);for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=(i+.5-N/2)*.5,y=(N/2-j-.5)*.5,o=j*N+i;bin[o]=Math.min(65535,Math.floor(Math.hypot(x,y)/.25));az[o]=Math.floor((Math.atan2(x,y)*1800/Math.PI+3600)%3600)}return DPG={N,az,bin}}
-function dpLut(prod,r){const D=DP[prod],L=new Uint32Array(256),pk=(R,G,B,A)=>(A<<24)|(B<<16)|(G<<8)|R;
+function dpLut(prod,r){const D=L3P(prod),L=new Uint32Array(256),pk=(R,G,B,A)=>(A<<24)|(B<<16)|(G<<8)|R;
   if(D.cls){for(const k in D.cls){const c=hex3(D.cls[k][1]);L[+k]=pk(c[0],c[1],c[2],235)}return L}
-  const st=D.stops.map(([v,c])=>[v,hex3(c)]);for(let lv=2;lv<256;lv++){const v=(lv-r.offset)/r.scale;let i=0;while(i<st.length-2&&v>st[i+1][0])i++;const a=st[i],b=st[i+1],f=clamp((v-a[0])/(b[0]-a[0]),0,1);if(v<st[0][0]-.05)continue;L[lv]=pk(Math.round(a[1][0]+(b[1][0]-a[1][0])*f),Math.round(a[1][1]+(b[1][1]-a[1][1])*f),Math.round(a[1][2]+(b[1][2]-a[1][2])*f),235)}return L}
+  const st=D.stops.map(([v,c])=>[v,hex3(c)]);if(D.rf)L[D.rf]=pk(122,0,160,215);for(let lv=r.lev?1:2;lv<(r.lev?16:256);lv++){if(r.lev&&lv===D.rf)continue;const v=r.lev?r.lev[lv]:(lv-r.offset)/r.scale;if(v==null)continue;let i=0;while(i<st.length-2&&v>st[i+1][0])i++;const a=st[i],b=st[i+1],f=clamp((v-a[0])/(b[0]-a[0]),0,1);if(v<st[0][0]-.05)continue;L[lv]=pk(Math.round(a[1][0]+(b[1][0]-a[1][0])*f),Math.round(a[1][1]+(b[1][1]-a[1][1])*f),Math.round(a[1][2]+(b[1][2]-a[1][2])*f),235)}return L}
 function dpRender(r,prod){const G=dpGeom(),N=G.N,c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d'),id=g.createImageData(N,N),px=new Uint32Array(id.data.buffer),L=dpLut(prod,r),azT=new Int16Array(3600).fill(-1),nb=r.nb,present=new Set();
-  r.rad.forEach((R,i)=>{const a0=Math.round(R.st*10),n=Math.max(1,Math.round(R.dl*10));for(let k=0;k<=n;k++)azT[(a0+k+3600)%3600]=i});
-  for(let o=0;o<N*N;o++){const b=G.bin[o];if(b>=nb)continue;const ri=azT[G.az[o]];if(ri<0)continue;const v=r.rad[ri].d[b];if(v<2||v===150)continue;const col=L[v];if(!col)continue;px[o]=col;if(DP[prod].cls)present.add(v)}
+  r.rad.forEach((R,i)=>{const a0=Math.round(R.st*10),n=Math.max(1,Math.round(R.dl*10));for(let k=0;k<=n;k++)azT[(a0+k+3600)%3600]=i});const bk=Math.round((r.binKm||.25)/.25),cls=L3P(prod).cls;
+  for(let o=0;o<N*N;o++){const b=Math.floor(G.bin[o]/bk);if(b>=nb)continue;const ri=azT[G.az[o]];if(ri<0)continue;const v=r.rad[ri].d[b];if(!r.lev&&(v<1||v===150))continue;const col=L[v];if(!col)continue;px[o]=col;if(cls)present.add(v)}
   g.putImageData(id,0,0);return{c,lat:r.lat,lon:r.lon,time:r.time,elev:r.elev,present,raw:prod==='sitecc'?r:null}}
 function dpLoad(site,prod){const key=site+'|'+prod,D=dpC[key]||(dpC[key]={frames:[],files:{},status:'loading',at:0,busy:false});if(D.busy||Date.now()-D.at<(D.status==='ok'?110e3:45e3))return D;D.busy=true;D.at=Date.now();
-  (async()=>{try{const code=DP[prod].code,p2=n=>String(n).padStart(2,'0'),day=d=>`${d.getUTCFullYear()}_${p2(d.getUTCMonth()+1)}_${p2(d.getUTCDate())}`,now=new Date();let keys=[];
+  (async()=>{try{const code=L3P(prod).code,p2=n=>String(n).padStart(2,'0'),day=d=>`${d.getUTCFullYear()}_${p2(d.getUTCMonth()+1)}_${p2(d.getUTCDate())}`,now=new Date();let keys=[];
       const days=now.getUTCHours()<1?[new Date(now-864e5),now]:[now];for(const d of days){const x=await fetch(L3B+'?list-type=2&prefix='+site+'_'+code+'_'+day(d)).then(r=>r.text());keys=keys.concat([...x.matchAll(/<Key>([^<]+)<\/Key>/g)].map(m=>m[1]))}
       const tOf=k=>{const m=k.match(/(\d{4})_(\d\d)_(\d\d)_(\d\d)_(\d\d)_(\d\d)$/);return m?Date.UTC(+m[1],m[2]-1,+m[3],+m[4],+m[5],+m[6]):0};keys=keys.filter(k=>Date.now()-tOf(k)<55*60e3).sort().slice(-6);
       if(!keys.length){D.status=D.frames.length?'ok':'none';return}
@@ -2540,6 +2551,9 @@ function renderRadarMap(g,sc,t,o){
     if(F){const dLat=300/111.2,dLon=300/(111.2*Math.cos(F.lat*Math.PI/180));g.save();g.imageSmoothingEnabled=true;g.drawImage(F.c,P.x(F.lon-dLon),P.y(F.lat+dLat),P.x(F.lon+dLon)-P.x(F.lon-dLon),P.y(F.lat-dLat)-P.y(F.lat+dLat));g.restore()}
     hud.nF=nF>1?nF:0;hud.fi=fi;hud.time=F?fmtTime(F.time):'LOADING';hud.tag=`${siteId(site)} ${DP[prod].tag}`;hud.live=!!F;hud.dpF=F;
     if(D.status==='none'||D.status==='fail'){hud.ok=false;hud.tag=siteId(site)+' NOT AVAILABLE';hud.siteDown=(RADAR_SITES[site]||[])[4]==='T'?'AIRPORT RADARS DO NOT SEND DUAL-POL PRODUCTS':'NO RECENT DUAL-POL SCANS FROM '+siteId(site)}}
+  else if(isSite(prod)&&(()=>{const D=dpLoad(sc.site||'CCX',prod);return D.frames.length>0||D.status==='loading'})()){const site=sc.site||'CCX';const D=dpLoad(site,prod),fr=D.frames,nF=fr.length;const fi=nF>1?radFi(sc,nF,Math.min(nF-1,Math.floor((t*1000/600)%(nF+3)))):0,F=fr[fi];
+    if(F){const dLat=300/111.2,dLon=300/(111.2*Math.cos(F.lat*Math.PI/180));g.save();g.imageSmoothingEnabled=true;g.drawImage(F.c,P.x(F.lon-dLon),P.y(F.lat+dLat),P.x(F.lon+dLon)-P.x(F.lon-dLon),P.y(F.lat-dLat)-P.y(F.lat+dLat));g.restore()}
+    hud.nF=nF>1?nF:0;hud.fi=fi;hud.time=F?fmtTime(F.time):'LOADING';hud.tag=`${siteId(site)} ${L3X[prod].tag}`;hud.live=!!F}
   else if(isSite(prod)){const site=sc.site||'CCX';loadSiteScans(site,prod);const S=siteScans[site+'|'+prod];const fr=S&&S.list?S.list:[null];const nF=fr.length;const fi=nF>1?radFi(sc,nF,Math.min(nF-1,Math.floor((t*1000/600)%(nF+3)))):0;
     const stamp=fr[fi]?fr[fi].replace(/[-:TZ]/g,'').slice(0,12):'0';const st=drawTiles(g,P,`ridge::${site}-${S&&S.code?S.code:(siteCodes(site,prod)||[])[0]}-${stamp}`);
     hud.nF=nF>1?nF:0;hud.fi=fi;hud.time=fr[fi]?fmtTime(new Date(fr[fi])):'LATEST SCAN';hud.tag=`${siteId(site)} ${prod==='siteref'?'REFLECTIVITY':prod==='sitevel'?'VELOCITY':'STORM RELATIVE'}`;
@@ -2565,7 +2579,7 @@ function renderRadarHud(g,sc,t,o,hud,sc0){
   text(g,hud.time,bx+30,by+96,`800 ${hud.time.length>10?44:56}px ${FD}`,'#ffffff');
   if(hud.nF>1){const n=hud.nF,wd=Math.min(28,300/n);for(let i=0;i<n;i++){g.fillStyle=i<=hud.fi?'#ffb21e':'rgba(255,255,255,.2)';rr(g,bx+30+i*wd,by+114,wd-6,8,4);g.fill();if(hud.stops&&hud.stops.includes(i)){const cx=bx+30+i*wd+(wd-6)/2;g.fillStyle='#ffffff';g.beginPath();g.moveTo(cx,by+125);g.lineTo(cx+6,by+134);g.lineTo(cx-6,by+134);g.closePath();g.fill()}}}
   const nat=!!(RG.national&&!RG.zoomOf);const lx=nat?590:70,ly=nat?H-(tickOn()?64:0)-96:H-(tickOn()?220:160);
-  const EUR=!!RG.eu;const card=EUR?drawEuCard(g,sc,t):drawAlertCard(g,sc,t);const occ=[[bx,by,360,140]];if(card)occ.push([W-690,206,620,H]);else{const lr=EUR?drawEuLegend(g,sc,bx-120,by+156):nat?drawAlertLegend(g,sc,W-540,560):drawAlertLegend(g,sc,bx-120,by+156);if(Array.isArray(lr))occ.push(lr)}placeRadarKeys(g,sc,occ);
+  const EUR=!!RG.eu;const SPL=hud.prod==='__split';/* split screen: no alert box over the panes (each pane still draws the alerts on its map) */const card=SPL?null:EUR?drawEuCard(g,sc,t):drawAlertCard(g,sc,t);const occ=[[bx,by,360,140]];if(SPL){}else if(card)occ.push([W-690,206,620,H]);else{const lr=EUR?drawEuLegend(g,sc,bx-120,by+156):nat?drawAlertLegend(g,sc,W-540,560):drawAlertLegend(g,sc,bx-120,by+156);if(Array.isArray(lr))occ.push(lr)}placeRadarKeys(g,sc,occ);
   drawEtaBox(g,sc,t);drawSpcCard(g,sc,proj(sc.region));
   const prod=hud.prod;if(prod==='none'&&!EUR&&alerts.status!=='loading'&&alerts.status!=='idle'&&!alertsInView(sc).length){const m='NO ACTIVE WARNINGS, WATCHES OR ADVISORIES',f=`800 30px ${FD}`,mw=measure(g,m,f,2)+80,my=H-(tickOn()?64:0)-210;glass(g,(W-mw)/2,my,mw,76,12);text(g,m,W/2,my+49,f,'#ffffff','center','alphabetic',2)}
   if(isDP(prod)){const D=DP[prod];if(D.cls){const F=hud.dpF,ks=Object.keys(D.cls).map(Number).filter(k=>!F||F.present.has(k)).slice(0,10),f=`700 17px ${FD}`;let w=40;const items=ks.map(k=>{const iw=measure(g,D.cls[k][0],f,1)+40;return[k,iw]});const rows=[[]];let rw=0;items.forEach(it=>{if(rw+it[1]>900&&rows[rows.length-1].length){rows.push([]);rw=0}rows[rows.length-1].push(it);rw+=it[1]});w=Math.max(260,...rows.map(r=>r.reduce((a,b)=>a+b[1],0)))+30;const hh=24+rows.length*34,yy=ly+70-hh;
@@ -2611,7 +2625,7 @@ function renderRadar(g,sc0,t,o){RKEYS={};
     g.fillStyle='#071226';g.fillRect(0,0,W,H);prods.slice(0,n).forEach((p,i)=>{const c=spBufs[i],gg=c.getContext('2d');gg.setTransform(1,0,0,1,0,0);gg.clearRect(0,0,W,H);const h2=renderRadarMap(gg,Object.assign({},sHud,{product:p}),t,Object.assign({},o,{split:n}));if(i===0)hud=h2;
       const pw=W/2,ph=n===2?H:H/2,px=(i%2)*pw,py=n===2?0:Math.floor(i/2)*ph;if(n===2)g.drawImage(c,W/4,0,W/2,H,px,py,pw,ph);else g.drawImage(c,0,0,W,H,px,py,pw,ph);
       const lab=SPLIT_NAME[p]||p.toUpperCase(),lf=`800 ${n===2?24:20}px ${FD}`,lw=measure(g,lab,lf,2)+28,ly=py+(n===2?H-(tickOn()?64:0)-60:ph-50);g.fillStyle='rgba(7,18,38,.82)';rr(g,px+18,ly,lw,36,8);g.fill();g.fillStyle=BA();g.fillRect(px+18,ly,5,36);text(g,lab,px+32,ly+26,lf,'#ffffff','left','alphabetic',2)});
-    g.fillStyle='rgba(255,255,255,.85)';g.fillRect(W/2-2,0,4,H);if(n===4)g.fillRect(0,H/2-2,W,4);hud=Object.assign({},hud,{prod:'__split',covered:false,ub:false})}
+    g.fillStyle='rgba(255,255,255,.85)';g.fillRect(W/2-2,0,4,H);if(n===4)g.fillRect(0,H/2-2,W,4);hud=Object.assign({},hud,{prod:'__split',covered:false,ub:false,tag:siteId(sc0.site||'CCX')+' RADAR'})}
   else{sHud=sceneAt(sc0,fl?fl.V:sc0.view);hud=renderRadarMap(g,sHud,t,fl?{noCities:true,noLabels:true}:o)}
   if(fl){drawCitiesFlight(g,sc0,fl.V);drawMapLabels(g,sc0,viewProj(fl.V),{},t)}else if(o.interactive)cityFx.id=null;
   renderRadarHud(g,sHud,t,o,hud,sc0);if(o.interactive)syncRadCtl(sc0,hud);
@@ -4886,7 +4900,7 @@ function drawDrop(g,x,y,r,col){g.save();g.fillStyle=col;g.beginPath();g.moveTo(x
 /* Shared: a list card with a code or label on the left, two lines of text and a status chip on the right */
 const NS_COL=['#2fa968','#f2c230','#ff8a1e','#e0333a','#3a7bd5','#7a8aa8'];
 function nsRow(g,x,y,w,h,o){const T=TH(),F=T.F;thCard(g,x,y,w,h);const cy=y+h/2;let nx=x+24;
-  if(o.big){const kf=`800 ${Math.round(Math.min(o.bigSize||44,h*.44))}px ${F}`;text(g,o.big,x+24,cy+h*.16,kf,o.bigCol||T.ink,'left','alphabetic',1);nx=x+24+(o.bigW||measure(g,o.big,kf,1))+20}
+  if(o.big){const kf=`800 ${Math.round(Math.min(o.bigSize||44,h*.44))}px ${F}`;text(g,o.big,x+24,cy+h*.16,kf,o.bigCol||T.ink,'left','alphabetic',1);nx=x+24+Math.max(o.bigW||0,measure(g,o.bigRef||o.big,kf,1),measure(g,o.big,kf,1))+20}
   const lf=`800 ${Math.round(Math.min(22,h*.22))}px ${F}`,lw=o.chip?measure(g,o.chip,lf,2)+32:0,room=x+w-nx-lw-(o.chip?44:24)-(o.rightW||0);
   let nm=String(o.l1||'').toUpperCase(),nf=Math.round(Math.min(26,h*.25));while(nf>14&&measure(g,nm,`700 ${nf}px ${F}`,1)>room)nf--;if(measure(g,nm,`700 ${nf}px ${F}`,1)>room)nm=fitStr(g,nm,room,`700 ${nf}px ${F}`,1);
   text(g,nm,nx,cy-(o.l2?4:-8),`700 ${nf}px ${F}`,T.ink,'left','alphabetic',1);
@@ -4914,12 +4928,12 @@ function rlRows(sc){const R=nsRxLoad('rail.json'),d=R.d;if(!d)return null;const 
   if(src==='septa'){const L=d.septa&&d.septa.lines||{},A=(d.septa&&d.septa.alerts)||[];return Object.entries(L).map(([ln,v])=>{const al=A.find(a=>a.line&&ln&&a.line.toLowerCase().includes(ln.split('/')[0].toLowerCase()));
     const worst=v.max||0,lv=al&&al.suspended?3:rlLv(worst);return{big:'',l1:ln,l2:al&&al.text?al.text:`${v.n} train${v.n===1?'':'s'} running${v.late?' · '+v.late+' running 5+ min late':''}`,chip:al&&al.suspended?'SUSPENDED':worst<=5?'ON TIME':'UP TO '+worst+' MIN LATE',lv,sort:lv*1000+worst}}).sort((a,b)=>b.sort-a.sort).slice(0,12)}
   if(src==='routes'){const R2=(d.amtrak&&d.amtrak.routes)||{};return Object.entries(R2).sort((a,b)=>b[1].max-a[1].max).slice(0,12).map(([nm,v])=>({l1:nm,l2:`${v.n} train${v.n===1?'':'s'} running · ${v.late} late`,chip:v.max<=5?'ON TIME':'UP TO '+rlLate(v.max).replace(' LATE',''),lv:rlLv(v.max)}))}
-  const S=d.amtrak&&d.amtrak.stations&&d.amtrak.stations[sc.station||'HAR'];if(!S)return[];return S.trains.slice(0,10).map(tr=>{const done=/Departed/.test(tr.st),arr=tr.last;
+  const S=d.amtrak&&d.amtrak.stations&&d.amtrak.stations[sc.station||'HAR'];if(!S)return[];/* trains whose time passed over 10 minutes ago drop off, since the relay can run up to an hour apart */return S.trains.filter(tr=>!(Date.parse(tr.est)<Date.now()-10*60e3)).slice(0,10).map(tr=>{const done=/Departed/.test(tr.st),arr=tr.last;
     return{big:nsTime(tr.est),l1:`${tr.route} ${tr.num} ${arr?'from':'to'} ${arr?tr.from:tr.to}`,l2:(tr.late>0?'Scheduled '+nsTime(tr.sch):'On schedule')+(done?' · departed':arr?' · arrival':''),chip:done?'DEPARTED':rlLate(tr.late),lv:done?5:rlLv(tr.late)}})}
 function renderRail(g,sc,t){blurBg(g,sc.region||'ne');const rows=rlRows(sc),R=nsRx['rail.json'];
   if(!rows)nsMsg(g,R&&R.status==='fail'?'Train information is not available right now':'Loading train information');
   else if(!rows.length)nsMsg(g,sc.src==='septa'?'No SEPTA trains are reporting':'No trains in the next 8 hours');
-  else{const tw=sc.src==='station'||!sc.src?measure(g,'10:00 PM',`800 40px ${FD}`,1):0;nsList(g,sc,t,rows,(r,x,y,w,h)=>nsRow(g,x,y,w,h,Object.assign({bigSize:36,bigW:tw},r)),{cols:(sc.src||'station')==='station'?1:undefined,foot:(sc.src==='septa'?'SEPTA':'AMTRAK')+' · '+(R&&R.d&&R.d.at?'UPDATED '+nsTime(R.d.at):'')})}
+  else{const ref=sc.src==='station'||!sc.src?'00:00 PM':'';nsList(g,sc,t,rows,(r,x,y,w,h)=>nsRow(g,x,y,w,h,Object.assign({bigSize:36,bigRef:ref},r)),{cols:(sc.src||'station')==='station'?1:undefined,foot:(sc.src==='septa'?'SEPTA':'AMTRAK')+' · '+(R&&R.d&&R.d.at?'UPDATED '+nsTime(R.d.at):'')})}
   drawHeader(g,sc.title||DEF_TITLES['rail:'+(sc.src||'station')]||DEF_TITLES.rail,sc.sub||autoSub(sc),t)}
 
 /* ---------- Highway commute: morning and evening drive along each interstate, from the hourly forecast for its cities ---------- */
@@ -4933,7 +4947,7 @@ function renderHwyCommute(g,sc,t){blurBg(g,sc.region||'pa');const routes=(sc.rou
   S.forEach(([lab,dt],ci)=>{const x=100+ci*(colW+40);const p=ease((t-.2-ci*.1)/.4);g.save();g.globalAlpha=p;text(g,lab+' DRIVE · '+dt.toLocaleDateString([], {weekday:'short'}).toUpperCase()+' '+nsTime(dt),x,top-18,`800 26px ${FD}`,'#ffb21e','left','alphabetic',2);g.restore();
     const bot=H-(tickOn()?64:0)-(show.settings.showBug!==false?150:60),rh=Math.min(104,(bot-top-(routes.length-1)*14)/Math.max(1,routes.length));
     routes.forEach((k,i)=>{const q=ease((t-.35-i*.06-ci*.1)/.45);if(q<=0)return;const y=top+i*(rh+14),R=HT_ROUTES[k],r=hcRoute(k,dt);g.save();g.globalAlpha=q;
-      nsRow(g,x,y,colW,rh,{big:R[0],bigSize:40,bigW:measure(g,'000',`800 40px ${FD}`,1),l1:R[1],l2:r?(r.lo===r.hi?r.lo+'°':r.lo+'° to '+r.hi+'°')+(r.worst&&r.worst[0]>0?' · worst near '+r.worst[2]:''):'Loading forecast',chip:r&&r.worst?r.worst[1]:'',lv:r&&r.worst?r.worst[0]:0});g.restore()})});
+      nsRow(g,x,y,colW,rh,{big:R[0],bigSize:40,bigRef:'000',l1:R[1],l2:r?(r.lo===r.hi?r.lo+'°':r.lo+'° to '+r.hi+'°')+(r.worst&&r.worst[0]>0?' · worst near '+r.worst[2]:''):'Loading forecast',chip:r&&r.worst?r.worst[1]:'',lv:r&&r.worst?r.worst[0]:0});g.restore()})});
   drawHeader(g,sc.title||DEF_TITLES.hwycommute,sc.sub||autoSub(sc),t)}
 
 /* ---------- Climate scenes from the station's full record (ACIS): season snowfall vs normal, streaks, freeze dates ---------- */
@@ -5052,7 +5066,7 @@ const UV_CAT=[[0,'LOW','#2fa968','No protection needed'],[3,'MODERATE','#f2c230'
 const uvCat=v=>UV_CAT.slice().reverse().find(c=>v>=c[0])||UV_CAT[0];
 function renderUV(g,sc,t){blurBg(g,regionFor(sc.city));const ks=(sc.towns&&sc.towns.length?sc.towns:nearTowns(sc.city||'harrisburg',6)).filter(k=>CITIES[k]).slice(0,12),U=uvLoad(ks),di=sc.day==='1'?1:0;
   const rows=ks.map(k=>{const d=U.v[k],v=d&&d.uv_index_max?d.uv_index_max[di]:null,c=v==null?null:uvCat(Math.round(v));return{big:v==null?'--':String(Math.round(v)),bigCol:c?c[2]:'#fff',l1:CITIES[k][0],l2:c?c[3]:'',chip:c?c[1]:'',lv:c?c[2]:5}});
-  if(U.status==='fail'&&!Object.keys(U.v).length)nsMsg(g,'UV forecast is not available right now');else nsList(g,sc,t,rows,(r,x,y,w,h)=>nsRow(g,x,y,w,h,Object.assign({bigW:measure(g,'11',`800 44px ${FD}`,1)},r)),{foot:'PEAK UV INDEX · STRONGEST FROM ABOUT 10 AM TO 4 PM'});
+  if(U.status==='fail'&&!Object.keys(U.v).length)nsMsg(g,'UV forecast is not available right now');else nsList(g,sc,t,rows,(r,x,y,w,h)=>nsRow(g,x,y,w,h,Object.assign({bigRef:'11'},r)),{foot:'PEAK UV INDEX · STRONGEST FROM ABOUT 10 AM TO 4 PM'});
   drawHeader(g,sc.title||DEF_TITLES.uv,sc.sub||(di?'Tomorrow':'Today'),t)}
 
 /* ---------- Moon and sun positions (low-precision formulas after SunCalc, good to a few minutes) ---------- */
@@ -5091,7 +5105,7 @@ function renderLaunches(g,sc,t){blurBg(g,'us');const R=nsRxLoad('launches.json',
   if(!L.length)nsMsg(g,R.status==='fail'?'Launch schedule is not available right now':R.status==='ok'?'No launches scheduled':'Loading the launch schedule');
   else nsList(g,sc,t,L.map(l=>{const d=new Date(l.net),wall=/Wallops/i.test(l.loc||''),go=/Go/i.test(l.status||''),tbd=/TBD|TBC/i.test(l.status||'')||/HR|DAY|MON/.test(l.prec||'');
     return{big:nsDay(d).replace('TOMORROW','TMRW'),l1:(l.rocket||'')+' · '+(l.mission||l.name),l2:(tbd?'Around ':'')+nsTime(d)+' · '+(l.loc||'').replace(/, USA$/,'')+(wall?' · may be visible from the Northeast':'')+(l.wx!=null&&l.wx>=0?' · weather '+l.wx+'% go':''),l2Col:wall?'#ffd27a':undefined,chip:go?'GO':tbd?'TBD':String(l.status||'').toUpperCase(),lv:go?0:tbd?5:1}}),
-    (r,x,y,w,h)=>nsRow(g,x,y,w,h,Object.assign({bigSize:30,bigW:measure(g,'SAT, DEC 10',`800 30px ${FD}`,1)},r)),{cols:1,foot:'THE SPACE DEVS LAUNCH LIBRARY'+(R.d&&R.d.at?' · UPDATED '+nsTime(R.d.at):'')});
+    (r,x,y,w,h)=>nsRow(g,x,y,w,h,Object.assign({bigSize:30,bigRef:'SAT, DEC 10'},r)),{cols:1,foot:'THE SPACE DEVS LAUNCH LIBRARY'+(R.d&&R.d.at?' · UPDATED '+nsTime(R.d.at):'')});
   drawHeader(g,sc.title||DEF_TITLES.launches,sc.sub||autoSub(sc),t)}
 
 /* ---------- Space station passes: TLE from CelesTrak, orbit math by satellite.js (loaded only for this scene) ---------- */
@@ -5112,7 +5126,7 @@ function renderISS(g,sc,t){blurBg(g,regionFor(sc.city));const k=sc.city||'harris
   else if(!P.list.length)nsMsg(g,'No visible passes in the next 10 days');
   else nsList(g,sc,t,P.list.slice(0,8).map(p=>{const v=evAt(E,p.tmax||p.start),mins=Math.max(1,Math.round((p.end-p.start)/60e3)),clr=v&&v.code!=null?(+v.code<=1?['CLEAR SKY',0]:+v.code===2?['SOME CLOUDS',1]:['CLOUDY',2]):null;
     return{big:nsDay(p.start).replace('TOMORROW','TMRW'),l1:nsTime(p.start)+' · '+mins+' min · '+(p.max>=60?'nearly overhead':p.max>=35?'high in the sky':'low in the sky'),l2:'Appears '+compass(p.az0)+', leaves '+compass(p.az1)+' · up to '+Math.round(p.max)+'° high',chip:clr?clr[0]:'',lv:clr?clr[1]:5}}),
-    (r,x,y,w,h)=>nsRow(g,x,y,w,h,Object.assign({bigSize:30,bigW:measure(g,'SAT, DEC 10',`800 30px ${FD}`,1)},r)),{cols:1,foot:'INTERNATIONAL SPACE STATION · LOOK FOR A BRIGHT, STEADY LIGHT MOVING FAST WITH NO BLINKING'});
+    (r,x,y,w,h)=>nsRow(g,x,y,w,h,Object.assign({bigSize:30,bigRef:'SAT, DEC 10'},r)),{cols:1,foot:'INTERNATIONAL SPACE STATION · LOOK FOR A BRIGHT, STEADY LIGHT MOVING FAST WITH NO BLINKING'});
   drawHeader(g,sc.title||DEF_TITLES.iss,sc.sub||nm,t)}
 
 /* ---------- Live airport delays: FAA NAS status (ground stops, delay programs, arrival and departure delays, closures), relayed to the data branch by tools/faa.mjs ---------- */
