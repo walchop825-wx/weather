@@ -4,9 +4,13 @@
 import fs from 'node:fs';
 fs.mkdirSync('out', { recursive: true });
 const PREV = 'https://raw.githubusercontent.com/walchop825-wx/weather/data/cams.json';
+// Both DOT sites sometimes block GitHub's runner addresses (CloudFront 403). A failed or short fetch never
+// replaces a good list: the last good list is kept and its age shows in the studio.
+let prev = null;
 try {
   const p = await (await fetch(PREV + '?t=' + Date.now())).json();
-  if (p && p.cams && p.cams.length > 100 && Date.now() - Date.parse(p.at) < 6 * 3600e3) { fs.writeFileSync('out/cams.json', JSON.stringify(p)); console.log('cams: reused', p.cams.length); process.exit(0); }
+  if (p && p.cams && p.cams.length > 100) prev = p;
+  if (prev && Date.now() - Date.parse(p.at) < 6 * 3600e3) { fs.writeFileSync('out/cams.json', JSON.stringify(p)); console.log('cams: reused', p.cams.length); process.exit(0); }
 } catch (e) {}
 const SRC = [['PA', 'https://www.511pa.com'], ['CT', 'https://ctroads.org']];
 const cams = [];
@@ -25,5 +29,14 @@ for (const [st, base] of SRC) {
     await new Promise(r => setTimeout(r, 300));
   }
 }
-fs.writeFileSync('out/cams.json', JSON.stringify({ at: new Date().toISOString(), cams }));
-console.log('cams:', cams.length);
+const per = st => cams.filter(c => c.s === st).length;
+if (prev && (per('PA') < 100 || per('CT') < 50)) {
+  // Keep each state's last good cameras when this run could not reach that site
+  const keep = st => (per(st) < (st === 'PA' ? 100 : 50) ? prev.cams.filter(c => c.s === st) : cams.filter(c => c.s === st));
+  const merged = [...keep('PA'), ...keep('CT')];
+  fs.writeFileSync('out/cams.json', JSON.stringify({ at: prev.at, tried: new Date().toISOString(), cams: merged }));
+  console.log('cams: kept last good list', merged.length, '(this run got PA', per('PA'), 'CT', per('CT') + ')');
+} else {
+  fs.writeFileSync('out/cams.json', JSON.stringify({ at: new Date().toISOString(), cams }));
+  console.log('cams:', cams.length);
+}
