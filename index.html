@@ -263,7 +263,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-07 · 296</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-07 · 297</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -913,6 +913,8 @@ const STATIONS={tampa:'KTPA',jacksonville:'KJAX',charleston:'KCHS',norfolk:'KORF
  newhaven:'KHVN',bridgeport:'KBDR',waterbury:'KOXC',newlondon:'KGON',danbury:'KDXR',windsorlocks:'KBDL',storrs:'KIJD',middletown:'KMMK'};
 async function pool(items,n,fn){let i=0;await Promise.all(Array.from({length:Math.min(n,items.length)},async()=>{while(i<items.length){const it=items[i++];await fn(it)}}))}
 function textCode(t,fb){t=(t||'').toLowerCase();if(!t)return fb;
+  /* a slight chance (20%) of rain or snow keeps the sky picture, as TV 7-days do: "Partly Sunny then Slight Chance Rain Showers" is partly sunny */
+  {const t2=t.replace(/slight chance (of )?[a-z ]*?(?= then |$)/g,'').replace(/\bthen\b/g,' ').trim();if(t2!==t&&/sunny|clear|cloud|fair/.test(t2))t=t2}
   if(t.includes('thunder'))return 95;
   if(t.includes('freezing')||t.includes('sleet')||t.includes('ice pellets'))return 66;
   const lite=t.includes('light')||t.includes('chance')||t.includes('slight')||t.includes('flurries');
@@ -5658,7 +5660,7 @@ function renderInspector(){syncClrTrack();
     <label class="f">Current conditions<select id="s-cur" data-s="currentSource">${opts([['openmeteo','Open-Meteo model estimate'],['nws','NWS station observations']],st.currentSource||'openmeteo')}</select></label>
     ${st.currentSource==='nws'&&nws.obsStatus==='ok'?`<p class="note">Station readings for ${Object.keys(nws.obs).length} of ${CITY_KEYS.length} cities. Cities without a nearby station, or with a reading older than 3 hours, use Open-Meteo.</p>`:st.currentSource==='nws'?srcNote(nws.obsStatus,'NWS observations'):''}
     <label class="f">7-day forecast<select id="s-fc" data-s="forecastSource">${opts([['openmeteo','Open-Meteo model forecast'],['nws','NWS official forecast']],st.forecastSource||'openmeteo')}</select></label>
-    ${st.forecastSource==='nws'?(nws.fcStatus==='ok'?'<p class="note">Highs, lows, precip chances and conditions come from the NWS forecast for each city. Snow amounts still come from Open-Meteo.</p>':srcNote(nws.fcStatus,'The NWS forecast')):''}
+    ${st.forecastSource==='nws'?(nws.fcStatus==='ok'?'<p class="note">Highs, lows, precip chances and conditions come from the NWS forecast for each city. Snow amounts come from the NWS wording.</p>':srcNote(nws.fcStatus,'The NWS forecast')):''}
     <label class="f">Open-Meteo API key<input type="password" id="s-omkey" autocomplete="off" placeholder="${omKey?'Key saved on this device':'Paste your key from Open-Meteo'}"></label><div class="row2"><button id="s-omkeysave">Save key</button>${omKey?'<button id="s-omkeyclear">Remove key</button>':''}</div>
     <p class="note">${omKey?'Using the paid Open-Meteo API on this device (key ending '+esc(omKey.slice(-4))+').':'Using the free Open-Meteo API (10,000 lookups a day).'} The key stays on this computer and is not saved in show files. Enter it on each computer that runs the studio.</p></div>`;
   const B=st.breaking;const brkOn=st.tickerOverride&&st.tickerOverride.until>Date.now();
