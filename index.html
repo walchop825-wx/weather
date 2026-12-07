@@ -263,7 +263,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-06 · 286</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-06 · 287</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -1408,6 +1408,9 @@ if(!show.settings.nationalAdded){
   show.settings.nationalAdded=true;save();
 }
 if(!show.settings.euAdded){show.scenes.push(newScene('radar',{region:'eu',title:'European Radar'}),newScene('temps',{region:'eu',title:'Across Europe'}));show.settings.euAdded=true;save()}
+/* Titles the radar scene picks for itself from the product; one of these saved as the scene title still follows the product */
+const RADAR_AUTO_T=new Set(['Doppler Radar','Future Radar','Storm Velocity','Satellite','Weather Alerts','Debris Detection','Dual-Pol Radar','Precip Type','Single Site Radar']);
+if(!show.settings.radarTitleFix){show.scenes.forEach(x=>{if(x.type==='radar'&&RADAR_AUTO_T.has(x.title))x.title=''});show.settings.radarTitleFix=true;save()}
 if(!show.settings.rainAdded){const i=show.scenes.map(x=>x.type).lastIndexOf('snow');show.scenes.splice(i<0?show.scenes.length:i+1,0,newScene('rainfall',{region:'paonly'}));show.settings.rainAdded=true;save()}
 if(!show.settings.autoRatio){show.scenes.forEach(x=>{if(x.type==='snowfall'&&(x.ratio===10||x.ratio==null))x.ratio='auto'});show.settings.autoRatio=true;save()}
 if(!show.settings.snowfallAdded){const i=show.scenes.findIndex(x=>x.type==='rainfall');show.scenes.splice(i<0?show.scenes.length:i,0,newScene('snowfall',{region:'paonly'}));show.settings.snowfallAdded=true;save()}
@@ -2578,7 +2581,7 @@ function renderRadarHud(g,sc,t,o,hud,sc0){
       const steps=p2==='rain'?[15,25,34,42,48,53,60]:[15,24,32,40];const sw2=p2==='rain'&&!lbl?58:34;steps.forEach(d=>{const c=radarColor(d,p2);g.fillStyle=`rgb(${c[0]},${c[1]},${c[2]})`;g.fillRect(x,ly+20,sw2,30);x+=sw2});x+=24});
     if(!pt){text(g,'LIGHT',lx+20,ly+66,`600 16px ${FD}`,'#c8d4e8');text(g,'HEAVY',lx+430,ly+66,`600 16px ${FD}`,'#c8d4e8','right')}}
   const defT=prod==='none'?'Weather Alerts':isSat(prod)?'Satellite':RG.eu?DEF_TITLES.radar:prod==='future'?'Future Radar':isSite(prod)?(prod==='siteref'?'Doppler Radar':isDP(prod)?{sitecc:'Debris Detection',sitezdr:'Dual-Pol Radar',sitehca:'Precip Type'}[prod]:'Storm Velocity'):DEF_TITLES.radar;
-  drawHeader(g,sc0.title||defT,sc0.sub||REGIONS[sc0.region].name,t);
+  drawHeader(g,sc0.title&&!RADAR_AUTO_T.has(sc0.title)?sc0.title:defT,sc0.sub||REGIONS[sc0.region].name,t);
 }
 /* When the alert card covers the right side, slide a state map left so the state centers in the open space */
 function focusBox(R){const bs=(R.focus||[]).map(s=>STATE_BOX[s]).filter(Boolean);if(!bs.length)return null;return[Math.min(...bs.map(b=>b[0])),Math.max(...bs.map(b=>b[1])),Math.min(...bs.map(b=>b[2])),Math.max(...bs.map(b=>b[3]))]}
@@ -5993,7 +5996,7 @@ const PICK_CATS=[['Storm coverage',Object.entries(STORM_KITS).map(([k,n])=>['sto
   ['Events and outdoors',[['marine','Marine forecast: Long Island Sound, Delaware and Chesapeake Bays'],['uv','UV index: today\'s peak for nearby towns'],['solunar','Fishing and hunting: best times from the moon and sun'],['event:football','Kickoff, halftime and final for a game'],['event:busstop','Bus stop forecast with what to wear'],['event:commute','Morning and evening drive'],['event:weekend','Saturday and Sunday, morning and afternoon'],['event:custom','Your own event, up to four times'],['garden','Garden and farm: soil temperature, moisture and frost outlook'],['wxmap:soil','Soil temperature by day']]]];
 const CITY_SCENES=['forecast7','hourly','meteo','cams','snowday','conditions','almanac','models'];
 let pickTab='scenes',pickMulti=false,pickCities=[],pickCat=0,pickQ='';
-function pickScene(t,src,o,x){if(!src)return newScene(t,Object.assign({region:o.region,city:o.city},x||{}));return newScene(t,Object.assign({region:t==='nwsmap'&&(src==='nhc'||src==='nhc7')?'atl':(t==='radar'&&src==='none'||t==='outages')&&(!o.region||o.region==='pa')?'paonly':o.region,city:o.city,...(t==='history'?{hHol:nextHolName()}:t==='radar'?{product:src,title:{future:'Future Radar',sitevel:'Storm Velocity',satir:'Satellite',none:'Weather Alerts'}[src]||''}:t==='wxmap'?{kind:src}:t==='event'?{tmpl:src}:t==='nwsmap'?{svc:src}:t==='briefing'?{preset:src}:src==='reports'?{src:'mrms',title:'Observed Snowfall',showReports:'top',cityVals:false}:{src})},x||{}))}
+function pickScene(t,src,o,x){if(!src)return newScene(t,Object.assign({region:o.region,city:o.city},x||{}));return newScene(t,Object.assign({region:t==='nwsmap'&&(src==='nhc'||src==='nhc7')?'atl':(t==='radar'&&src==='none'||t==='outages')&&(!o.region||o.region==='pa')?'paonly':o.region,city:o.city,...(t==='history'?{hHol:nextHolName()}:t==='radar'?{product:src}:t==='wxmap'?{kind:src}:t==='event'?{tmpl:src}:t==='nwsmap'?{svc:src}:t==='briefing'?{preset:src}:src==='reports'?{src:'mrms',title:'Observed Snowfall',showReports:'top',cityVals:false}:{src})},x||{}))}
 /* ---------- Model viewer: a College of DuPage-style examine page (studio only, loads on demand) ---------- */
 const MV_MODELS=[['gfs_seamless','GFS',168],['ecmwf_ifs025','ECMWF',168],['icon_seamless','ICON (German)',168],['gem_seamless','Canadian (GEM)',168],['ukmo_seamless','UKMO (British)',168],['ncep_nbm_conus','NBM (US blend)',168],['gfs_hrrr','HRRR (US, 48 hours)',48],['ecmwf_aifs025_single','ECMWF AI',168]];
 const MV_GROUPS={sfc:'temperature_2m,dew_point_2m,wind_gusts_10m,pressure_msl',pcp:'precipitation,snowfall,weather_code',svr:'cape,lifted_index,wind_speed_10m,wind_direction_10m,wind_speed_500hPa,wind_direction_500hPa'};
