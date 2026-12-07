@@ -263,7 +263,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-07 · 297</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-07 · 298</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -928,7 +928,7 @@ function textCode(t,fb){t=(t||'').toLowerCase();if(!t)return fb;
   if(t.includes('mostly sunny')||t.includes('mostly clear')||t.includes('few clouds'))return 1;
   if(t.includes('sunny')||t.includes('clear')||t.includes('fair'))return 0;
   return fb}
-const nws={obs:{},obsAt:null,obsStatus:'off',fc:{},fcStatus:'off',hr:{}};
+const nws={obs:{},obsAt:null,obsStatus:'off',fc:{},fcStatus:'off',hr:{},fcAt:{},fcErr:{}};
 async function loadNwsObs(){
   nws.obsStatus='loading';const keys=CITY_KEYS.filter(k=>STATIONS[k]);const out={};
   await pool(keys,6,async k=>{try{
@@ -945,7 +945,11 @@ async function loadNwsObs(){
 function nwsSnow(p){if(!p)return 0;const t=(p.detailedForecast||'')+' '+(p.shortForecast||'');if(!/snow|flurr/i.test(t))return 0;const N={half:.5,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12};const n=x=>x==null?null:isNaN(+x)?N[x.toLowerCase()]??null:+x;
   const m=t.match(/snow(?: and sleet)? accumulation(?:s)? of (?:(less than) (?:(half) an|(\w+)) inch|(?:around|near) (\w+) inch|(\w+) to (\w+) inch)/i);if(!m)return null;
   if(m[1])return m[2]?.2:Math.max(.2,(n(m[3])||1)*.5);if(m[4])return n(m[4])||0;const a=n(m[5]),b=n(m[6]);return a!=null&&b!=null?(a+b)/2:null}
-async function nwsForecast(k){
+/* NWS often answers with a passing error: try twice, keep the last good forecast (up to 12 hours) so a failed refresh never drops the 7-day back to Open-Meteo, and note which cities are not loading */
+async function nwsForecast(k){try{try{await nwsForecast1(k)}catch(e){await new Promise(r=>setTimeout(r,2500));await nwsForecast1(k)}nws.fcAt[k]=Date.now();delete nws.fcErr[k];
+    cacheSet('wgs-nwsfc-'+k,{at:nws.fcAt[k],fc:nws.fc[k].map(d=>Object.assign({},d,{date:+d.date})),hr:nws.hr[k]||null})}
+  catch(e){nws.fcErr[k]=String(e&&e.message||e).slice(0,80);if(!nws.fc[k]){try{const c=await cacheGet('wgs-nwsfc-'+k);if(c&&c.fc&&Date.now()-c.at<12*3600e3){nws.fc[k]=c.fc.map(d=>Object.assign({},d,{date:new Date(d.date)}));if(c.hr)nws.hr[k]=c.hr;nws.fcAt[k]=c.at;return}}catch(e2){}}if(!nws.fc[k])throw e}}
+async function nwsForecast1(k){
   const ck='wgs-pt-'+k;let url=null;try{const c=await cacheGet(ck);if(typeof c==='string')url=c}catch(e){}
   if(!url){const j=await fetchJSON(`https://api.weather.gov/points/${CITIES[k][1].toFixed(4)},${CITIES[k][2].toFixed(4)}`,10000);url=j.properties.forecast;cacheSet(ck,url)}
   const per=(await fetchJSON(url,12000)).properties.periods;const by={};
@@ -5660,7 +5664,7 @@ function renderInspector(){syncClrTrack();
     <label class="f">Current conditions<select id="s-cur" data-s="currentSource">${opts([['openmeteo','Open-Meteo model estimate'],['nws','NWS station observations']],st.currentSource||'openmeteo')}</select></label>
     ${st.currentSource==='nws'&&nws.obsStatus==='ok'?`<p class="note">Station readings for ${Object.keys(nws.obs).length} of ${CITY_KEYS.length} cities. Cities without a nearby station, or with a reading older than 3 hours, use Open-Meteo.</p>`:st.currentSource==='nws'?srcNote(nws.obsStatus,'NWS observations'):''}
     <label class="f">7-day forecast<select id="s-fc" data-s="forecastSource">${opts([['openmeteo','Open-Meteo model forecast'],['nws','NWS official forecast']],st.forecastSource||'openmeteo')}</select></label>
-    ${st.forecastSource==='nws'?(nws.fcStatus==='ok'?'<p class="note">Highs, lows, precip chances and conditions come from the NWS forecast for each city. Snow amounts come from the NWS wording.</p>':srcNote(nws.fcStatus,'The NWS forecast')):''}
+    ${st.forecastSource==='nws'?(nws.fcStatus==='ok'?'<p class="note">Highs, lows, precip chances and conditions come from the NWS forecast for each city. Snow amounts come from the NWS wording.</p>':srcNote(nws.fcStatus,'The NWS forecast'))+(()=>{const bad=Object.keys(nws.fcErr).filter(k=>CITIES[k]);const old=Object.keys(nws.fcAt).filter(k=>Date.now()-nws.fcAt[k]>45*60e3);return (bad.length?`<p class="note" style="color:#ffb21e">NWS forecast not loading for ${bad.map(k=>esc(CITIES[k][0])+(nws.fc[k]?' (showing the NWS forecast from '+fmtTime(nws.fcAt[k])+')':' (showing Open-Meteo)')).join(', ')}. It tries again at the next refresh.</p>`:'')+(old.length&&!bad.length?`<p class="note">NWS forecast last loaded ${fmtTime(Math.min(...old.map(k=>nws.fcAt[k])))}.</p>`:'')})():''}
     <label class="f">Open-Meteo API key<input type="password" id="s-omkey" autocomplete="off" placeholder="${omKey?'Key saved on this device':'Paste your key from Open-Meteo'}"></label><div class="row2"><button id="s-omkeysave">Save key</button>${omKey?'<button id="s-omkeyclear">Remove key</button>':''}</div>
     <p class="note">${omKey?'Using the paid Open-Meteo API on this device (key ending '+esc(omKey.slice(-4))+').':'Using the free Open-Meteo API (10,000 lookups a day).'} The key stays on this computer and is not saved in show files. Enter it on each computer that runs the studio.</p></div>`;
   const B=st.breaking;const brkOn=st.tickerOverride&&st.tickerOverride.until>Date.now();
