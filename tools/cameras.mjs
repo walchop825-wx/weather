@@ -8,7 +8,9 @@ const PREV = 'https://raw.githubusercontent.com/walchop825-wx/weather/data/cams.
 // replaces a good list: the last good list is kept and its age shows in the studio.
 let prev = null;
 try {
-  const p = await (await fetch(PREV + '?t=' + Date.now())).json();
+  let p = null;
+  try { p = JSON.parse(fs.readFileSync('prev-cams.json', 'utf8')); } catch (e) {}
+  if (!p || !p.cams || !p.cams.length) p = await (await fetch(PREV + '?t=' + Date.now())).json();
   if (p && p.cams && p.cams.length > 100) prev = p;
   if (prev && Date.now() - Date.parse(p.at) < 6 * 3600e3) { fs.writeFileSync('out/cams.json', JSON.stringify(p)); console.log('cams: reused', p.cams.length); process.exit(0); }
 } catch (e) {}

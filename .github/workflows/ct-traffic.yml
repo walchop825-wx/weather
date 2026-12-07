@@ -29,9 +29,14 @@ jobs:
         continue-on-error: true
       - run: node tools/closings.mjs
         continue-on-error: true
+      - name: Last camera list (read through git, since raw.githubusercontent.com can serve a copy minutes old)
+        run: git fetch -q --depth=1 origin data && git show FETCH_HEAD:cams.json > prev-cams.json || true
+        continue-on-error: true
       - run: node tools/cameras.mjs
         continue-on-error: true
         timeout-minutes: 2
+      - name: Keep the last camera list if the camera step did not finish
+        run: '[ -f out/cams.json ] || { [ -s prev-cams.json ] && cp prev-cams.json out/cams.json; } || true'
       - run: node tools/tropical.mjs
         continue-on-error: true
         timeout-minutes: 2
