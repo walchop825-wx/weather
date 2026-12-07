@@ -263,7 +263,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-07 · 293</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-07 · 294</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -950,8 +950,8 @@ async function nwsForecast(k){
   per.forEach(p=>{const d=p.startTime.slice(0,10);(by[d]||(by[d]={}))[p.isDaytime?'day':'night']=p});
   const om=data.daily[k]||[];
   nws.fc[k]=Object.keys(by).sort().slice(0,8).map(d=>{const e=by[d];const dt=parseLocal(d);const o=om.find(x=>x.date.toDateString()===dt.toDateString())||{};const main=e.day||e.night;
-    const pops=[e.day,e.night].filter(Boolean).map(p=>(p.probabilityOfPrecipitation&&p.probabilityOfPrecipitation.value)||0);
-    return{date:dt,code:textCode(main.shortForecast,o.code??3),hi:e.day?e.day.temperature:(o.hi??null),lo:e.night?e.night.temperature:(o.lo??null),pop:Math.max(0,...pops),snow:(()=>{const v=[e.day,e.night].filter(Boolean).map(nwsSnow);if(v.every(x=>x===0))return 0;if(v.some(x=>x==null))return o.snow||0;return+v.reduce((a,x)=>a+x,0).toFixed(1)})(),text:main.shortForecast}});
+    const pp=p=>p?(p.probabilityOfPrecipitation&&p.probabilityOfPrecipitation.value)||0:null,pD=pp(e.day),pN=pp(e.night);
+    return{date:dt,code:textCode(main.shortForecast,o.code??3),hi:e.day?e.day.temperature:(o.hi??null),lo:e.night?e.night.temperature:(o.lo??null),/* the chance shown is the daytime period's, matching the daytime picture; the night's chance and wording ride along for the description */pop:pD!=null?pD:(pN||0),popN:pN,nightText:e.day&&e.night?e.night.shortForecast:null,snow:(()=>{const v=[e.day,e.night].filter(Boolean).map(nwsSnow);if(v.every(x=>x===0))return 0;if(v.some(x=>x==null))return o.snow||0;return+v.reduce((a,x)=>a+x,0).toFixed(1)})(),text:main.shortForecast}});
 }
 async function loadNws(){
   const st=show.settings;const jobs=[];
@@ -1687,6 +1687,7 @@ function clNormal(k,date){const R=holRawLoad(k);if(R.status!=='ok')return null;c
 function smartDesc(k,day){const base=flatDesc(day);if(day.myDesc)return base;const X=dayDetail(k,day.date),N=clNormal(k,day.date);let tw=null,ww=null,wx=base;
   if(N&&day.hi!=null){const dv=day.hi-N.hi;tw=dv<=-15?'Cold':dv<=-6?'Chilly':dv>=15?'Warm':dv>=7?'Mild':null;if(day.hi>=90)tw='Hot';if(day.hi<=20)tw='Frigid'}
   if(X){ww=X.gust>=40?'Windy':X.gust>=28?'Breezy':null;const tm=day.myCode?null:dayTiming(X.parts);if(tm!==null){const kind=X.storm>=2?'Storms':X.snow>X.rain?(X.snow>=6?'Snow':'Snow Showers'):X.rain>=8?'Rain':'Showers';wx=tm===''?kind:tm==='Late'?kind+' Late':tm==='Night'?'Night '+kind:tm==='Early'?'Early '+kind:tm+' '+kind}}
+  if(day.popN!=null&&day.popN>=40&&day.popN-(day.pop||0)>=20&&!/Night|Late/.test(wx)){const nt=String(day.nightText||'').toLowerCase(),w2=/snow|flurr/.test(nt)?'Snow':/thunder|storm/.test(nt)?'Storms':/shower/.test(nt)?'Showers':'Rain';return wx+', '+w2+' at Night'}
   const one=ww==='Windy'?'Windy':tw||ww;if(!one)return wx;if(/Sunny|Clear|Cloudy/.test(wx))return wx+', '+one;return one+', '+wx}
 /* Little notes on the sky picture: a wind gust symbol with "Breezy", or a raindrop or snowflake with the timing */
 function skyBadges(g,k,day,x,y,w,h){const X=dayDetail(k,day.date);if(!X)return;const chips=[];const tm=dayTiming(X.parts);
