@@ -263,7 +263,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-07 · 292</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-07 · 293</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -691,8 +691,10 @@ function countyLayer(rk){
 function drawCounties(g,sc){const R=REGIONS[sc.region];if(!R||!(R.counties||R.countyStates)||sc.counties===false)return;const c=countyLayer(sc.region);if(c)g.drawImage(c,0,0)}
 
 /* ---------- Weather vocabulary ---------- */
-const WMO={0:'Clear',1:'Mostly Clear',2:'Partly Cloudy',3:'Cloudy',45:'Fog',48:'Freezing Fog',51:'Drizzle',53:'Drizzle',55:'Heavy Drizzle',56:'Freezing Drizzle',57:'Freezing Drizzle',61:'Light Rain',63:'Rain',65:'Heavy Rain',66:'Freezing Rain',67:'Freezing Rain',71:'Light Snow',73:'Snow',75:'Heavy Snow',77:'Snow Grains',80:'Showers',81:'Showers',82:'Heavy Showers',85:'Snow Showers',86:'Heavy Snow Showers',95:'Thunderstorms',96:'Storms & Hail',99:'Storms & Hail'};
-function iconKind(c){if(c<=1)return'sun';if(c===2)return'partly';if(c===3)return'cloud';if(c===45||c===48)return'fog';if([56,57,66,67].includes(c))return'ice';if((c>=51&&c<=65)||(c>=80&&c<=82))return'rain';if((c>=71&&c<=77)||c===85||c===86)return'snow';if(c>=95)return'storm';return'cloud'}
+const WMO={0:'Clear',1:'Mostly Clear',2:'Partly Cloudy',3:'Cloudy',4:'Mostly Cloudy',45:'Fog',48:'Freezing Fog',51:'Drizzle',53:'Drizzle',55:'Heavy Drizzle',56:'Freezing Drizzle',57:'Freezing Drizzle',61:'Light Rain',63:'Rain',65:'Heavy Rain',66:'Freezing Rain',67:'Freezing Rain',71:'Light Snow',73:'Snow',75:'Heavy Snow',77:'Snow Grains',80:'Showers',81:'Showers',82:'Heavy Showers',85:'Snow Showers',86:'Heavy Snow Showers',95:'Thunderstorms',96:'Storms & Hail',99:'Storms & Hail'};
+/* Code 4 is the studio's own Mostly Cloudy (5/8 to 7/8 of the sky): NWS wording, or Open-Meteo partly cloudy or overcast with 60 to 87% cloud cover (mcCode) */
+const mcCode=(c,cc)=>(c===2||c===3)&&cc!=null&&cc>=60&&cc<88?4:c;
+function iconKind(c){if(c<=1)return'sun';if(c===2)return'partly';if(c===3)return'cloud';if(c===4)return'mcloud';if(c===45||c===48)return'fog';if([56,57,66,67].includes(c))return'ice';if((c>=51&&c<=65)||(c>=80&&c<=82))return'rain';if((c>=71&&c<=77)||c===85||c===86)return'snow';if(c>=95)return'storm';return'cloud'}
 const TSTOPS=[[-20,[130,70,190]],[0,[95,95,225]],[20,[60,140,240]],[32,[80,195,240]],[45,[60,195,140]],[55,[145,205,70]],[65,[240,212,60]],[75,[250,160,45]],[85,[240,92,38]],[95,[205,30,42]],[110,[140,10,60]]];
 function tempRGB(t){if(t==null||isNaN(t))return[120,130,150];if(t<=TSTOPS[0][0])return TSTOPS[0][1];for(let i=1;i<TSTOPS.length;i++){if(t<=TSTOPS[i][0]){const[a,ca]=TSTOPS[i-1],[b,cb]=TSTOPS[i];const f=(t-a)/(b-a);return ca.map((v,j)=>Math.round(lerp(v,cb[j],f)))}}return TSTOPS[TSTOPS.length-1][1]}
 const rgb=(a,al=1)=>`rgba(${a[0]},${a[1]},${a[2]},${al})`;
@@ -796,8 +798,8 @@ async function loadLive(force){
   const CUR_V='temperature_2m,apparent_temperature,relative_humidity_2m,dew_point_2m,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,is_day';
   const fetchCur=async(keys,tz)=>{const o={};for(let i=0;i<keys.length;i+=150){const ks=keys.slice(i,i+150);const j=await fetchJSON(`https://api.open-meteo.com/v1/forecast?${qFor(ks,tz)}&current=${CUR_V}`,20000);(Array.isArray(j)?j:[j]).forEach((r,n)=>{const c=r.current;if(!c)return;
       o[ks[n]]={t:Math.round(c.temperature_2m),feels:Math.round(c.apparent_temperature),rh:Math.round(c.relative_humidity_2m),dew:Math.round(c.dew_point_2m),code:c.weather_code,wind:Math.round(c.wind_speed_10m),wdir:c.wind_direction_10m,gust:Math.round(c.wind_gusts_10m),day:!!c.is_day}})}return o};
-  const fetchDaily=async(keys,tz)=>{const o={};for(let i=0;i<keys.length;i+=150){const ks=keys.slice(i,i+150);const j=await fetchJSON(`https://api.open-meteo.com/v1/forecast?${qFor(ks,tz)}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,snowfall_sum&forecast_days=8`,20000);(Array.isArray(j)?j:[j]).forEach((r,n)=>{const d=r.daily;if(!d)return;
-      o[ks[n]]=d.time.map((t,x)=>({date:parseLocal(t),code:d.weather_code[x],hi:Math.round(d.temperature_2m_max[x]),lo:Math.round(d.temperature_2m_min[x]),pop:d.precipitation_probability_max[x]??0,snow:+(d.snowfall_sum[x]||0).toFixed(1)}))})}return o};
+  const fetchDaily=async(keys,tz)=>{const o={};for(let i=0;i<keys.length;i+=150){const ks=keys.slice(i,i+150);const j=await fetchJSON(`https://api.open-meteo.com/v1/forecast?${qFor(ks,tz)}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,snowfall_sum,cloud_cover_mean&forecast_days=8`,20000);(Array.isArray(j)?j:[j]).forEach((r,n)=>{const d=r.daily;if(!d)return;
+      o[ks[n]]=d.time.map((t,x)=>({date:parseLocal(t),code:mcCode(d.weather_code[x],d.cloud_cover_mean&&d.cloud_cover_mean[x]),hi:Math.round(d.temperature_2m_max[x]),lo:Math.round(d.temperature_2m_min[x]),pop:d.precipitation_probability_max[x]??0,snow:+(d.snowfall_sum[x]||0).toFixed(1)}))})}return o};
   const blocked=C.block&&now<C.block;let firstErr=null;
   const tier=async(name,keys,maxAge,fn,tz,critical)=>{if(!keys.length)return;const c=C[name];const fresh=c&&c.at&&now-c.at<maxAge&&keys.every(k=>c.v&&c.v[k])&&!(name[0]==='d'&&keys.some(k=>Array.isArray(c.v[k])&&c.v[k].length<8));/* daily saved before 8 days were loaded counts as stale */
     if(!fresh&&omLeader&&!(C.block&&Date.now()<C.block)){try{const v=await fn(keys,tz);C[name]={at:now,v:Object.assign({},(c&&c.v)||{},v)}}catch(e){if(/429/.test(String(e&&e.message||e)))C.block=now+60*60e3;firstErr=firstErr||e;if(critical&&!(c&&c.v))throw e}}};
@@ -821,8 +823,8 @@ async function loadLive(force){
   // hourly, only for cities a scene needs; every 30 minutes, filling in new cities as scenes are added
   const need=modelCities();const cachedH=()=>{data.hourly={};if(C.hr)for(const k in C.hr.h)data.hourly[k]=Object.assign({},C.hr.h[k],{time:revD(C.hr.h[k].time)})};
   const staleH=omLeader&&!(C.block&&now<C.block)&&(force||!C.hr||now-C.hr.at>(omKey?30:60)*60e3);const getH=staleH?need:need.filter(k=>!(C.hr&&C.hr.h[k]));cachedH();
-  if(getH.length&&omLeader&&!(C.block&&now<C.block)){try{const hj=await fetchJSON(`https://api.open-meteo.com/v1/forecast?${qFor(getH,'America%2FNew_York')}&hourly=temperature_2m,apparent_temperature,wind_gusts_10m,wind_speed_10m,wind_direction_10m,weather_code,precipitation_probability,precipitation,dew_point_2m&forecast_hours=169`,15000);const ha=Array.isArray(hj)?hj:[hj];const H=staleH?{}:Object.assign({},(C.hr&&C.hr.h)||{});
-      ha.forEach((r,i)=>{const h=r.hourly;H[getH[i]]={time:h.time.map(parseLocal),temp:h.temperature_2m,feels:h.apparent_temperature,gust:h.wind_gusts_10m,wind:h.wind_speed_10m,wdir:h.wind_direction_10m,code:h.weather_code,pop:h.precipitation_probability,precip:h.precipitation,dew:h.dew_point_2m}});
+  if(getH.length&&omLeader&&!(C.block&&now<C.block)){try{const hj=await fetchJSON(`https://api.open-meteo.com/v1/forecast?${qFor(getH,'America%2FNew_York')}&hourly=temperature_2m,apparent_temperature,wind_gusts_10m,wind_speed_10m,wind_direction_10m,weather_code,precipitation_probability,precipitation,dew_point_2m,cloud_cover&forecast_hours=169`,15000);const ha=Array.isArray(hj)?hj:[hj];const H=staleH?{}:Object.assign({},(C.hr&&C.hr.h)||{});
+      ha.forEach((r,i)=>{const h=r.hourly;H[getH[i]]={time:h.time.map(parseLocal),temp:h.temperature_2m,feels:h.apparent_temperature,gust:h.wind_gusts_10m,wind:h.wind_speed_10m,wdir:h.wind_direction_10m,code:h.weather_code.map((c,x)=>mcCode(c,h.cloud_cover&&h.cloud_cover[x])),pop:h.precipitation_probability,precip:h.precipitation,dew:h.dew_point_2m}});
       C.hr={at:staleH?now:(C.hr?C.hr.at:now),h:H};cachedH()}
     catch(e){data.omErr=data.omErr||omErrText(e);if(!C.hr&&!Object.keys(data.hourly).length)genHourly()}}
   // models: cached for an hour, fetched one at a time in the background
@@ -919,7 +921,8 @@ function textCode(t,fb){t=(t||'').toLowerCase();if(!t)return fb;
   if(t.includes('rain')||t.includes('shower'))return t.includes('heavy')?65:lite?61:63;
   if(t.includes('fog')||t.includes('mist')||t.includes('haze')||t.includes('smoke'))return 45;
   if(t.includes('partly'))return 2;
-  if(t.includes('overcast')||t.includes('mostly cloudy')||t.includes('cloudy'))return 3;
+  if(t.includes('mostly cloudy')||t.includes('considerable cloud'))return 4;
+  if(t.includes('overcast')||t.includes('cloudy'))return 3;
   if(t.includes('mostly sunny')||t.includes('mostly clear')||t.includes('few clouds'))return 1;
   if(t.includes('sunny')||t.includes('clear')||t.includes('fair'))return 0;
   return fb}
@@ -1474,6 +1477,7 @@ function flatDrop(g,x,y,r,col){g.fillStyle=col;g.beginPath();g.moveTo(x,y-r*1.7)
 function drawIconFlat(g,k,cx,cy,s,night){g.save();
   if(k==='sun'){night?flatMoon(g,cx,cy,s*1.25):flatSun(g,cx,cy,s*1.1)}
   else if(k==='partly'){night?flatMoon(g,cx+s*.24,cy-s*.22,s*1.05):flatSun(g,cx+s*.16,cy-s*.16,s*.85);flatCloud(g,cx-s*.06,cy+s*.06,s*.9,'#ffffff')}
+  else if(k==='mcloud'){night?flatMoon(g,cx+s*.3,cy-s*.3,s*.7):flatSun(g,cx+s*.26,cy-s*.26,s*.6);flatCloud(g,cx+s*.12,cy-s*.1,s*.7,'#9aa9c2');flatCloud(g,cx-s*.05,cy+s*.06,s*.92,'#ffffff')}
   else if(k==='cloud'){flatCloud(g,cx+s*.16,cy-s*.13,s*.68,'#9aa9c2');flatCloud(g,cx-s*.04,cy+s*.04,s*.92,'#ffffff')}
   else if(k==='fog'){g.strokeStyle='#d6deea';g.lineWidth=s*.08;g.lineCap='round';[-.16,0,.16].forEach((o,i)=>{g.beginPath();g.moveTo(cx-s*.36+(i%2)*s*.1,cy+o*s);g.lineTo(cx+s*.36-(i%2?0:s*.1),cy+o*s);g.stroke()})}
   else{const dark=k==='storm';flatCloud(g,cx,cy-s*.14,s*.95,dark?'#7d8aa3':'#ffffff');
@@ -1487,6 +1491,7 @@ function drawIcon(g,code,cx,cy,s,night=false){
   if(flatIcons())return drawIconFlat(g,k,cx,cy,s,night);g.save();g.shadowColor='rgba(0,0,0,.35)';g.shadowBlur=s*.08;g.shadowOffsetY=s*.03;
   if(k==='sun'){night?drawMoon(g,cx,cy,s*1.3):drawSun(g,cx,cy,s*1.1)}
   else if(k==='partly'){g.save();g.translate(s*.16,-s*.16);night?drawMoon(g,cx,cy,s*.9):drawSun(g,cx,cy,s*.9);g.restore();drawCloud(g,cx-s*.06,cy+s*.08,s*.9,'#e8eef8')}
+  else if(k==='mcloud'){g.save();g.translate(s*.26,-s*.26);night?drawMoon(g,cx,cy,s*.65):drawSun(g,cx,cy,s*.6);g.restore();drawCloud(g,cx+s*.12,cy-s*.1,s*.72,'#9fb0c8');drawCloud(g,cx-s*.04,cy+s*.06,s*.95,'#dfe6f2')}
   else if(k==='cloud'){drawCloud(g,cx+s*.14,cy-s*.12,s*.7,'#9fb0c8');drawCloud(g,cx-s*.04,cy+s*.04,s*.95,'#dfe6f2')}
   else if(k==='fog'){drawCloud(g,cx,cy-s*.12,s*.85,'#c8d2e0');g.strokeStyle='#c8d2e0';g.lineWidth=s*.05;g.lineCap='round';[.22,.34].forEach((o,i)=>{g.beginPath();g.moveTo(cx-s*.4+i*s*.08,cy+o*s);g.lineTo(cx+s*.4,cy+o*s);g.stroke()})}
   else{const dark=k==='storm';drawCloud(g,cx,cy-s*.12,s*.95,dark?'#7d8aa3':'#d5deeb');g.shadowBlur=0;
@@ -1626,7 +1631,7 @@ function skyTemp(day){const hi=day.hi,lo=day.lo;if(hi!=null&&hi>=95)return['VERY
 function skyLayers(kind,w,h,lvl=2){const key=kind+'|'+lvl+'|'+Math.round(w)+'x'+Math.round(h);if(skyCache[key])return skyCache[key];
   let seed=[...kind].reduce((a,ch)=>a*31+ch.charCodeAt(0),7)%2147483647||1;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
   const mk=(cw,ch)=>{const c=document.createElement('canvas');c.width=Math.round(cw);c.height=Math.round(ch);return c};
-  const SKY={sun:['#2668c4','#86c0ef'],msun:['#2f6fc4','#8cc2ee'],partly:['#3a78c8','#a9cdee'],cloud:['#7f8ea3','#c3ccd8'],fog:['#8f9aa6','#c9d0d7'],rain:['#4a5668','#8792a3'],ice:['#5b6678','#a3adbb'],snow:['#a9b4c2','#e3e8ee'],storm:['#2c3242','#5d6478']}[kind]||['#3a78c8','#a9cdee'];
+  const SKY={sun:['#2668c4','#86c0ef'],msun:['#2f6fc4','#8cc2ee'],partly:['#3a78c8','#a9cdee'],mcloud:['#4a74b0','#a3bcd8'],cloud:['#7f8ea3','#c3ccd8'],fog:['#8f9aa6','#c9d0d7'],rain:['#4a5668','#8792a3'],ice:['#5b6678','#a3adbb'],snow:['#a9b4c2','#e3e8ee'],storm:['#2c3242','#5d6478']}[kind]||['#3a78c8','#a9cdee'];
   const wet=['rain','ice','snow','storm'].includes(kind),dk2=wet?(lvl-2)*.14:0;const base=mk(w,h),g=base.getContext('2d');const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,shade(SKY[0],-dk2));gr.addColorStop(1,shade(SKY[1],-dk2*.8));g.fillStyle=gr;g.fillRect(0,0,w,h);
   const puff=(g2,x,y,r,col,alpha)=>{const p=g2.createRadialGradient(x,y,0,x,y,r);p.addColorStop(0,col.replace('A',alpha));p.addColorStop(1,col.replace('A',0));g2.fillStyle=p;g2.beginPath();g2.arc(x,y,r,0,7);g2.fill()};
   if(kind==='sun'||kind==='msun'){puff(g,w*.55,h*.42,h*.7,'rgba(255,250,225,A)',.55)}
@@ -1636,6 +1641,7 @@ function skyLayers(kind,w,h,lvl=2){const key=kind+'|'+lvl+'|'+Math.round(w)+'x'+
   let speed=10;
   if(kind==='msun'){[[.12,.72,.13],[.4,.3,.1],[.62,.8,.15],[.86,.55,.11]].forEach(([fx,fy,fs])=>cumulus(LW*fx,h*fy,h*fs,'165,180,205'));speed=8}
   if(kind==='sun'&&false){c2.save();c2.globalAlpha=.55;for(let i=0;i<6;i++){const x=LW*rnd(),y=h*(.15+.65*rnd()),ang=-.35+rnd()*.3;[-LW,0,LW].forEach(o=>{c2.save();c2.translate(x+o,y);c2.rotate(ang);c2.scale(4.2,.5);puff(c2,0,0,h*.18,'rgba(255,255,255,A)',.8);c2.restore()})}c2.restore();speed=6}
+  if(kind==='mcloud'){[[.06,.3,.34],[.2,.72,.38],[.33,.25,.3],[.47,.62,.4],[.6,.2,.32],[.74,.7,.38],[.87,.32,.34],[.97,.78,.3]].forEach(([fx,fy,fs])=>cumulus(LW*fx,h*fy,h*fs,'128,140,160'));speed=9}
   if(kind==='partly'){[[.15,.38,.3],[.38,.72,.36],[.45,.18,.2],[.66,.42,.3],[.88,.75,.34],[.95,.2,.22]].forEach(([fx,fy,fs])=>cumulus(LW*fx,h*fy,h*fs,'150,165,190'));speed=14}
   if(['cloud','rain','ice','storm','snow'].includes(kind)){const dk=kind==='storm'?'40,44,60':kind==='cloud'?'110,122,140':'80,90,108';for(let i=0;i<60;i++){const x=LW*rnd(),y=h*(rnd()*.75),r=h*(.18+rnd()*.3);P(x,y,r,'rgba('+dk+',A)',.45);P(x,y-r*.15,r*.7,'rgba(230,235,242,A)',kind==='cloud'?.35:kind==='snow'?.45:.18)}speed=kind==='storm'?18:9}
   if(kind==='fog'){for(let i=0;i<9;i++){const x=LW*rnd(),y=h*(.1+.85*rnd());[-LW,0,LW].forEach(o=>{c2.save();c2.translate(x+o,y);c2.scale(5,.6);puff(c2,0,0,h*.22,'rgba(235,240,245,A)',.5);c2.restore()})}speed=7}
@@ -2966,7 +2972,7 @@ function daySugWin(k,d,v){if(!v)return'all';const h=getHourly(k);if(!h)return'al
 const winTag=w=>({all:'',am:'AM',pm:'PM',early:'early',morn:'morning',aft:'afternoon',night:'night'})[w]||'';
 const ADRED='#d7263d';
 /* ---------- Custom 7-day ---------- */
-const CODE_OPTS=[[0,'Sunny / clear'],[1,'Mostly sunny'],[2,'Partly cloudy'],[3,'Cloudy'],[45,'Fog'],[51,'Drizzle'],[61,'Light rain'],[63,'Rain'],[65,'Heavy rain'],[80,'Showers'],[95,'Thunderstorms'],[66,'Freezing rain'],[71,'Light snow'],[73,'Snow'],[75,'Heavy snow'],[85,'Snow showers']];
+const CODE_OPTS=[[0,'Sunny / clear'],[1,'Mostly sunny'],[2,'Partly cloudy'],[4,'Mostly cloudy'],[3,'Cloudy'],[45,'Fog'],[51,'Drizzle'],[61,'Light rain'],[63,'Rain'],[65,'Heavy rain'],[80,'Showers'],[95,'Thunderstorms'],[66,'Freezing rain'],[71,'Light snow'],[73,'Snow'],[75,'Heavy snow'],[85,'Snow showers']];
 function customFromModel(sc){return getDaily(sc.city).slice(0,7).map(d=>({code:d.code,hi:d.hi??'',lo:d.lo??'',pop:d.pop??'',snow:d.snow>=.1?(d.snow<1?'<1"':Math.round(d.snow)+'"'):'',desc:''}))}
 function customDays(sc){const t0=new Date();t0.setHours(12,0,0,0);return(sc.custom||[]).slice(0,7).map((c,i)=>({date:new Date(t0.getTime()+i*864e5),code:+c.code||0,hi:c.hi===''||c.hi==null?null:+c.hi,lo:c.lo===''||c.lo==null?null:+c.lo,pop:c.pop===''||c.pop==null?null:+c.pop,snow:0,snowTxt:String(c.snow||'').trim(),desc:String(c.desc||'').trim()}))}
 function customTable(sc){const t0=new Date();return`<div style="display:grid;gap:8px;margin-top:6px">${(sc.custom||[]).map((c,i)=>{const d=new Date(t0.getTime()+i*864e5);return`<div style="display:grid;grid-template-columns:44px 1fr;gap:6px;align-items:start;border-top:1px solid #1d2842;padding-top:8px">
@@ -3452,7 +3458,7 @@ function skyPuff(i){if(skyPuffs[i])return skyPuffs[i];const c=document.createEle
   for(let k=0;k<26;k++){const x=90+rnd(k,i+20)*460,y=150+(rnd(k,i+30)-.5)*90*(1-Math.abs(x-320)/320),r=40+rnd(k,i+40)*80*(1-Math.abs(x-320)/420);const rg=g.createRadialGradient(x,y-r*.25,0,x,y,r);rg.addColorStop(0,'rgba(255,255,255,.9)');rg.addColorStop(.6,'rgba(245,248,255,.55)');rg.addColorStop(1,'rgba(235,240,250,0)');g.fillStyle=rg;g.fillRect(x-r,y-r,2*r,2*r)}
   const sh=g.createLinearGradient(0,120,0,300);sh.addColorStop(0,'rgba(0,0,0,0)');sh.addColorStop(1,'rgba(60,75,100,.5)');g.globalCompositeOperation='source-atop';g.fillStyle=sh;g.fillRect(0,0,640,300);return skyPuffs[i]=c}
 function skyState(sc){const ck=sc&&sc.city&&CITIES[sc.city]?sc.city:show.settings.bugCity||CITY_KEYS[0],C=CITIES[ck],c=getCur(ck);const now=new Date();const S=C?sunTimes(C[1],C[2],now):null;
-  const code=c?c.code:2,cover=code===0?.04:code===1?.22:code===2?.5:code===3?.92:.7;let day=c?(c.day?1:0):1,tw=0,frac=.5;
+  const code=c?c.code:2,cover=code===0?.04:code===1?.22:code===2?.5:code===3?.92:code===4?.75:.7;let day=c?(c.day?1:0):1,tw=0,frac=.5;
   if(S){const r=S.rise.getTime(),st=S.set.getTime(),n=now.getTime(),W2=50*60e3;frac=clamp((n-r)/(st-r));day=clamp((Math.min(n-r,st-n)+W2*.4)/W2);tw=Math.max(0,1-Math.min(Math.abs(n-r),Math.abs(n-st))/W2)}
   return{day,tw,frac,cover}}
 function drawSkyBg(g,t,sc){const K=skyState(sc),mix=(a,b,f)=>a.map((v,i)=>Math.round(v+(b[i]-v)*f)),rgb3=a=>`rgb(${a[0]},${a[1]},${a[2]})`;
@@ -4504,7 +4510,7 @@ function renderDrought(g,sc,t,o){const rk=sc.region,P=proj(rk),R=REGIONS[rk];g.d
 /* ---------- Event forecasts: football, commute, bus stop, weekend planner, custom ---------- */
 const EV_T={football:['Friday Night Football','Kickoff, halftime and the final whistle'],commute:['Commute Forecast','Morning and evening drive'],busstop:['Bus Stop Forecast','What it will be like at the bus stop'],weekend:['Weekend Planner','Saturday and Sunday at a glance'],custom:['Event Forecast','Your times, your place']};
 const evCache={};
-function wcWord(c){c=+c;return c===0?'Clear':c===1?'Mostly clear':c===2?'Partly cloudy':c===3?'Cloudy':c===45||c===48?'Fog':c>=51&&c<=57?'Drizzle':c===66||c===67?'Freezing rain':c>=61&&c<=65?(c===65?'Heavy rain':'Rain'):c>=71&&c<=77?(c===75?'Heavy snow':'Snow'):c>=80&&c<=82?'Showers':c===85||c===86?'Snow showers':c>=95?'Thunderstorms':'—'}
+function wcWord(c){c=+c;return c===0?'Clear':c===1?'Mostly clear':c===2?'Partly cloudy':c===3?'Cloudy':c===4?'Mostly cloudy':c===45||c===48?'Fog':c>=51&&c<=57?'Drizzle':c===66||c===67?'Freezing rain':c>=61&&c<=65?(c===65?'Heavy rain':'Rain'):c>=71&&c<=77?(c===75?'Heavy snow':'Snow'):c>=80&&c<=82?'Showers':c===85||c===86?'Snow showers':c>=95?'Thunderstorms':'—'}
 function evLoad(k){const pl=placeOf(k);if(!pl)return null;let D=evCache[k];if(D&&(D.status==='loading'||Date.now()-D.t<(D.status==='ok'?1800000:120000)))return D;const old=D;D=evCache[k]={status:'loading',t:Date.now(),h:old?old.h:null};
   fetchJSON(`https://api.open-meteo.com/v1/forecast?latitude=${pl.lat.toFixed(3)}&longitude=${pl.lon.toFixed(3)}&hourly=temperature_2m,apparent_temperature,precipitation_probability,weather_code,wind_speed_10m,wind_gusts_10m,wind_direction_10m,is_day&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=America%2FNew_York&timeformat=unixtime&forecast_days=8`,15000)
    .then(j=>{D.h=j.hourly;D.status=j.hourly?'ok':'fail';D.t=Date.now();queueThumbs()}).catch(()=>{D.status='fail';D.t=Date.now();queueThumbs()});return D}
