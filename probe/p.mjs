@@ -1,3 +1,3 @@
-const r=await fetch('https://aviationweather.gov/api/data/metar?ids=KMDT&hours=14&format=json',{headers:{Origin:'https://walchop825-wx.github.io'}});
-console.log(r.status,'acao',r.headers.get('access-control-allow-origin'));const j=await r.json();for(const m of j)console.log(m.reportTime||m.obsTime,m.rawOb);
-const r2=await fetch('https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py?station=MDT&data=metar&hours=14&tz=Etc/UTC&format=onlycomma&latlon=no&missing=M&trace=T&direct=no&report_type=3&hours=14',{headers:{Origin:'https://x.io'}});console.log('iem',r2.status,r2.headers.get('access-control-allow-origin'));
+const sts=new Date(Date.now()-14*3600e3).toISOString().slice(0,16),ets=new Date().toISOString().slice(0,16);
+const u=`https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py?station=MDT&data=metar&sts=${sts}Z&ets=${ets}Z&tz=Etc/UTC&format=onlycomma&latlon=no&report_type=3&report_type=4`;
+const r=await fetch(u);console.log(r.status,r.headers.get('access-control-allow-origin'));console.log((await r.text()).slice(0,1500));
