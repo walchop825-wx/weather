@@ -263,7 +263,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-07 · 312</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-08 · 313</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -1704,13 +1704,15 @@ const flatDesc=day=>{const s=day.desc?String(day.desc):+day.code===0?'Sunny':+da
 function flatTitleBar(g,title,sub,t){const p=ease(t/.5);if(p<=0)return;const x=60,y=34,w=W-120,h=112;g.save();g.globalAlpha=p;g.fillStyle='#ffffff';g.fillRect(x,y,w*p,h);
   const lg=brandLogo();let tx=x+60;if(lg){const lh=78,lw=Math.min(300,lg.naturalWidth/lg.naturalHeight*lh);try{g.drawImage(lg,x+40,y+(h-lh)/2,lw,lh)}catch(e){}tx=x+40+lw+60}
 
-  const BI=barInfo,ink=shade(BP(),-.35),ink2=shade(BP(),.1);let rw=sub?measure(g,sub.toUpperCase(),`700 30px ${FF}`)+80:40;
+  const BI=barInfo,ink=shade(BP(),-.35),ink2=shade(BP(),.1);let sf=30,subU=sub?sub.toUpperCase():'';const tMin=Math.min(measure(g,title.toUpperCase(),`800 52px ${FF}`),w*.5);
+  if(subU&&!BI){while(sf>18&&measure(g,subU,`700 ${sf}px ${FF}`,1)>w-(tx-x)-tMin-120)sf-=1;while(subU.length>8&&measure(g,subU,`700 ${sf}px ${FF}`,1)>w-(tx-x)-tMin-120)subU=subU.slice(0,-2).trim()+'…'}
+  let rw=subU?measure(g,subU,`700 ${sf}px ${FF}`,1)+80:40;
   if(BI){// the map's time in the bar: tag line and region small on top, the time large, loop progress as a thin line along the bottom of the bar
     const top=[sub,BI.tag].filter(Boolean).join(' · ').toUpperCase(),tm=String(BI.time||'').toUpperCase();rw=Math.max(measure(g,top,`700 20px ${FF}`,1.5),measure(g,tm,`800 46px ${FF}`))+80;const rx=x+w-40;
     text(g,top,rx,y+36,`700 20px ${FF}`,ink2,'right','alphabetic',1.5);text(g,tm,rx,y+86,`800 46px ${FF}`,ink,'right');
     if(BI.nF>1){const bw=Math.min(rw-40,320),seg=bw/BI.nF,bx2=rx-bw;for(let i=0;i<BI.nF;i++){g.fillStyle=i<=BI.fi?BA():'rgba(11,26,56,.16)';g.fillRect(bx2+i*seg,y+h-12,Math.max(2,seg-3),6)}}}
   let tf=64;while(tf>36&&measure(g,title.toUpperCase(),`800 ${tf}px ${FF}`)>w-(tx-x)-rw)tf-=2;
-  text(g,title.toUpperCase(),tx,y+h/2+tf*.36,`800 ${tf}px ${FF}`,ink,'left','alphabetic',0);if(sub&&!BI)text(g,sub.toUpperCase(),x+w-40,y+h/2+11,`700 30px ${FF}`,ink2,'right','alphabetic',1);g.restore()}
+  text(g,title.toUpperCase(),tx,y+h/2+tf*.36,`800 ${tf}px ${FF}`,ink,'left','alphabetic',0);if(subU&&!BI)text(g,subU,x+w-40,y+h/2+sf*.36,`700 ${sf}px ${FF}`,ink2,'right','alphabetic',1);g.restore()}
 /* ---------- Flat look extras: hourly details per day, normals, smart wording, and the day panel scene ---------- */
 /* Per-day details from the city's hourly forecast: strongest gust, when rain or snow falls, and the main kind of precip */
 function dayDetail(k,date){const D=evLoad(k),h=(D&&D.h)||(show.settings.forecastSource==='nws'&&nws.hr[k]?{time:[]}:null);if(!h)return null;const d0=new Date(date);d0.setHours(0,0,0,0);const a=d0/1000,b=a+86400;let gust=0,parts={am:0,pm:0,eve:0,night:0},snow=0,rain=0,storm=0,n=0;
@@ -3668,7 +3670,7 @@ function brfLegend(g,sc,x0,x1,y,h){const v=sc.bmap||'ptype';const items=[];const
   else if(BRF_NWS[v]){const L=brfLegendItems(BRF_NWS[v],brfRegion(sc));let f=22;const tot=f=>L.reduce((a,it)=>a+56+measure(g,it.label.toUpperCase(),`700 ${f}px ${FD}`,1)+22,0);while(f>13&&tot(f)>x1-x0-20)f--;const sh=tot(f)>x1-x0-20;L.forEach(it=>{const lab=it.label.toUpperCase(),lw=sh?Math.min(measure(g,lab,`700 ${f}px ${FD}`,1),(x1-x0-20)/L.length-78):measure(g,lab,`700 ${f}px ${FD}`,1);items.push({w:56+lw+22,d:(x)=>{try{g.drawImage(it.im,x,y+h/2-14,44,28)}catch(e){}g.save();g.beginPath();g.rect(x+54,y,lw+4,h);g.clip();text(g,lab,x+54,y+h/2+f*.36,`700 ${f}px ${FD}`,'#ffffff','left','alphabetic',1);g.restore()}})});if(!L.length)items.push({w:420,d:(x)=>text(g,'NWS '+BRF_NWS[v].sh.toUpperCase(),x+210,y+h/2+8,`700 22px ${FD}`,'#c8d4e8','center','alphabetic',2)})}
   const tw=items.reduce((a,b)=>a+b.w,0);let x=x0+Math.max(0,(x1-x0-tw)/2);items.forEach(it=>{it.d(x);x+=it.w})}
 /* map key: top of the map beside the title when there is room, else under it */
-let _bkc=null;function brfKeyPos(g,sc){if(!g){_bkc=_bkc||document.createElement('canvas').getContext('2d');g=_bkc}const T=String(sc.title||BRF_PRESETS[sc.preset||'rain']?.title||'Weather Briefing').toUpperCase();const hr=70+Math.max(420,measure(g,T,`800 68px ${FD}`,2)+110)+26;const x=Math.max(824+20,hr+28),w=W-64-x;return w>=760?{x,y:68,w,top:true}:{x:844,y:232,w:W-64-844,top:false}}
+let _bkc=null;function brfKeyPos(g,sc){if(!g){_bkc=_bkc||document.createElement('canvas').getContext('2d');g=_bkc}const T=String(sc.title||BRF_PRESETS[sc.preset||'rain']?.title||'Weather Briefing').toUpperCase();const hr=70+Math.max(420,measure(g,T,`800 68px ${FD}`,2)+110)+26;const x=Math.max(824+20,hr+28),w=W-64-x;/* the flat look's full-width title bar takes the top, so the key goes under it */return w>=760&&!flatBarOn()?{x,y:68,w,top:true}:{x:844,y:232,w:W-64-844,top:false}}
 /* briefing visibility map: daily lowest visibility from the gridded Open-Meteo data, for the day of the map time */
 function brfVis(sc,hi){const R=REGIONS[sc.region]||REGIONS.pa,ks=(R.national?US_MAP_CITIES:R.cities||[]).filter(k=>CITIES[k]);const t0=new Date();t0.setHours(0,0,0,0);const di=clamp(Math.floor((fmTime(hi).getTime()-t0.getTime())/864e5),0,2);return gxView('vis',sc.region,ks,di)}
 function renderBriefing(g,sc,t,o){let DV=null;const st=show.settings,v=sc.bmap||'ptype',MX=824,tick=tickOn()?64:0;
@@ -4018,8 +4020,8 @@ function renderOutages(g,sc,t,o){const rk=sc.region,P=proj(rk);g.drawImage(mapBa
     else inView.forEach(x=>{const col=x.nr?hatch(g):outCat(sc,x)[2];if(!col)return;g.fillStyle=col;g.beginPath();x.rings.forEach(r=>r.forEach(([lo,la],i)=>{const X=P.x(lo),Y=P.y(la);i?g.lineTo(X,Y):g.moveTo(X,Y)}));g.fill('evenodd')});g.restore()}
   g.drawImage(mapOverlay(rk),0,0);if(CT&&inView.length){g.save();g.strokeStyle='rgba(255,255,255,.28)';g.lineWidth=1.2;inView.forEach(x=>{g.beginPath();x.rings.forEach(r=>r.forEach(([lo,la],i)=>{const X=P.x(lo),Y=P.y(la);i?g.lineTo(X,Y):g.moveTo(X,Y)}));g.stroke()});g.restore()}else drawCounties(g,sc);
   const tot=D.c.reduce((s,x)=>s+x.out,0),srv=D.c.reduce((s,x)=>s+x.served,0),top=inView.filter(x=>x.out>0).sort((a,b)=>b.out-a.out);
-  const listOn=sc.oList!==false,LN=Math.min(5,top.length),LW=430,LX=W-70-LW,LY=196,LH=58+LN*52;
-  const busy=[{x:0,y:0,w:700,h:205},{x:W-560,y:H-(tickOn()?64:0)-160,w:560,h:200},{x:W-500,y:40,w:450,h:140}];if(listOn&&LN)busy.push({x:LX-10,y:LY-10,w:LW+20,h:LH+20});
+  const listOn=sc.oList!==false,LN=Math.min(5,top.length),LW=430,LX=W-70-LW,LY=hudY()+146,LH=58+LN*52;
+  const busy=[flatBarOn()?{x:0,y:0,w:W,h:hudY()-6}:{x:0,y:0,w:700,h:205},{x:W-560,y:H-(tickOn()?64:0)-160,w:560,h:200},{x:W-500,y:hudY()-10,w:450,h:140}];if(listOn&&LN)busy.push({x:LX-10,y:LY-10,w:LW+20,h:LH+20});
   const placed=[],hit=b=>busy.concat(placed).some(a=>b.x<a.x+a.w+4&&b.x+b.w+4>a.x&&b.y<a.y+a.h+4&&b.y+b.h+4>a.y);let n=0;const lim=sc.oN==null?10:+sc.oN;
   for(const x of top){if(n>=lim)break;const X=P.x(x.cx),Y=P.y(x.cy),s=fmtN(x.out),f=`800 28px ${FD}`,bw=measure(g,s,f)+24,bh=38,nm=String(x.name).toUpperCase(),nw=Math.max(bw,measure(g,nm,`700 15px ${FD}`,1)+8),b={x:X-nw/2,y:Y-bh/2,w:nw,h:bh+20};
     if(b.x<8||b.x+b.w>W-8||b.y<8||b.y+b.h>H-8||hit(b))continue;placed.push(b);n++;const q=easeBack(clamp((t-.8-n*.05)/.4));if(q<=0)continue;const col=outCat(sc,x)[2]||'#ffffff';
@@ -4519,7 +4521,7 @@ function drawParticles(g,sc,D,key,t,clip){const G=partGrid(D,key);const n=Math.r
   g.restore()}
 const windSub=D=>'Sustained winds right now'+(D&&D.at?' · as of '+fmtTime(D.at):'');
 function gustSub(D,day){const di=+day||0,d=D&&D.days&&D.days[di];return(di===0?'Today':di===1?'Tomorrow':d?parseLocal(d).toLocaleDateString([], {weekday:'long'}):'')+' · strongest gust expected'}
-function olSub(D,day){const di=+day||0,d=D&&D.days&&D.days[di];const nm=di===0?'Today':di===1?'Tomorrow':d?parseLocal(d).toLocaleDateString([], {weekday:'long'}):'';return nm+' · wind, ice and heavy wet snow'}
+function olSub(D,day){const di=+day||0,d=D&&D.days&&D.days[di];const nm=di===0?'Today':di===1?'Tomorrow':d?parseLocal(d).toLocaleDateString([], {weekday:'long'}):'';return nm+' · wind, ice, and heavy wet snow'}
 function snpProb(tot,amt){const ps=tot.filter(G=>G.length).map(G=>G.filter(v=>v>=amt-.001).length/G.length*100);return ps.length?ps.reduce((a,b)=>a+b,0)/ps.length:null}
 function snpView(base,keys,amt,day){const S=snpLoad(base,keys);if(S.status!=='ok'&&!S.pts.length)return{status:S.status,lat:[],city:{},v:0};const di=day==='max'?null:Math.min(+day||0,S.days.length-1);const lat=[],city={};let best=null;const mode=snowRatioMode();
   S.pts.forEach(p=>{const TT=p.tot[mode]||p.tot.model;let v;if(di==null){v=0;TT.forEach((T,d)=>{const q=snpProb(T,amt);if(q!=null&&q>v){v=q;if(p.k&&(!best||q>best.v))best={v:q,d}}})}else v=snpProb(TT[di]||[],amt);if(v==null)return;lat.push({lon:p.lon,lat:p.lat,v});if(p.k)city[p.k]=v});
