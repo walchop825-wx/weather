@@ -166,7 +166,7 @@ button.pill{cursor:pointer;background:transparent}
       <button id="bRec" title="Record the rundown as video">Record video</button>
     </div></details>
     <details class="menu" id="mOut"><summary>Output</summary><div class="pop">
-      <button id="bProg" title="Open a clean output window for a second screen, projector or OBS">Program window</button>
+      <button id="bProg" title="Open a clean output window for a second screen, projector or OBS">Program window</button><button id="bScreens" title="Chrome and Edge: lets the program window open full screen on your second screen">Use my second screen</button>
       <button id="bObs" title="Step-by-step setup for OBS">OBS setup</button>
       <button id="bL3" title="Show or hide the name lower third on air">Lower third</button>
       <button id="bGest" title="Run the show with your hand in front of the webcam">Hand gestures</button>
@@ -263,7 +263,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-07 · 311</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-07 · 312</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -4739,10 +4739,12 @@ let progWin=null,progCtx=null;
 async function openProgram(){let feat='width=960,height=560';try{if(progWin&&!progWin.closed){progWin.focus();return}
   // only when screen access is already allowed: asking here would hold the window past the click and the browser would block it (the program window asks on its first double-click instead)
   let ok=false;try{ok=(await navigator.permissions.query({name:'window-management'})).state==='granted'}catch(e){}
-  if(ok&&'getScreenDetails' in window){try{const sd=await window.getScreenDetails();const other=sd.screens.find(x=>x!==sd.currentScreen);if(other)feat=`left=${other.availLeft},top=${other.availTop},width=${other.availWidth},height=${other.availHeight}`}catch(e){}}}catch(e){}
-  try{progWin=window.open('','wgs_program',feat);if(!progWin){toast(feat.startsWith('left=')?'The window was blocked while the browser asked about your screens. Click Program window again.':'The browser blocked the window. Allow pop-ups for this site, then try again.');return}
+  if(ok&&'getScreenDetails' in window){try{const sd=await window.getScreenDetails();const other=sd.screens.find(x=>x!==sd.currentScreen);if(other)feat=`popup,left=${other.availLeft},top=${other.availTop},width=${other.availWidth},height=${other.availHeight},fullscreen`}catch(e){}}}catch(e){}
+  try{progWin=window.open('','wgs_program',feat);if(!progWin){toast(feat.startsWith('popup,')?'The window was blocked while the browser asked about your screens. Click Program window again.':'The browser blocked the window. Allow pop-ups for this site, then try again.');return}
   const d=progWin.document;d.open();d.write('<!doctype html><meta charset="utf-8"><title>Program Out</title><style>html,body{margin:0;height:100%;background:#000;overflow:hidden;cursor:none}canvas{width:100vw;height:100vh;object-fit:contain;display:block}</style><canvas width="1920" height="1080"></canvas><script>function fs(){var el=document.documentElement;if(document.fullscreenElement){document.exitFullscreen();return}if(window.getScreenDetails){window.getScreenDetails().then(function(sd){var cx=window.screenX+window.outerWidth/2,cy=window.screenY+window.outerHeight/2,s=sd.screens.find(function(x){return cx>=x.left&&cx<x.left+x.width&&cy>=x.top&&cy<x.top+x.height})||sd.currentScreen;return el.requestFullscreen({screen:s})}).catch(function(){el.requestFullscreen()})}else el.requestFullscreen()}document.addEventListener("dblclick",fs);document.addEventListener("keydown",function(e){if(e.key==="f"||e.key==="F")fs()})<\/script>');d.close();
-  progCtx=d.querySelector('canvas').getContext('2d');updProgBtn();toast(feat.startsWith('left=')?'Program window is open on your second screen. Double-click it (or press F) for full screen.':'Program window is open. Drag it to your second screen and double-click it (or press F) for full screen.')}catch(e){progWin=null;toast('The program window is not available in this view. Open the studio in its own browser tab.')}}
+  progCtx=d.querySelector('canvas').getContext('2d');updProgBtn();toast(feat.startsWith('popup,')?'Program window is open full screen on your second screen. Press Esc there to leave full screen, double-click or F to go back.':'Program window is open. Drag it to your second screen and double-click it (or press F) for full screen.')}catch(e){progWin=null;toast('The program window is not available in this view. Open the studio in its own browser tab.')}}
+/* Output menu: let the studio know about all screens (Chrome asks once); then Program window opens full screen on the second screen */
+async function allowScreens(){try{if(!('getScreenDetails' in window)){toast('This browser cannot place windows on other screens. Use Chrome or Edge.');return}const sd=await window.getScreenDetails();toast(sd.screens.length>1?'Screens allowed. Close the program window if it is open, then click Program window: it opens full screen on your second screen.':'Only one screen is connected right now.')}catch(e){toast('Screen access was not allowed. You can change it in the site settings (the icon left of the address bar).')}}
 function updProgBtn(){const b=$('#bProg');if(b){const on=!!(progWin&&!progWin.closed);b.classList.toggle('on',on);b.textContent=on?'Program window: open':'Program window'}}
 function feedProgram(T){if(!progWin)return;if(progWin.closed){progWin=null;progCtx=null;updProgBtn();return}if(!progCtx)return;try{progCtx.setTransform(1,0,0,1,0,0);if(trans){progCtx.drawImage(cv,0,0);return}
   // Draw on a canvas that belongs to this page, then copy it over: the program window's own page has none of the studio fonts loaded, so text drawn there falls back to other fonts (and changed look after every transition)
@@ -6074,7 +6076,7 @@ async function startRec(){
 
 /* ---------- Top bar & keys ---------- */
 $('#bPlay').addEventListener('click',()=>{if(playing){stopPlay();if(recorder)recorder.stop()}else startPlay(false)});
-$('#bProg').addEventListener('click',openProgram);
+$('#bProg').addEventListener('click',openProgram);$('#bScreens').addEventListener('click',allowScreens);
 $('#bClickAdv').addEventListener('click',e=>{show.settings.clickAdvance=!show.settings.clickAdvance;mstep=null;updClickAdv();save();toast(show.settings.clickAdvance?'Click to advance is on. Press Play rundown, then click the monitor, press Enter, the right arrow or your presenter clicker for each move and scene.':'Click to advance is off. Scenes run on their timers again.')});
 function updClickAdv(){const b=$('#bClickAdv');b.classList.toggle('on',clickMode());b.textContent=clickMode()?'Click to advance: on':'Click to advance'}
 $('#bLoop').addEventListener('click',e=>{show.settings.loop=!show.settings.loop;e.currentTarget.classList.toggle('on',show.settings.loop);save()});
