@@ -263,7 +263,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-07 · 302</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-07 · 303</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -1458,7 +1458,10 @@ const FLAT_BAR=new Set(['windhist','airdelay','rail','hwycommute','holtravel','t
 const FLAT_ACC={'#ffb21e':'#c8590c','#7cc4ff':'#1c6fd6','#4fb3ff':'#1c6fd6','#ffe14d':'#a87800','#ff8fd8':'#c0368f','#3fb0ff':'#1c6fd6'};
 function fc(c,k){if(!flatLook())return c;const T=TH();return k===1?T.ink:k===2?T.ink2:k===3?'rgba(15,40,90,.13)':FLAT_ACC[c]||c}
 /* top of the boxes in a map's top-right corner: below the full-width title bar in the flat look */
-const hudY=()=>flatLook()&&show.settings.flatBarMaps!==false&&show.settings.flatBarMaps!=='off'?166:50;
+const flatBarOn=()=>flatLook()&&show.settings.flatBarMaps!==false&&show.settings.flatBarMaps!=='off';
+const hudY=()=>flatBarOn()?166:50;
+/* time box folded into the flat title bar: map HUDs set barInfo {tag,time,nF,fi,stops} instead of drawing their box */
+let barInfo=null;
 function drawHeader(g,title,sub,t){if(hdrFor!=null&&title)hdrTitles[hdrFor]=String(title);
   const p=ease(t/.55);if(p<=0)return;title=String(title).toUpperCase();sub=String(sub||'').toUpperCase();
   /* flat look: the full-width white title bar on every scene, maps included, like the station graphics (Branding can keep the short tag on maps) */
@@ -1683,8 +1686,13 @@ const flatDesc=day=>{const s=day.desc?String(day.desc):+day.code===0?'Sunny':+da
 function flatTitleBar(g,title,sub,t){const p=ease(t/.5);if(p<=0)return;const x=60,y=34,w=W-120,h=112;g.save();g.globalAlpha=p;g.fillStyle='#ffffff';g.fillRect(x,y,w*p,h);
   const lg=brandLogo();let tx=x+60;if(lg){const lh=78,lw=Math.min(300,lg.naturalWidth/lg.naturalHeight*lh);try{g.drawImage(lg,x+40,y+(h-lh)/2,lw,lh)}catch(e){}tx=x+40+lw+60}
 
-  let tf=64;while(tf>36&&measure(g,title.toUpperCase(),`800 ${tf}px ${FF}`)>w-(tx-x)-(sub?measure(g,sub.toUpperCase(),`700 30px ${FF}`)+80:40))tf-=2;
-  text(g,title.toUpperCase(),tx,y+h/2+tf*.36,`800 ${tf}px ${FF}`,shade(BP(),-.35),'left','alphabetic',0);if(sub)text(g,sub.toUpperCase(),x+w-40,y+h/2+11,`700 30px ${FF}`,shade(BP(),.1),'right','alphabetic',1);g.restore()}
+  const BI=barInfo,ink=shade(BP(),-.35),ink2=shade(BP(),.1);let rw=sub?measure(g,sub.toUpperCase(),`700 30px ${FF}`)+80:40;
+  if(BI){// the map's time in the bar: tag line and region small on top, the time large, loop progress as a thin line along the bottom of the bar
+    const top=[sub,BI.tag].filter(Boolean).join(' · ').toUpperCase(),tm=String(BI.time||'').toUpperCase();rw=Math.max(measure(g,top,`700 20px ${FF}`,1.5),measure(g,tm,`800 46px ${FF}`))+80;const rx=x+w-40;
+    text(g,top,rx,y+36,`700 20px ${FF}`,ink2,'right','alphabetic',1.5);text(g,tm,rx,y+86,`800 46px ${FF}`,ink,'right');
+    if(BI.nF>1){const bw=Math.min(rw-40,320),seg=bw/BI.nF,bx2=rx-bw;for(let i=0;i<BI.nF;i++){g.fillStyle=i<=BI.fi?BA():'rgba(11,26,56,.16)';g.fillRect(bx2+i*seg,y+h-12,Math.max(2,seg-3),6)}}}
+  let tf=64;while(tf>36&&measure(g,title.toUpperCase(),`800 ${tf}px ${FF}`)>w-(tx-x)-rw)tf-=2;
+  text(g,title.toUpperCase(),tx,y+h/2+tf*.36,`800 ${tf}px ${FF}`,ink,'left','alphabetic',0);if(sub&&!BI)text(g,sub.toUpperCase(),x+w-40,y+h/2+11,`700 30px ${FF}`,ink2,'right','alphabetic',1);g.restore()}
 /* ---------- Flat look extras: hourly details per day, normals, smart wording, and the day panel scene ---------- */
 /* Per-day details from the city's hourly forecast: strongest gust, when rain or snow falls, and the main kind of precip */
 function dayDetail(k,date){const D=evLoad(k),h=(D&&D.h)||(show.settings.forecastSource==='nws'&&nws.hr[k]?{time:[]}:null);if(!h)return null;const d0=new Date(date);d0.setHours(0,0,0,0);const a=d0/1000,b=a+86400;let gust=0,parts={am:0,pm:0,eve:0,night:0},snow=0,rain=0,storm=0,n=0;
@@ -2625,12 +2633,12 @@ function renderRadarMap(g,sc,t,o){
   return hud;
 }
 function renderRadarHud(g,sc,t,o,hud,sc0){
-  const RG=REGIONS[sc.region];const bx=W-430,by=hudY();glass(g,bx,by,360,140,12);
+  const RG=REGIONS[sc.region];const BAR=flatBarOn(),bx=W-430,by=BAR?16:hudY();if(BAR)barInfo={tag:hud.tag,live:hud.live,time:hud.time,nF:hud.nF,fi:hud.fi,stops:hud.stops};else{glass(g,bx,by,360,140,12);
   text(g,hud.tag,bx+30,by+36,`700 ${hud.tag.length>22?18:22}px ${FD}`,hud.live?'#3ddc8c':'#ffb21e','left','alphabetic',2.5);
   text(g,hud.time,bx+30,by+96,`800 ${hud.time.length>10?44:56}px ${FD}`,'#ffffff');
-  if(hud.nF>1){const n=hud.nF,wd=Math.min(28,300/n);for(let i=0;i<n;i++){g.fillStyle=i<=hud.fi?'#ffb21e':'rgba(255,255,255,.2)';rr(g,bx+30+i*wd,by+114,wd-6,8,4);g.fill();if(hud.stops&&hud.stops.includes(i)){const cx=bx+30+i*wd+(wd-6)/2;g.fillStyle='#ffffff';g.beginPath();g.moveTo(cx,by+125);g.lineTo(cx+6,by+134);g.lineTo(cx-6,by+134);g.closePath();g.fill()}}}
+  if(hud.nF>1){const n=hud.nF,wd=Math.min(28,300/n);for(let i=0;i<n;i++){g.fillStyle=i<=hud.fi?'#ffb21e':'rgba(255,255,255,.2)';rr(g,bx+30+i*wd,by+114,wd-6,8,4);g.fill();if(hud.stops&&hud.stops.includes(i)){const cx=bx+30+i*wd+(wd-6)/2;g.fillStyle='#ffffff';g.beginPath();g.moveTo(cx,by+125);g.lineTo(cx+6,by+134);g.lineTo(cx-6,by+134);g.closePath();g.fill()}}}}
   const nat=!!(RG.national&&!RG.zoomOf);const lx=nat?590:70,ly=nat?H-(tickOn()?64:0)-96:H-(tickOn()?220:160);
-  const EUR=!!RG.eu;const SPL=hud.prod==='__split';/* split screen: no alert box over the panes (each pane still draws the alerts on its map) */const card=SPL?null:EUR?drawEuCard(g,sc,t):drawAlertCard(g,sc,t);const occ=[[bx,by,360,140]];if(SPL){}else if(card)occ.push([W-690,206,620,H]);else{const lr=EUR?drawEuLegend(g,sc,bx-120,by+156):nat?drawAlertLegend(g,sc,W-540,560):drawAlertLegend(g,sc,bx-120,by+156);if(Array.isArray(lr))occ.push(lr)}placeRadarKeys(g,sc,occ);
+  const EUR=!!RG.eu;const SPL=hud.prod==='__split';/* split screen: no alert box over the panes (each pane still draws the alerts on its map) */const card=SPL?null:EUR?drawEuCard(g,sc,t):drawAlertCard(g,sc,t);const occ=BAR?[]:[[bx,by,360,140]];if(SPL){}else if(card)occ.push([W-690,206,620,H]);else{const lr=EUR?drawEuLegend(g,sc,bx-120,by+156):nat?drawAlertLegend(g,sc,W-540,560):drawAlertLegend(g,sc,bx-120,by+156);if(Array.isArray(lr))occ.push(lr)}placeRadarKeys(g,sc,occ);
   drawEtaBox(g,sc,t);drawSpcCard(g,sc,proj(sc.region));
   const prod=hud.prod;if(prod==='none'&&!EUR&&alerts.status!=='loading'&&alerts.status!=='idle'&&!alertsInView(sc).length){const m='NO ACTIVE WARNINGS, WATCHES OR ADVISORIES',f=`800 30px ${FD}`,mw=measure(g,m,f,2)+80,my=H-(tickOn()?64:0)-210;glass(g,(W-mw)/2,my,mw,76,12);text(g,m,W/2,my+49,f,'#ffffff','center','alphabetic',2)}
   if(isDP(prod)){const D=DP[prod];if(D.cls){const F=hud.dpF,ks=Object.keys(D.cls).map(Number).filter(k=>!F||F.present.has(k)).slice(0,10),f=`700 17px ${FD}`;let w=40;const items=ks.map(k=>{const iw=measure(g,D.cls[k][0],f,1)+40;return[k,iw]});const rows=[[]];let rw=0;items.forEach(it=>{if(rw+it[1]>900&&rows[rows.length-1].length){rows.push([]);rw=0}rows[rows.length-1].push(it);rw+=it[1]});w=Math.max(260,...rows.map(r=>r.reduce((a,b)=>a+b[1],0)))+30;const hh=24+rows.length*34,yy=ly+70-hh;
@@ -2709,9 +2717,9 @@ function renderFutureMap(g,sc,t,o){
   const cities=mapCities(sc).filter(k=>{const x=P.x(CITIES[k][2]),y=P.y(CITIES[k][1]);return x>40&&x<W-40&&y>235&&y<H-120});
   cities.forEach(k=>{const v=fmVal(k,sc.v,hi);if(v==null)return;const x=P.x(CITIES[k][2]),y=P.y(CITIES[k][1]);outlinedText(g,sc.v==='snow'?fmtSnow(v):sc.v==='rain'?fmtRain(v):v+(sc.v==='gust'||sc.v==='wind'?'':'°'),x,y+6,`800 ${rk==='us'?42:48}px ${FD}`,'#ffffff');outlinedText(g,CITIES[k][0].toUpperCase(),x,y+30,`700 18px ${FD}`,'#dfe8f7')});
   drawMapLabels(g,sc,P,o,t);
-  const bx=W-430,by=hudY();glass(g,bx,by,360,140,12);const d=fmTime(hi);text(g,data.source==='nws'?'NWS FORECAST':'MODEL FORECAST',bx+30,by+36,`700 22px ${FD}`,'#ffb21e','left','alphabetic',3);
+  const bx=W-430,by=hudY(),d=fmTime(hi);if(flatBarOn())barInfo={tag:data.source==='nws'?'NWS FORECAST':'MODEL FORECAST',live:true,time:DOW[d.getDay()]+' '+fmtTime(d).replace(':00',''),nF:N,fi:fiN};else{glass(g,bx,by,360,140,12);text(g,data.source==='nws'?'NWS FORECAST':'MODEL FORECAST',bx+30,by+36,`700 22px ${FD}`,'#ffb21e','left','alphabetic',3);
   text(g,DOW[d.getDay()]+' '+fmtTime(d).replace(':00',''),bx+30,by+96,`800 56px ${FD}`,'#ffffff');
-  const wd=Math.min(28,300/N);for(let i=0;i<N;i++){g.fillStyle=i<=fiN?'#ffb21e':'rgba(255,255,255,.2)';rr(g,bx+30+i*wd,by+114,Math.max(2,wd-5),8,4);g.fill();if(FP.Pn.stops.has(F0.s+i*sc.step)){const cx=bx+30+i*wd+Math.max(2,wd-5)/2;g.fillStyle='#ffffff';g.beginPath();g.moveTo(cx,by+125);g.lineTo(cx+6,by+134);g.lineTo(cx-6,by+134);g.closePath();g.fill()}}
+  const wd=Math.min(28,300/N);for(let i=0;i<N;i++){g.fillStyle=i<=fiN?'#ffb21e':'rgba(255,255,255,.2)';rr(g,bx+30+i*wd,by+114,Math.max(2,wd-5),8,4);g.fill();if(FP.Pn.stops.has(F0.s+i*sc.step)){const cx=bx+30+i*wd+Math.max(2,wd-5)/2;g.fillStyle='#ffffff';g.beginPath();g.moveTo(cx,by+125);g.lineTo(cx+6,by+134);g.lineTo(cx-6,by+134);g.closePath();g.fill()}}}
   const nat=!!R.national;const lx=nat?596:70,ly=H-(tickOn()?64:0)-104,lw=640;glass(g,lx,ly,lw+60,84,12);
   if(sc.v==='ptype'){let x=lx+30;[['RAIN','rain',[15,25,34,42,48,53]],['MIX','mix',[15,24,32]],['SNOW','snow',[15,24,32,40]]].forEach(([l,pt,st])=>{text(g,l,x,ly+40,`700 22px ${FD}`,'#ffffff','left','alphabetic',2);x+=measure(g,l,`700 22px ${FD}`,2)+10;st.forEach(d=>{const c=radarColor(d,pt);g.fillStyle=`rgb(${c[0]},${c[1]},${c[2]})`;g.fillRect(x,ly+20,26,26);x+=26});x+=22});text(g,'LIGHT TO HEAVY · TEMPERATURES SHOWN',lx+30,ly+72,`600 16px ${FD}`,'#c8d4e8','left','alphabetic',1.5)}else if(sc.v==='snow'){const n=SNOW_RANGES.length,cw=lw/n;SNOW_RANGES.forEach((r,i)=>{g.fillStyle=r.c;rr(g,lx+30+i*cw,ly+18,cw-3,20,4);g.fill();text(g,SNOW_SHORT[i],lx+30+i*cw+cw/2,ly+70,`700 22px ${FD}`,'#ffffff','center')})}else if(sc.v==='rain'){const n=RAIN_RANGES.length,cw=lw/n;RAIN_RANGES.forEach((r,i)=>{g.fillStyle=r.c;rr(g,lx+30+i*cw,ly+18,cw-3,20,4);g.fill();text(g,rainLegendLabel(r,i,'in'),lx+30+i*cw+cw/2,ly+70,`700 22px ${FD}`,'#ffffff','center')})}else{
   const gr=g.createLinearGradient(lx+30,0,lx+30+lw,0);if(sc.v==='gust'||sc.v==='wind'){for(let v=0;v<=70;v+=5)gr.addColorStop(v/70,rgb(gustRGB(v)))}else{for(let v=-10;v<=110;v+=10)gr.addColorStop((v+10)/120,rgb(tempRGB(v)))}
@@ -5358,7 +5366,7 @@ function sceneKind(sc){const t=sc.type;if((t==='rainfall'||t==='snowfall')&&sc.s
   if(t==='wxmap'){const k=sc.kind||'change',nm={change:'Temperature change',dew:'Dew point',aqi:'Air quality',freeze:'Frost and freeze',gusts:'Forecast gusts',wind:'Current winds'}[k];return nm||(WX_KINDS[k]&&WX_KINDS[k].name?WX_KINDS[k].name.charAt(0)+WX_KINDS[k].name.slice(1).toLowerCase():'Weather map')}if(t==='event')return{football:'Football forecast',commute:'Commute forecast',busstop:'Bus stop forecast',weekend:'Weekend planner',custom:'Event forecast'}[sc.tmpl||'football'];
   if(t==='nwsmap')return{spc:'SPC severe outlook',fire:'SPC fire outlook',nhc:'NHC tropical',nhc7:'NHC tropical outlook',fronts:'WPC fronts',cpc:'CPC hazards',snowdepth:'Snow depth'}[sc.svc]||'NWS outlook';if(t==='radar'&&sc.product==='future')return'Future radar';if(t==='radar'&&/^sat/.test(sc.product||''))return'Satellite';return TYPE_NAMES[t]||t}
 const hdrTitles={};let hdrFor=null;
-function renderScene(g,sc,t,o={}){hdrFor=sc&&sc.id;bgScene=sc;bgT=t;
+function renderScene(g,sc,t,o={}){hdrFor=sc&&sc.id;barInfo=null;bgScene=sc;bgT=t;
   g.fillStyle='#000';g.fillRect(0,0,W,H);
   if(!sc){const gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#0d2350');gr.addColorStop(1,'#050d22');g.fillStyle=gr;g.fillRect(0,0,W,H);text(g,'EMPTY SHOW',W/2,H/2-10,`800 64px ${FD}`,'#ffffff','center','alphabetic',3);text(g,'Use + Add scenes to build your rundown',W/2,H/2+50,`600 30px ${FB}`,'#9fb4d8','center','alphabetic',1);return}
   if(ZOOM_TYPES.includes(sc.type)&&sc.view)sc=Object.assign({},sc,{region:regionForView(sc.region,sc.view),view:null,baseRegion:sc.region});
