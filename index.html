@@ -263,7 +263,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-07 · 299</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-07 · 300</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -5195,19 +5195,21 @@ function faaRows(sc){const d=faa.d;if(!d)return[];if(sc.mode==='all')return Obje
 const faaName=k=>AIR_NAMES[k]||(faa.d&&((faa.d.airports[k]&&faa.d.airports[k].name)||(faa.d.names&&faa.d.names[k]&&faa.d.names[k].name)))||k;
 const FAA_COL=['#2fa968','#f2c230','#ff8a1e','#e0333a'];
 function renderAirDelay(g,sc,t){blurBg(g,sc.region||'ne');faaLoad();const rows=faaRows(sc),n=rows.length;
-  const cols=n>6?2:1,per=Math.ceil(n/cols)||1,top=250,bot=H-(tickOn()?64:0)-(show.settings.showBug!==false?150:60),gap=16,cw=cols===2?(W-200-30)/2:Math.min(1400,W-200),rh=Math.min(112,(bot-top-(per-1)*gap)/per),x0=(W-(cols*cw+(cols-1)*30))/2;
+  const cols=n>6?2:1,per=Math.ceil(n/cols)||1,top=222,bot=H-(tickOn()?64:0)-(show.settings.showBug!==false?150:60),gap=16,cw=cols===2?(W-200-30)/2:Math.min(1400,W-200),rh=Math.min(136,(bot-top-(per-1)*gap)/per),x0=(W-(cols*cw+(cols-1)*30))/2;
   if(faa.status!=='ok'&&!n)text(g,faa.status==='fail'?'FAA delay information is not available right now':'Loading FAA delay information',W/2,H/2,`700 38px ${FD}`,'#cfe0ff','center');
   else if(!n)text(g,'NO DELAYS REPORTED NATIONWIDE',W/2,H/2,`800 52px ${FD}`,'#ffffff','center','alphabetic',2);
   rows.forEach(([k,st],i)=>{const p=ease((t-.3-i*.06)/.45);if(p<=0)return;const c=Math.floor(i/per),r=i%per,x=x0+c*(cw+30),y=top+r*(rh+gap);
     g.save();g.globalAlpha=p;g.translate(40*(1-p),0);thCard(g,x,y,cw,rh);const cy=y+rh/2,T=TH();
-    const kf=`800 ${Math.round(Math.min(46,rh*.44))}px ${FD}`;text(g,k,x+24,cy+rh*.16,kf,T.ink,'left','alphabetic',1);
-    const nx=x+24+measure(g,'WWW',kf,1)+18;const lf=`800 ${Math.round(Math.min(22,rh*.22))}px ${FD}`,lb=st?st.label:'',lw=st?measure(g,lb,lf,2)+32:0,room=cw-(nx-x)-lw-44;
-    let nm=faaName(k).toUpperCase(),nf=Math.round(Math.min(26,rh*.25));while(nf>15&&measure(g,nm,`700 ${nf}px ${FD}`,1)>room)nf--;
-    text(g,nm,nx,cy-(st&&st.detail?4:-8),`700 ${nf}px ${FD}`,T.ink,'left','alphabetic',1);
-    if(st&&st.detail){let dt=st.detail,df=`600 ${Math.round(Math.min(20,rh*.19))}px ${FD}`;while(dt.length>8&&measure(g,dt,df)>room)dt=dt.slice(0,-2);if(dt!==st.detail)dt=dt.trim()+'…';text(g,dt,nx,cy+rh*.26,df,/^Weather/.test(st.detail)?(T.flat?'#b5560f':'#ffd27a'):T.ink2,'left')}
-    if(st){const bx=x+cw-22-lw,bh=Math.min(46,rh*.46);g.fillStyle=FAA_COL[st.lv];rr(g,bx,cy-bh/2,lw,bh,8);g.fill();text(g,lb,bx+lw/2,cy+bh*.2,lf,st.lv===1?'#1a1400':'#ffffff','center','alphabetic',2)}
+    const kf=`800 ${Math.round(Math.min(56,rh*.48))}px ${FD}`;text(g,k,x+24,cy+rh*.16,kf,T.ink,'left','alphabetic',1);
+    const nx=x+24+measure(g,'WWW',kf,1)+18;const lf=`800 ${Math.round(Math.min(28,rh*.27))}px ${FD}`,lb=st?st.label:'',lw=st?measure(g,lb,lf,2)+32:0,room=cw-(nx-x)-lw-44;
+    let nm=faaName(k).toUpperCase(),nf=Math.round(Math.min(36,rh*.33));while(nf>20&&measure(g,nm,`700 ${nf}px ${FD}`,1)>room)nf--;
+    /* a reason too long for the space beside the status box gets the full card width on the line below, with the box moved up beside the name */
+    const stack=!!(st&&st.detail&&measure(g,st.detail,`600 22px ${FD}`)>room),nY=stack?y+rh*.43:cy-(st&&st.detail?6:-10),dY=stack?y+rh*.82:cy+rh*.3,dRoom=stack?cw-(nx-x)-26:room;
+    text(g,nm,nx,nY,`700 ${nf}px ${FD}`,T.ink,'left','alphabetic',1);
+    if(st&&st.detail){let dt=st.detail,dz=Math.round(Math.min(30,rh*.27)),df=`600 ${dz}px ${FD}`;while(dz>21&&measure(g,dt,df)>dRoom){dz--;df=`600 ${dz}px ${FD}`}while(dt.length>8&&measure(g,dt,df)>dRoom)dt=dt.slice(0,-2);if(dt!==st.detail)dt=dt.trim()+'…';text(g,dt,nx,dY,df,/^Weather/.test(st.detail)?(T.flat?'#b5560f':'#ffd27a'):T.ink2,'left')}
+    if(st){const bx=x+cw-22-lw,bh=stack?Math.min(46,rh*.42):Math.min(56,rh*.5),by=stack?y+rh*.31:cy;g.fillStyle=FAA_COL[st.lv];rr(g,bx,by-bh/2,lw,bh,8);g.fill();text(g,lb,bx+lw/2,by+bh*.2,lf,st.lv===1?'#1a1400':'#ffffff','center','alphabetic',2)}
     g.restore()});
-  const at=faa.d&&faa.d.at?new Date(faa.d.at):null;text(g,'FAA AIR TRAFFIC CONTROL SYSTEM COMMAND CENTER'+(at?' · UPDATED '+at.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}).toUpperCase():''),x0,Math.min(bot+36,H-(tickOn()?78:20)),`700 16px ${FD}`,'#c8d6ee','left','alphabetic',2);
+  const at=faa.d&&faa.d.at?new Date(faa.d.at):null;text(g,'FAA AIR TRAFFIC CONTROL SYSTEM COMMAND CENTER'+(at?' · UPDATED '+at.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}).toUpperCase():''),x0,Math.min(bot+40,H-(tickOn()?78:20)),`700 21px ${FD}`,'#c8d6ee','left','alphabetic',2);
   drawHeader(g,sc.title||DEF_TITLES.airdelay,sc.sub||autoSub(sc),t)}
 /* ---------- Holiday travel: interstates and airports ---------- */
 const HT_ROUTES={i81:['81','Harrisburg to Scranton',['harrisburg','wilkesbarre','scranton','binghamton']],i76:['76','PA Turnpike: Pittsburgh to Philadelphia',['pittsburgh','bedford','harrisburg','philadelphia']],i78:['78','Harrisburg to New York',['harrisburg','reading','allentown','nyc']],i80:['80','Across northern PA',['dubois','clearfield','williamsport','wilkesbarre']],i83:['83','Harrisburg to Baltimore',['harrisburg','york','baltimore']],i95:['95','Washington to Boston',['washington','baltimore','philadelphia','nyc','hartford','boston']],i70:['70','Western PA to Baltimore',['pittsburgh','bedford','baltimore']]};
