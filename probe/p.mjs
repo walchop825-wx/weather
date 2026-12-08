@@ -1,3 +1,3 @@
-const s=new Date(Date.now()-14*3600e3).toISOString();
-const j=await (await fetch(`https://api.weather.gov/stations/KMDT/observations?start=${s}&limit=500`,{headers:{'User-Agent':'wgs probe'}})).json();
-for(const f of j.features.reverse()){const p=f.properties;console.log(p.timestamp.slice(11,16),'|',(p.rawMessage||'(none)').slice(0,90),'| ws',p.windSpeed&&p.windSpeed.value,'wg',p.windGust&&p.windGust.value)}
+const r=await fetch('https://aviationweather.gov/api/data/metar?ids=KMDT&hours=14&format=json',{headers:{Origin:'https://walchop825-wx.github.io'}});
+console.log(r.status,'acao',r.headers.get('access-control-allow-origin'));const j=await r.json();for(const m of j)console.log(m.reportTime||m.obsTime,m.rawOb);
+const r2=await fetch('https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py?station=MDT&data=metar&hours=14&tz=Etc/UTC&format=onlycomma&latlon=no&missing=M&trace=T&direct=no&report_type=3&hours=14',{headers:{Origin:'https://x.io'}});console.log('iem',r2.status,r2.headers.get('access-control-allow-origin'));
