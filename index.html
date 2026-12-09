@@ -263,7 +263,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-08 · 315</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-09 · 316</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -1139,7 +1139,7 @@ function radarBorders(rk){
 let _hitG=null;const hitG=()=>_hitG||(_hitG=document.createElement('canvas').getContext('2d'));
 function legendSpot(sc,w,h,skip){const R=REGIONS[sc.region];if(!R||!R.isolate||!R.focus||!R.focus.length)return null;const bs=R.focus.map(s=>STATE_BOX[s]).filter(Boolean);if(!bs.length)return null;
   const bot=H-(tickOn()?64:0)-(show.settings.showBug?150:30);
-  const lb=Math.min(bot,H-(tickOn()?64:0)-176);const C=[[W-550,206],[60,lb-h],[60,250],[W-550,bot-h-10]];let best=null,bo=1e12;C.forEach(([x,y],i)=>{if(skip&&skip.includes(i))return;let ov=i*.01;const fp=focusPath(sc.region);for(let u=0;u<14;u++)for(let v=0;v<8;v++)if(hitG().isPointInPath(fp,x+(u+.5)*w/14,y+(v+.5)*h/8))ov++;if(ov<bo){bo=ov;best=[x,y]}});return best}
+  const lb=Math.min(bot,H-(tickOn()?64:0)-176);const C=[[W-550,hudY()+156],[60,lb-h],[60,250],[W-550,bot-h-10]];let best=null,bo=1e12;C.forEach(([x,y],i)=>{if(skip&&skip.includes(i))return;let ov=i*.01;const fp=focusPath(sc.region);for(let u=0;u<14;u++)for(let v=0;v<8;v++)if(hitG().isPointInPath(fp,x+(u+.5)*w/14,y+(v+.5)*h/8))ov++;if(ov<bo){bo=ov;best=[x,y]}});return best}
 function drawAlertLegend(g,sc,x,y,dir){
   const inV=alertsInView(sc);if(!inV.length)return;const counts={};inV.forEach(a=>counts[a.event]=(counts[a.event]||0)+1);
   const rank=e=>{const i=ALERT_RANK.indexOf(e);return i<0?50:i};const ev=Object.keys(counts).sort((a,b)=>rank(a)-rank(b)).slice(0,5);
