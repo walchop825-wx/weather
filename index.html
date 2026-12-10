@@ -263,7 +263,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-09 · 316</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-10 · 317</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -2780,7 +2780,7 @@ function renderWinter(g,sc,t,o){
     items.forEach((it,i)=>{const y=ly+60+i*rh;try{g.drawImage(it.im,lx+24,y+6,42,30)}catch(e){}let lab=it.label.toUpperCase();while(measure(g,lab,`700 24px ${FD}`,1)>200&&lab.length>4)lab=lab.slice(0,-2)+'…';text(g,lab,lx+80,y+30,`700 24px ${FD}`,'#ffffff','left','alphabetic',1)});g.restore()}
   let msg=null;if(isEU(rk)||rk==='ak'||rk==='hi')msg='NWS WINTER MAPS COVER THE LOWER 48 ONLY';else if(S.ok===false)msg='NWS WINTER DATA COULD NOT LOAD';else if(S.ok&&S.empty)msg=L[0]==='wssi'?'NO WINTER IMPACTS EXPECTED':'LESS THAN 5% CHANCE ANYWHERE ON THIS MAP';
   if(msg){const f=`800 34px ${FD}`;const w=measure(g,msg,f,2)+60;glass(g,(W-w)/2,H/2-40,w,80,12);text(g,msg,W/2,H/2+12,f,'#ffffff','center','alphabetic',2)}
-  const bx=W-430,by=hudY();glass(g,bx,by,360,110,12);text(g,'NWS WEATHER PREDICTION',bx+30,by+40,`700 20px ${FD}`,'#3ddc8c','left','alphabetic',2.5);text(g,L[3]?'DAY '+L[3]:'DAYS 1–3',bx+30,by+88,`800 44px ${FD}`,'#ffffff');
+  const bx=W-430,by=hudY();glass(g,bx,by,360,110,12);text(g,'NWS WPC',bx+30,by+40,`700 20px ${FD}`,'#3ddc8c','left','alphabetic',2.5);text(g,L[3]?'DAY '+L[3]:'DAYS 1–3',bx+30,by+88,`800 44px ${FD}`,'#ffffff');
   drawHeader(g,sc.title||L[2],sc.sub||winterDays(L[3]),t);
 }
 
@@ -3474,10 +3474,10 @@ function closAutoUI(st){const D=closLoad(),S=D.sources||{},nm={wgal:'WGAL',abc27
   return`<label class="chk"><input type="checkbox" data-s="closAuto"${st.closAuto!==false?' checked':''}>Add closings automatically from TV stations</label>${st.closAuto!==false?`<label class="f">Area<select data-s="closArea">${opts([['all','Pennsylvania and Connecticut'],['PA','Pennsylvania (WGAL, abc27, WTAE, 28/22)'],['CT','Connecticut (WFSB, WTNH)']],st.closArea||'all')}</select></label><div class="f" style="font-size:12px">Stations<div style="display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;margin-top:4px">${[['wgal','WGAL','PA'],['abc27','abc27','PA'],['wbre','28/22 News','PA'],['wtae','WTAE','PA'],['wfsb','WFSB','CT'],['wtnh','WTNH','CT']].filter(r=>(st.closArea||'all')==='all'||r[2]===st.closArea).map(([k,l])=>{const c=S[k];return`<label class="chk"><input type="checkbox" data-closst="${k}"${(st.closOff||[]).includes(k)?'':' checked'}>${l}${c?` <span style="color:#7f93b8">${c.status==='ok'?c.count:'error'}</span>`:''}</label>`}).join('')}</div></div><label class="chk"><input type="checkbox" data-s="closSchools"${st.closSchools!==false?' checked':''}>Schools only</label><p class="note">${D.status==='ok'?closAutoList().length+' showing from the stations'+(D.at?', checked '+fmtTime(D.at):'')+(src?' ('+src+' listed)':'')+'.':D.status==='fail'?'The closings relay did not load.':'Loading…'} Your GitHub Action copies the station lists every 10 minutes. A school listed by two stations shows once. Anything you type above is added too and wins over a station entry with the same name.</p>`:''}`}
 function renderClosings(g,sc,t){blurBg(g,sc.region||'pa');const L=closingsList();const per=8,pages=Math.max(1,Math.ceil(L.length/per));const pg=Math.floor(Math.max(0,t-.3)/(+sc.pageSecs||5))%pages;const items=L.slice(pg*per,pg*per+per);
   if(!L.length){centerMsg(g,'NO CLOSINGS OR DELAYS REPORTED');drawHeader(g,sc.title||DEF_TITLES.closings,sc.sub||autoSub(sc),t);return}
-  const x0=120,y0=250,rh=78,w=W-240;const lt=pages>1?(t-.3)%(+sc.pageSecs||5):t-.3;
-  items.forEach((it,i)=>{const p=ease((lt-i*.05)/.4);if(p<=0)return;const y=y0+i*rh;g.save();g.globalAlpha=p;g.fillStyle=i%2?'rgba(14,30,66,.9)':'rgba(22,44,92,.92)';rr(g,x0+40*(1-p),y,w,rh-8,8);g.fill();
-    let nm=it[0].toUpperCase();while(measure(g,nm,`800 34px ${FD}`,1)>w*.58&&nm.length>6)nm=nm.slice(0,-2)+'…';text(g,nm,x0+30,y+48,`800 34px ${FD}`,'#ffffff','left','alphabetic',1);
-    text(g,it[1].toUpperCase(),x0+w-30,y+48,`800 30px ${FD}`,'#ffb21e','right','alphabetic',2);g.restore()});
+  const x0=120,y0=flatLook()?hudY()+44:250,rh=78,w=W-240;const lt=pages>1?(t-.3)%(+sc.pageSecs||5):t-.3;
+  items.forEach((it,i)=>{const p=ease((lt-i*.05)/.4);if(p<=0)return;const y=y0+i*rh;g.save();g.globalAlpha=p;const T=TH();if(T.flat){g.translate(40*(1-p),0);thCard(g,x0,y,w,rh-12);g.translate(-40*(1-p),0)}else{g.fillStyle=i%2?'rgba(14,30,66,.9)':'rgba(22,44,92,.92)';rr(g,x0+40*(1-p),y,w,rh-8,8);g.fill()}
+    const FF2=T.flat?T.F:FD,cl=/CLOSED/i.test(it[1]);let nm=it[0].toUpperCase();while(measure(g,nm,`800 34px ${FF2}`,1)>w*.58&&nm.length>6)nm=nm.slice(0,-2)+'…';text(g,nm,x0+30,y+(T.flat?46:48),`800 34px ${FF2}`,T.flat?T.ink:'#ffffff','left','alphabetic',1);
+    text(g,it[1].toUpperCase(),x0+w-30,y+(T.flat?46:48),`800 30px ${FF2}`,T.flat?(cl?ADRED:'#c25e00'):'#ffb21e','right','alphabetic',2);g.restore()});
   if(pages>1)text(g,`PAGE ${pg+1} OF ${pages}`,x0+w,y0+per*rh+30,`700 20px ${FD}`,'#9fb4d8','right','alphabetic',2);
   drawHeader(g,sc.title||DEF_TITLES.closings,sc.sub||autoSub(sc),t)}
 
@@ -4156,9 +4156,9 @@ function renderAurora(g,sc,t,o){const rk=sc.region,P=proj(rk),st=show.settings,t
     rows.forEach((r,i)=>{const h=Math.max(3,r.kp/9*ch*ease((t-.7-i*.02)/.4));g.fillStyle=kpCol(r.kp);g.globalAlpha=kq*(/obs|estim/i.test(r.obs)?.55:1);g.fillRect(cx0+i*bw+2,cy0+ch-h,bw-4,h);g.globalAlpha=kq;const d=new Date(r.t);if(d.getHours()<3&&i>0){g.fillStyle='rgba(255,255,255,.3)';g.fillRect(cx0+i*bw,cy0,1.5,ch);text(g,DOW[d.getDay()],cx0+i*bw+6,cy0+ch+26,`700 17px ${FD}`,'#c9d6ec','left','alphabetic',1)}});
     g.save();g.setLineDash([6,5]);g.strokeStyle='#ffffff';g.lineWidth=2;g.beginPath();g.moveTo(lx+lw-300,ly+30);g.lineTo(lx+lw-270,ly+30);g.stroke();g.restore();text(g,'KP NEEDED IN '+(C?C[0].toUpperCase():'YOUR AREA'),lx+lw-262,ly+36,`700 15px ${FD}`,'#c9d6ec','left','alphabetic',1.5);g.restore()}
   // card (top right)
-  const cq=ease((t-.9)/.5);if(cq>0){const cw=560,cx=W-70-cw,cy=hudY(),mx=T.max;let verdict='Not likely',vc='#9fb2d2',tip='Aurora stays well to the north';if(mx!=null){if(mx>=need){verdict='Good chance';vc='#3cff6e';tip='Look north after dark, away from city lights'}else if(mx>=need-1.5){verdict='Possible';vc='#ffd21f';tip='Low on the northern horizon; cameras see it best'}}
+  const cq=ease((t-.9)/.5);if(cq>0){const cw=560,cx=W-70-cw,cy=hudY(),mx=T.max;let verdict='Not likely',vc='#9fb2d2',tip='Aurora stays well to the north';if(mx!=null){if(mx>=need){verdict='Good chance';vc='#3cff6e';tip='Look north after dark, away from city lights'}else if(mx>=need-1.5){verdict='Possible';vc='#ffd21f';tip='Low in the north; easier to catch on camera'}}
     g.save();g.globalAlpha=cq;g.translate(40*(1-cq),0);glass(g,cx,cy,cw,250,14);text(g,'TONIGHT IN '+(C?C[0].toUpperCase():'YOUR AREA'),cx+28,cy+42,`800 20px ${FD}`,'#ffb21e','left','alphabetic',2.5);
-    text(g,verdict.toUpperCase(),cx+28,cy+104,`800 54px ${FD}`,vc,'left','alphabetic',1);text(g,tip,cx+28,cy+146,`600 24px ${FB}`,'#ffffff','left');
+    text(g,verdict.toUpperCase(),cx+28,cy+104,`800 54px ${FD}`,vc,'left','alphabetic',1);{let tf=24;while(tf>16&&measure(g,tip,`600 ${tf}px ${FB}`)>cw-56)tf--;text(g,tip,cx+28,cy+146,`600 ${tf}px ${FB}`,'#ffffff','left')}
     text(g,'MAX KP TONIGHT',cx+28,cy+200,`700 18px ${FD}`,'#9fb2d2','left','alphabetic',2);text(g,mx==null?'--':mx.toFixed(1)+(kpG(mx)?'  '+kpG(mx):''),cx+28,cy+234,`800 30px ${FD}`,mx==null?'#ffffff':kpCol(mx),'left');
     text(g,'KP NEEDED HERE',cx+cw-28,cy+200,`700 18px ${FD}`,'#9fb2d2','right','alphabetic',2);text(g,String(need),cx+cw-28,cy+234,`800 30px ${FD}`,'#ffffff','right');g.restore()}
   // color key (right, under card)
@@ -4993,12 +4993,12 @@ const NS_COL=['#2fa968','#f2c230','#ff8a1e','#e0333a','#3a7bd5','#7a8aa8'];
 function nsRow(g,x,y,w,h,o){const T=TH(),F=T.F;thCard(g,x,y,w,h);const cy=y+h/2;let nx=x+24;
   if(o.big){const kf=`800 ${Math.round(Math.min(o.bigSize||44,h*.44))}px ${F}`;text(g,o.big,x+24,cy+h*.16,kf,o.bigCol||T.ink,'left','alphabetic',1);nx=x+24+Math.max(o.bigW||0,measure(g,o.bigRef||o.big,kf,1),measure(g,o.big,kf,1))+20}
   const lf=`800 ${Math.round(Math.min(22,h*.22))}px ${F}`,lw=o.chip?measure(g,o.chip,lf,2)+32:0,room=x+w-nx-lw-(o.chip?44:24)-(o.rightW||0);
-  let nm=String(o.l1||'').toUpperCase(),nf=Math.round(Math.min(26,h*.25));while(nf>14&&measure(g,nm,`700 ${nf}px ${F}`,1)>room)nf--;if(measure(g,nm,`700 ${nf}px ${F}`,1)>room)nm=fitStr(g,nm,room,`700 ${nf}px ${F}`,1);
+  let nm=String(o.l1||'').toUpperCase(),nf=Math.round(Math.min(o.l1Size||26,h*.3));while(nf>14&&measure(g,nm,`700 ${nf}px ${F}`,1)>room)nf--;if(measure(g,nm,`700 ${nf}px ${F}`,1)>room)nm=fitStr(g,nm,room,`700 ${nf}px ${F}`,1);
   text(g,nm,nx,cy-(o.l2?4:-8),`700 ${nf}px ${F}`,T.ink,'left','alphabetic',1);
-  if(o.l2){const df=`600 ${Math.round(Math.min(20,h*.19))}px ${F}`;text(g,fitStr(g,String(o.l2),room,df,0),nx,cy+h*.26,df,o.l2Col||T.ink2,'left')}
+  if(o.l2){const df=`600 ${Math.round(Math.min(o.l2Size||20,h*.22))}px ${F}`;text(g,fitStr(g,String(o.l2),room,df,0),nx,cy+h*.26,df,o.l2Col||T.ink2,'left')}
   if(o.chip){const bx=x+w-22-lw,bh=Math.min(46,h*.46);g.fillStyle=NS_COL[o.lv]||o.lv;rr(g,bx,cy-bh/2,lw,bh,8);g.fill();text(g,o.chip,bx+lw/2,cy+bh*.2,lf,o.lv===1?'#1a1400':'#ffffff','center','alphabetic',2)}
   if(o.right)o.right(x+w-(o.chip?lw+44:22),cy)}
-function nsList(g,sc,t,rows,draw,o={}){const n=rows.length,cols=o.cols||(n>6?2:1),per=Math.ceil(n/cols)||1,top=o.top||250,bot=H-(tickOn()?64:0)-(show.settings.showBug!==false?150:60)-(o.foot?30:0),gap=14,
+function nsList(g,sc,t,rows,draw,o={}){const n=rows.length,cols=o.cols||(n>6?2:1),per=Math.ceil(n/cols)||1,top=o.top||(flatLook()?hudY()+44:250),bot=H-(tickOn()?64:0)-(show.settings.showBug!==false?150:60)-(o.foot?30:0),gap=14,
   cw=cols===2?(W-200-30)/2:Math.min(o.maxW||1400,W-200),rh=Math.min(o.maxH||104,(bot-top-(per-1)*gap)/per),x0=(W-(cols*cw+(cols-1)*30))/2;
   rows.forEach((r,i)=>{const p=ease((t-.3-i*.05)/.45);if(p<=0)return;const c=Math.floor(i/per),k=i%per,x=x0+c*(cw+30),y=top+k*(rh+gap);g.save();g.globalAlpha=p;g.translate(40*(1-p),0);draw(r,x,y,cw,rh,i);g.restore()});
   if(o.foot)text(g,o.foot,x0,Math.min(top+per*(rh+gap)+24,H-(tickOn()?78:20)),`700 16px ${FD}`,'#c8d6ee','left','alphabetic',2);return{x0,cw,rh}}
@@ -5238,11 +5238,11 @@ function renderSolunar(g,sc,t){blurBg(g,regionFor(sc.city));const C=CITIES[sc.ci
   drawHeader(g,sc.title||DEF_TITLES.solunar,sc.sub||C[0],t)}
 
 /* ---------- Rocket launches: The Space Devs Launch Library (tools/launches.mjs) ---------- */
-function renderLaunches(g,sc,t){blurBg(g,'us');const R=nsRxLoad('launches.json',600e3),L=((R.d&&R.d.launches)||[]).filter(l=>Date.parse(l.net)>Date.now()-3*3600e3&&(sc.src!=='us'||/USA/.test(l.loc||''))).slice(0,8);
+function renderLaunches(g,sc,t){blurBg(g,'us');const R=nsRxLoad('launches.json',600e3),L=((R.d&&R.d.launches)||[]).filter(l=>Date.parse(l.net)>Date.now()-3*3600e3&&(sc.src!=='us'||/USA/.test(l.loc||''))).slice(0,6);
   if(!L.length)nsMsg(g,R.status==='fail'?'Launch schedule is not available right now':R.status==='ok'?'No launches scheduled':'Loading the launch schedule');
   else nsList(g,sc,t,L.map(l=>{const d=new Date(l.net),wall=/Wallops/i.test(l.loc||''),go=/Go/i.test(l.status||''),tbd=/TBD|TBC/i.test(l.status||'')||/HR|DAY|MON/.test(l.prec||'');
     return{big:nsDay(d).replace('TOMORROW','TMRW'),l1:(l.rocket||'')+' · '+(l.mission||l.name),l2:(tbd?'Around ':'')+nsTime(d)+' · '+(l.loc||'').replace(/, USA$/,'')+(wall?' · may be visible from the Northeast':'')+(l.wx!=null&&l.wx>=0?' · weather '+l.wx+'% go':''),l2Col:wall?'#ffd27a':undefined,chip:go?'GO':tbd?'TBD':String(l.status||'').toUpperCase(),lv:go?0:tbd?5:1}}),
-    (r,x,y,w,h)=>nsRow(g,x,y,w,h,Object.assign({bigSize:30,bigRef:'SAT, DEC 10'},r)),{cols:1,foot:'THE SPACE DEVS LAUNCH LIBRARY'+(R.d&&R.d.at?' · UPDATED '+nsTime(R.d.at):'')});
+    (r,x,y,w,h)=>nsRow(g,x,y,w,h,Object.assign({bigSize:36,bigRef:'SAT, DEC 10',l1Size:32,l2Size:24},r)),{cols:1,maxH:112,foot:'THE SPACE DEVS LAUNCH LIBRARY'+(R.d&&R.d.at?' · UPDATED '+nsTime(R.d.at):'')});
   drawHeader(g,sc.title||DEF_TITLES.launches,sc.sub||autoSub(sc),t)}
 
 /* ---------- Space station passes: TLE from CelesTrak, orbit math by satellite.js (loaded only for this scene) ---------- */
@@ -5263,7 +5263,7 @@ function renderISS(g,sc,t){blurBg(g,regionFor(sc.city));const k=sc.city||'harris
   else if(!P.list.length)nsMsg(g,'No visible passes in the next 10 days');
   else nsList(g,sc,t,P.list.slice(0,8).map(p=>{const v=evAt(E,p.tmax||p.start),mins=Math.max(1,Math.round((p.end-p.start)/60e3)),clr=v&&v.code!=null?(+v.code<=1?['CLEAR SKY',0]:+v.code===2?['SOME CLOUDS',1]:['CLOUDY',2]):null;
     return{big:nsDay(p.start).replace('TOMORROW','TMRW'),l1:nsTime(p.start)+' · '+mins+' min · '+(p.max>=60?'nearly overhead':p.max>=35?'high in the sky':'low in the sky'),l2:'Appears '+compass(p.az0)+', leaves '+compass(p.az1)+' · up to '+Math.round(p.max)+'° high',chip:clr?clr[0]:'',lv:clr?clr[1]:5}}),
-    (r,x,y,w,h)=>nsRow(g,x,y,w,h,Object.assign({bigSize:30,bigRef:'SAT, DEC 10'},r)),{cols:1,foot:'INTERNATIONAL SPACE STATION · LOOK FOR A BRIGHT, STEADY LIGHT MOVING FAST WITH NO BLINKING'});
+    (r,x,y,w,h)=>nsRow(g,x,y,w,h,Object.assign({bigSize:36,bigRef:'SAT, DEC 10',l1Size:32,l2Size:24},r)),{cols:1,maxH:112,foot:'INTERNATIONAL SPACE STATION · LOOK FOR A BRIGHT, STEADY LIGHT MOVING FAST WITH NO BLINKING'});
   drawHeader(g,sc.title||DEF_TITLES.iss,sc.sub||nm,t)}
 
 /* ---------- Live airport delays: FAA NAS status (ground stops, delay programs, arrival and departure delays, closures), relayed to the data branch by tools/faa.mjs ---------- */
@@ -5273,24 +5273,37 @@ const faa={status:'idle',t:0,d:null};
 function faaLoad(){if(faa.status==='loading'||Date.now()-faa.t<(faa.status==='ok'?300e3:120e3))return faa;faa.status='loading';faa.t=Date.now();
   fetchJSON(RX_BASE+'faa.json?t='+Math.floor(Date.now()/300e3),15000).then(j=>{faa.d=j;faa.status=j&&j.status==='ok'?'ok':'fail';faa.t=Date.now();queueThumbs();if(scene()&&scene().type==='airdelay')renderInspector()}).catch(()=>{faa.status='fail';faa.t=Date.now();queueThumbs()});return faa}
 const faaDur=v=>v==null?'':/^\d+$/.test(String(v))?v+' MIN':String(v).replace(/ and /g,' ').replace(/hours?/g,'HR').replace(/minutes?/g,'MIN').replace(/\.$/,'').toUpperCase();
-function faaWhy(r){if(!r)return'';const m=String(r).match(/^([A-Z]+):\s*(.*)$/);const k=m?m[1]:'',v=(m?m[2]:r).trim();
-  if(k==='WX'){const W={'low ceilings':'low clouds','low visibility':'low visibility','thunderstorms':'thunderstorms','wind':'wind','snow/ice':'snow and ice','snow':'snow','rain':'rain','fog':'fog','tornado':'tornadoes'};return'Weather: '+(W[v.toLowerCase()]||v.toLowerCase())}
-  if(k==='VOL')return'Heavy traffic';if(k==='RWY'||k==='RY')return'Runway work';if(k==='EQ')return'Equipment outage';if(k==='STAFF'||/staff/i.test(v))return'Staffing';if(k==='TM')return'Traffic management';return v.replace(/^!.*$/,'').slice(0,60)}
+function faaWhy(r){if(!r)return'';const raw=String(r).trim();
+  // FAA reasons are codes: "WX:Low Ceilings", "VOL:Compacted Demand", "TM Initiatives:MIT:EQ" (traffic management: miles in trail, because of equipment)
+  const CAUSE={EQ:'equipment issue',VOL:'heavy traffic',RWY:'runway work',RY:'runway work',STAFF:'staffing',SEC:'security',OTHER:'other issue',WX:'weather',CONST:'construction',AIRSHOW:'air show',VIP:'VIP flight',TM:'traffic',EMERG:'emergency'};
+  const WXW={'low ceilings':'low clouds','low visibility':'low visibility','thunderstorms':'thunderstorms','tstms':'thunderstorms','wind':'wind','snow/ice':'snow and ice','snow':'snow','rain':'rain','fog':'fog','tornado':'tornadoes','ice':'ice'};
+  const PLAIN={'airport volume':'heavy traffic','compacted demand':'heavy traffic','volume':'heavy traffic','equipment outage':'equipment issue','equipment':'equipment issue','staffing':'staffing','runway construction':'runway work','construction':'runway work'};
+  const ACT={MIT:'flights spaced out',MINIT:'flights spaced out',STOP:'departures held',EDCT:'takeoff times assigned',SWAP:'flights rerouted',DSP:'flights metered',AFP:'flights metered',CTOP:'flights metered'};
+  const parts=raw.replace(/^TM\s+Initiatives?\s*:?/i,'TMI:').split(':').map(x=>x.trim()).filter(Boolean);
+  let act='',cause='';for(let i=0;i<parts.length;i++){const u=parts[i].toUpperCase(),lo=parts[i].toLowerCase(),nx=parts[i+1],nU=nx?nx.toUpperCase():'';
+    if(u==='TMI')continue;if(ACT[u]){act=ACT[u];continue}
+    if(u==='WX'){if(nx&&!ACT[nU]&&!CAUSE[nU]){cause=WXW[nx.toLowerCase()]||nx.toLowerCase();i++}else cause='weather';continue}
+    if(CAUSE[u]){cause=CAUSE[u];if(nx&&!ACT[nU]&&!CAUSE[nU])i++;continue}
+    if(PLAIN[lo]){cause=PLAIN[lo];continue}if(WXW[lo]){cause=WXW[lo];continue}if(/staff/i.test(u)){cause='staffing';continue}}
+  const cap=x=>x.charAt(0).toUpperCase()+x.slice(1);
+  if(!act&&!cause){const t=raw.replace(/^!.*$/,'').slice(0,60);return t?cap(t.toLowerCase()===t?t:t):''}
+  return act&&cause?cap(cause)+': '+act:cap(cause||act)}
+const faaTrend=x=>{const v=String(x||'').toLowerCase();return v==='increasing'?'getting worse':v==='decreasing'?'improving':v==='steady'?'holding steady':v}
 // Closures like "AD AP CLSD DLY 0730-1415" only apply in that daily UTC window
 function faaClosedNow(c){if(!c)return false;const m=String(c.reason||'').match(/CLSD DLY (\d{4})-(\d{4})/);if(!m)return true;const n=new Date(),hm=n.getUTCHours()*100+n.getUTCMinutes(),a=+m[1],b=+m[2];return a<b?hm>=a&&hm<b:hm>=a||hm<b}
 function faaStat(k){const A=faa.d&&faa.d.airports&&faa.d.airports[k];if(faa.status!=='ok')return null;
   if(!A)return{lv:0,label:'ON TIME',detail:''};
   if(A.gs)return{lv:3,label:'GROUND STOP',detail:[faaWhy(A.gs.reason),A.gs.end?'Until '+String(A.gs.end).replace(/\.$/,''):''].filter(Boolean).join(' · ')};
   if(faaClosedNow(A.closed))return{lv:3,label:'CLOSED',detail:A.closed.reopen?'Reopens '+String(A.closed.reopen).replace(/\.$/,''):''};
-  if(A.gdp)return{lv:2,label:'DELAYS AVG '+faaDur(A.gdp.avg),detail:[faaWhy(A.gdp.reason),A.gdp.max?'Up to '+faaDur(A.gdp.max).toLowerCase():''].filter(Boolean).join(' · ')};
+  if(A.gdp)return{lv:2,label:'DELAYS AVG '+faaDur(A.gdp.avg),short:'AVG '+faaDur(A.gdp.avg),detail:[faaWhy(A.gdp.reason),A.gdp.max?'Up to '+faaDur(A.gdp.max).toLowerCase():''].filter(Boolean).join(' · ')};
   const ad=[['ARRIVALS',A.arr],['DEPARTURES',A.dep]].filter(x=>x[1]);
   if(ad.length){const [nm,d]=ad.length===2?['DELAYS',A.dep]:ad[0];const rng=d.min&&d.max?faaDur(d.min).replace(' MIN','')+'–'+faaDur(d.max):faaDur(d.max||d.min);
-    return{lv:1,short:'DELAYS '+rng,label:nm+' '+rng,detail:[faaWhy(d.reason),d.trend?String(d.trend).toLowerCase():''].filter(Boolean).join(' · ')}}
+    return{lv:1,short:'DELAYS '+rng,label:nm+' '+rng,detail:[faaWhy(d.reason),d.trend?faaTrend(d.trend):''].filter(Boolean).join(' · ')}}
   if(A.deice)return{lv:0,label:'DE-ICING',detail:'Planes being de-iced before takeoff'};
   return{lv:0,label:'ON TIME',detail:''}}
 function faaRows(sc){const d=faa.d;if(!d)return[];if(sc.mode==='all')return Object.keys(d.airports||{}).map(k=>[k,faaStat(k)]).filter(([k,s])=>s&&s.lv>0).sort((a,b)=>b[1].lv-a[1].lv||a[0].localeCompare(b[0])).slice(0,12);
   return(sc.airports||AIR_DEF).slice(0,12).map(k=>[k,faaStat(k)])}
-const faaName=k=>AIR_NAMES[k]||(faa.d&&((faa.d.airports[k]&&faa.d.airports[k].name)||(faa.d.names&&faa.d.names[k]&&faa.d.names[k].name)))||k;
+const faaName=k=>AIR_NAMES[k]||String((faa.d&&((faa.d.airports[k]&&faa.d.airports[k].name)||(faa.d.names&&faa.d.names[k]&&faa.d.names[k].name)))||k).replace(/\s+(International|Intl\.?|Regional|Municipal|Airport|Field)\b/gi,'').replace(/\s{2,}/g,' ').trim();
 const FAA_COL=['#2fa968','#f2c230','#ff8a1e','#e0333a'];
 function renderAirDelay(g,sc,t){blurBg(g,sc.region||'ne');faaLoad();const rows=faaRows(sc),n=rows.length;
   const cols=n>6?2:1,per=Math.ceil(n/cols)||1,top=222,bot=H-(tickOn()?64:0)-(show.settings.showBug!==false?150:60),gap=16,cw=cols===2?(W-200-30)/2:Math.min(1400,W-200),rh=Math.min(136,(bot-top-(per-1)*gap)/per),x0=(W-(cols*cw+(cols-1)*30))/2;
@@ -5299,12 +5312,12 @@ function renderAirDelay(g,sc,t){blurBg(g,sc.region||'ne');faaLoad();const rows=f
   rows.forEach(([k,st],i)=>{const p=ease((t-.3-i*.06)/.45);if(p<=0)return;const c=Math.floor(i/per),r=i%per,x=x0+c*(cw+30),y=top+r*(rh+gap);
     g.save();g.globalAlpha=p;g.translate(40*(1-p),0);thCard(g,x,y,cw,rh);const cy=y+rh/2,T=TH();
     const kf=`800 ${Math.round(Math.min(56,rh*.48))}px ${FD}`;text(g,k,x+24,cy+rh*.16,kf,T.ink,'left','alphabetic',1);
-    const nx=x+24+measure(g,'WWW',kf,1)+18;const lf=`800 ${Math.round(Math.min(28,rh*.27))}px ${FD}`,lb=st?st.label:'',lw=st?measure(g,lb,lf,2)+32:0,room=cw-(nx-x)-lw-44;
+    const nx=x+24+measure(g,'WWW',kf,1)+18;const lf=`800 ${Math.round(Math.min(28,rh*.27))}px ${FD}`,lb=st?(cols===2&&st.short?st.short:st.label):'',lw=st?measure(g,lb,lf,2)+32:0,room=cw-(nx-x)-lw-44;
     let nm=faaName(k).toUpperCase(),nf=Math.round(Math.min(36,rh*.33));while(nf>20&&measure(g,nm,`700 ${nf}px ${FD}`,1)>room)nf--;
     /* a reason too long for the space beside the status box gets the full card width on the line below, with the box moved up beside the name */
     const stack=!!(st&&st.detail&&measure(g,st.detail,`600 22px ${FD}`)>room),nY=stack?y+rh*.43:cy-(st&&st.detail?6:-10),dY=stack?y+rh*.82:cy+rh*.3,dRoom=stack?cw-(nx-x)-26:room;
     text(g,nm,nx,nY,`700 ${nf}px ${FD}`,T.ink,'left','alphabetic',1);
-    if(st&&st.detail){let dt=st.detail,dz=Math.round(Math.min(30,rh*.27)),df=`600 ${dz}px ${FD}`;while(dz>21&&measure(g,dt,df)>dRoom){dz--;df=`600 ${dz}px ${FD}`}while(dt.length>8&&measure(g,dt,df)>dRoom)dt=dt.slice(0,-2);if(dt!==st.detail)dt=dt.trim()+'…';text(g,dt,nx,dY,df,/^Weather/.test(st.detail)?(T.flat?'#b5560f':'#ffd27a'):T.ink2,'left')}
+    if(st&&st.detail){let dt=st.detail,dz=Math.round(Math.min(30,rh*.27)),df=`600 ${dz}px ${FD}`;while(dz>21&&measure(g,dt,df)>dRoom){dz--;df=`600 ${dz}px ${FD}`}while(dt.length>8&&measure(g,dt,df)>dRoom)dt=dt.slice(0,-2);if(dt!==st.detail)dt=dt.trim()+'…';text(g,dt,nx,dY,df,/^(Weather|Low clouds|Low visibility|Thunderstorms|Wind|Snow|Rain|Fog|Ice|Tornadoes)/.test(st.detail)?(T.flat?'#b5560f':'#ffd27a'):T.ink2,'left')}
     if(st){const bx=x+cw-22-lw,bh=stack?Math.min(46,rh*.42):Math.min(56,rh*.5),by=stack?y+rh*.31:cy;g.fillStyle=FAA_COL[st.lv];rr(g,bx,by-bh/2,lw,bh,8);g.fill();text(g,lb,bx+lw/2,by+bh*.2,lf,st.lv===1?'#1a1400':'#ffffff','center','alphabetic',2)}
     g.restore()});
   const at=faa.d&&faa.d.at?new Date(faa.d.at):null;text(g,'FAA AIR TRAFFIC CONTROL SYSTEM COMMAND CENTER'+(at?' · UPDATED '+at.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}).toUpperCase():''),x0,Math.min(bot+40,H-(tickOn()?78:20)),`700 21px ${FD}`,'#c8d6ee','left','alphabetic',2);
