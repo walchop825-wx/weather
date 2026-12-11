@@ -263,7 +263,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-10 · 324</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-10 · 325</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -5165,14 +5165,17 @@ function recCalc(k,set,sc){const R=holRawLoad(k);if(R.status!=='ok')return{statu
   return{status:'ok',cards,via:C.via,name:C.name,y0:C.y0}}
 function renderRecords(g,sc,t){blurBg(g,regionFor(sc.city));const nm=CITIES[sc.city]?CITIES[sc.city][0]:'',set=sc.recSet||'mix',C=recCalc(sc.city,set,sc),title=sc.title||({snow:'Snow Records',temp:'Heat and Cold Records',wet:'Rain Records'}[set]||'Weather Records'),T=TH(),F=T.F;
   if(C.status!=='ok'||!C.cards.length){nsMsg(g,C.status==='fail'?(C.why==='nostation'?'No long-term weather station for '+nm:'Station records are not available right now'):C.status==='ok'?'No records found':'Loading station records');drawHeader(g,title,sc.sub||nm,t);return}
-  const n=C.cards.length,cols=3,rows=Math.ceil(n/cols),x0=110,w=W-220,gap=24,y0=T.flat?hudY()+40:250,bot=H-(tickOn()?64:0)-(show.settings.showBug!==false?150:60)-40,cw=(w-gap*(cols-1))/cols,ch=Math.min(rows<3?300:250,(bot-y0-gap*(rows-1))/rows);
-  const acc=T.flat?shade(BP(),.15):'#ffb21e',ink=T.ink,sub2=T.flat?shade(BP(),.1):'#c8d6ee',snowC=T.flat?'#2f7fd1':'#9fd4ff';
-  C.cards.forEach((c,i)=>{const col=i%cols,row=(i/cols)|0,inRow=Math.min(cols,n-row*cols),x=x0+(cols-inRow)*(cw+gap)/2+col*(cw+gap),y=y0+row*(ch+gap),q=ease((t-.35-i*.07)/.45);if(q<=0)return;g.save();g.globalAlpha=q;g.translate(0,(1-q)*30);thCard(g,x,y,cw,ch);
-    g.fillStyle=c.snow?snowC:acc;g.fillRect(x,y,cw,6);
-    const lf=Math.round(Math.min(24,ch*.11));text(g,c.label.toUpperCase(),x+28,y+16+lf*1.4,`800 ${lf}px ${F}`,c.snow?snowC:acc,'left','alphabetic',2);
-    let vf=Math.round(Math.min(86,ch*.38));while(vf>36&&measure(g,c.val,`800 ${vf}px ${F}`)>cw-56)vf-=4;text(g,c.val,x+28,y+ch*.58+vf*.32,`800 ${vf}px ${F}`,ink,'left');
-    let df=Math.round(Math.min(24,ch*.11));while(df>15&&measure(g,c.det,`600 ${df}px ${F}`)>cw-56)df--;text(g,c.det,x+28,y+ch-ch*.1,`600 ${df}px ${F}`,sub2,'left');g.restore()});
-  g.save();g.globalAlpha=ease((t-.25)/.5);text(g,'Records since '+C.y0+' · NWS station records via ACIS'+(C.via&&CITIES[C.via]?' · snow measured at '+CITIES[C.via][0]:''),x0,y0+rows*(ch+gap)+8,`600 18px ${F}`,T.flat?'#dbe6f7':'#c8d4e8','left');g.restore();
+  // card size follows the count: 1 to 3 across in one row, 4 as 2x2, 5 or 6 as 3x2, 7 to 9 as 3x3
+  const n=C.cards.length,cols=n<=3?n:n===4?2:3,rows=Math.ceil(n/cols),W0=W-220,gap=n<=4?32:24,y0=T.flat?hudY()+40:250,bot=H-(tickOn()?64:0)-(show.settings.showBug!==false?150:60)-44;
+  let cw=Math.min((W0-gap*(cols-1))/cols,n===1?1000:n===2?820:9999),ch=(bot-y0-gap*(rows-1))/rows;ch=Math.min(ch,rows===1?cw*.62:ch);
+  const bw=cols*cw+gap*(cols-1),x0=(W-bw)/2,by=y0+Math.max(0,(bot-y0-(rows*ch+gap*(rows-1)))/2);
+  const acc=T.flat?shade(BP(),.15):'#ffb21e',ink=T.ink,sub2=T.flat?shade(BP(),.1):'#c8d6ee',snowC=T.flat?'#2f7fd1':'#9fd4ff',pad=Math.round(Math.min(56,Math.max(28,cw*.06)));
+  C.cards.forEach((c,i)=>{const col=i%cols,row=(i/cols)|0,inRow=Math.min(cols,n-row*cols),x=x0+(cols-inRow)*(cw+gap)/2+col*(cw+gap),y=by+row*(ch+gap),q=ease((t-.35-i*.07)/.45);if(q<=0)return;g.save();g.globalAlpha=q;g.translate(0,(1-q)*30);thCard(g,x,y,cw,ch);
+    g.fillStyle=c.snow?snowC:acc;g.fillRect(x,y,cw,Math.round(Math.max(6,ch*.025)));
+    const lf=Math.round(Math.min(40,ch*.1));text(g,c.label.toUpperCase(),x+pad,y+ch*.08+lf*1.2,`800 ${lf}px ${F}`,c.snow?snowC:acc,'left','alphabetic',2);
+    let vf=Math.round(Math.min(190,ch*.36));while(vf>36&&measure(g,c.val,`800 ${vf}px ${F}`)>cw-pad*2)vf-=4;text(g,c.val,x+pad,y+ch*.56+vf*.34,`800 ${vf}px ${F}`,ink,'left');
+    let df=Math.round(Math.min(36,ch*.09));while(df>15&&measure(g,c.det,`600 ${df}px ${F}`)>cw-pad*2)df--;text(g,c.det,x+pad,y+ch-ch*.1,`600 ${df}px ${F}`,sub2,'left');g.restore()});
+  g.save();g.globalAlpha=ease((t-.25)/.5);text(g,'Records since '+C.y0+' · NWS station records via ACIS'+(C.via&&CITIES[C.via]?' · snow measured at '+CITIES[C.via][0]:''),x0,by+rows*ch+gap*(rows-1)+32,`600 18px ${F}`,T.flat?'#dbe6f7':'#c8d4e8','left');g.restore();
   drawHeader(g,title,sc.sub||nm,t)}
 function renderClimo(g,sc,t){if((sc.src||'season')==='records'){renderRecords(g,sc,t);return}blurBg(g,regionFor(sc.city));const mode=sc.src||'season',C=clCalc(sc.city,mode),nm=CITIES[sc.city]?CITIES[sc.city][0]:'';
   if(C.status!=='ok'){nsMsg(g,C.status==='fail'?(C.why==='nostation'?'No long-term weather station for '+nm:C.why==='nosnow'?'No station near '+nm+' measures snow':'Station records are not available right now'):'Loading station records');drawHeader(g,sc.title||DEF_TITLES['climo:'+mode]||'Climate',sc.sub||nm,t);return}
