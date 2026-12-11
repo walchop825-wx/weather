@@ -263,7 +263,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-11 · 339</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-11 · 340</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -1729,7 +1729,7 @@ function clNormal(k,date){const R=holRawLoad(k);if(R.status!=='ok')return null;c
   return nrmCache[key]=nh&&nl?{hi:Math.round(sh/nh),lo:Math.round(sl/nl)}:null}
 /* Short station-style wording: "Mix Sun/Clouds", "Drizzle/Mix", "Showers" */
 function shortDesc(k,day){const c=+day.code,X=day.myCode?null:dayDetail(k,day.date),wet=X&&(X.rain+X.snow+X.storm)>0;
-  if([95,96,99].includes(c))return'T-Storms';if([56,57,66,67].includes(c))return'Icy Mix';if([71,73,75,77,85,86].includes(c))return X&&X.rain>0?'Rain/Snow':c===75?'Heavy Snow':[85,86].includes(c)?'Snow Showers':'Snow';
+  if([95,96,99].includes(c)||(X&&X.storm>=2&&iconKind(c)==='rain'))return'T-Storms';if([56,57,66,67].includes(c))return'Icy Mix';if([71,73,75,77,85,86].includes(c))return X&&X.rain>0?'Rain/Snow':c===75?'Heavy Snow':[85,86].includes(c)?'Snow Showers':'Snow';
   if([51,53,55].includes(c))return X&&X.snow>0?'Drizzle/Mix':'Drizzle';if([80,81,82].includes(c))return'Showers';if([61,63,65].includes(c))return c===65?'Heavy Rain':X&&X.snow>0?'Rain/Snow':'Rain';if([45,48].includes(c))return'Fog';
   const sky=c===0?(day.isNight?'Clear':'Sunny'):c===1?'Mostly Sunny':c===2?'Mix Sun/Clouds':c===4?'Mostly Cloudy':'Cloudy';if(wet&&X.parts&&(X.parts.eve>=2||X.parts.night>=2)&&X.parts.am<2&&X.parts.pm<2)return sky+', '+(X.snow>X.rain?'Snow':'Showers')+' Late';return sky}
 /* Forecast wording like "Mild & Breezy, PM Storms" or "Partly Cloudy, Chilly" */
@@ -1950,7 +1950,9 @@ function renderAlmanacFlat(g,sc,t){g.drawImage(contourBg(),0,0,W,H);const k=sc.c
 
 /* 7-day days: from the shift hour (default 6 PM, when NWS starts with Tonight) today drops off and the list starts tomorrow */
 /* The 7-day picture shows the daytime: a day whose rain or snow falls only in the evening or after midnight gets its daytime sky (the most common dry sky from 7 AM to 6 PM), and the timing words and chips say when the wet weather comes */
-function dayPicCode(k,x){if(!x||x.myCode!=null||x.text)return x&&x.code;const c=+x.code,kd=iconKind(c);if(!['rain','snow','ice','storm'].includes(kd))return x.code;const X=dayDetail(k,x.date);if(!X||X.parts.am>=2||X.parts.pm>=2)return x.code;
+/* a rain day whose hours carry 2 or more storm hours shows the storm sky, so the picture matches "Storms" in the wording */
+function dayPicCode(k,x){const c=dayPicCode0(k,x);if(!x||x.myCode!=null||iconKind(+c)!=='rain')return c;const X=dayDetail(k,x.date);return X&&X.storm>=2?95:c}
+function dayPicCode0(k,x){if(!x||x.myCode!=null||x.text)return x&&x.code;const c=+x.code,kd=iconKind(c);if(!['rain','snow','ice','storm'].includes(kd))return x.code;const X=dayDetail(k,x.date);if(!X||X.parts.am>=2||X.parts.pm>=2)return x.code;
   const D=evLoad(k),h=D&&D.h;if(!h)return x.code;const d0=new Date(x.date);d0.setHours(7,0,0,0);const a=d0/1000,b=a+11*3600,cnt={};h.time.forEach((t,i)=>{if(t<a||t>=b)return;const v=+h.weather_code[i];if(v<=4||v===45||v===48)cnt[v]=(cnt[v]||0)+1});const best=Object.entries(cnt).sort((p,q)=>q[1]-p[1])[0];return best?+best[0]:3}
 function f7Days(sc){if(sc.mode==='custom'&&sc.custom)return customDays(sc);const d=(getDaily(sc.city)||[]).map(x=>{const c=dayPicCode(sc.city,x);return c===x.code?x:Object.assign({},x,{code:c})}),at=sc.shiftAt==null?18:+sc.shiftAt,n=new Date();if(sc.shiftAt!=='off'&&n.getHours()>=at&&d[0]&&d[0].date.toDateString()===n.toDateString())return d.slice(1);return d}
 const isToday=d=>!!d&&d.toDateString()===new Date().toDateString();
