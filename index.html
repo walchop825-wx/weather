@@ -263,7 +263,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-10 · 321</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-10 · 322</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -5159,7 +5159,7 @@ function recCalc(k,set){const R=holRawLoad(k);if(R.status!=='ok')return{status:R
   const SETS={mix:['hot','cold','wet','snowy','snowS','leastS','firstE','lastL','dry'],snow:['snowy','snowS','leastS','firstE','firstL','most1','lastE','lastL'],temp:['hot','cold','h90','l0','e90','x90'],wet:['wet','wetM','wetY','dryY','dry','snowy']};
   const cards=(SETS[set]||SETS.mix).map(id=>{const c=card[id]();return c?{id,label:c[0],val:c[1],det:c[2],snow:/snow/i.test(c[0])}:null}).filter(Boolean);
   return{status:'ok',cards,via:C.via,name:C.name,y0:C.y0}}
-function renderRecords(g,sc,t){const nm=CITIES[sc.city]?CITIES[sc.city][0]:'',set=sc.recSet||'mix',C=recCalc(sc.city,set),title=sc.title||({snow:'Snow Records',temp:'Heat and Cold Records',wet:'Rain Records'}[set]||'Weather Records'),T=TH(),F=T.F;
+function renderRecords(g,sc,t){blurBg(g,regionFor(sc.city));const nm=CITIES[sc.city]?CITIES[sc.city][0]:'',set=sc.recSet||'mix',C=recCalc(sc.city,set),title=sc.title||({snow:'Snow Records',temp:'Heat and Cold Records',wet:'Rain Records'}[set]||'Weather Records'),T=TH(),F=T.F;
   if(C.status!=='ok'||!C.cards.length){nsMsg(g,C.status==='fail'?(C.why==='nostation'?'No long-term weather station for '+nm:'Station records are not available right now'):C.status==='ok'?'No records found':'Loading station records');drawHeader(g,title,sc.sub||nm,t);return}
   const n=C.cards.length,cols=3,rows=Math.ceil(n/cols),x0=110,w=W-220,gap=24,y0=T.flat?hudY()+40:250,bot=H-(tickOn()?64:0)-(show.settings.showBug!==false?150:60)-40,cw=(w-gap*(cols-1))/cols,ch=Math.min(rows<3?300:250,(bot-y0-gap*(rows-1))/rows);
   const acc=T.flat?shade(BP(),.15):'#ffb21e',ink=T.ink,sub2=T.flat?shade(BP(),.1):'#c8d6ee',snowC=T.flat?'#2f7fd1':'#9fd4ff';
