@@ -263,7 +263,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-11 · 337</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-11 · 338</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -5245,7 +5245,7 @@ const REC_TODATE={warmM:'Warmest Start to {M}',coldM:'Coldest Start to {M}',wetM
 function recToDate(B,id){const D=REC_DEF[id],c=recCur(B,id,null);if(!c||c.named.length<20)return null;const tm=+B.today.slice(5,7);
   const L=c.named.map(([lab,v])=>({lab,v,me:false})).concat([{lab:c.yl,v:c.v,me:true}]).sort((a,b)=>(D.hi?b.v-a.v:a.v-b.v)||(a.me?-1:b.me?1:0));L.forEach((x,i)=>{x.rank=L.filter(y=>D.hi?y.v>x.v:y.v<x.v).length+1});
   const top=L.slice(0,5),mi=L.findIndex(x=>x.me),rows=top.slice();if(mi>=5)rows.push(L[mi]);
-  return{title:REC_TODATE[id].replace('{M}',MON_NAMES[tm-1]),span:recSpan(c),n:L.length,rows:rows.map(x=>({rank:x.rank,me:x.me,val:D.f?D.f(x.v):String(x.v),det:x.me?x.lab+' · this year':x.lab,tie:L.filter(y=>y.v===x.v).length>1})),gap:mi>=5}}
+  return{title:REC_TODATE[id].replace('{M}',MON_NAMES[tm-1]),span:recSpan(c),n:L.length,rows:rows.map(x=>({rank:x.rank,me:x.me,val:D.f?D.f(x.v):String(x.v),det:x.lab,tie:L.filter(y=>y.v===x.v).length>1})),gap:mi>=5}}
 const recNew=(B,at)=>!!at&&(new Date(B.today+'T12:00')-new Date(at+'T12:00'))/864e5<=365&&at<=B.today;
 const ordN=n=>n+(n%100>=11&&n%100<=13?'th':['th','st','nd','rd'][n%10]||'th');
 /* where this season, month or year stands so far, against the same days in every complete past one */
