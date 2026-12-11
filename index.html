@@ -263,7 +263,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-11 · 331</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-11 · 332</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -5204,11 +5204,26 @@ const REC_RECENT={snowS:{t:'Season Snowfall',u:'seasons'},wetY:{t:'Yearly Precip
 function recRecent(B,id,mf,n){const today=B.today,ty=+today.slice(0,4),tm=+today.slice(5,7),cy=tm>=7?ty:ty-1,D=REC_DEF[id];const L=recItems(B,id,mf).slice().sort((a,b)=>a.at<b.at?1:-1);
   const yOf=x=>/–/.test(x.det)?+x.det.match(/(\d{4})–/)[1]:+x.at.slice(0,4),rows=L.slice(0,n).reverse().map(x=>({lab:x.det.replace(/^Average temperature · |^Dec–Feb average · /,''),v:x.v,txt:D.f(x.v),isNew:false}));
   const norm=L.filter(x=>{const y=yOf(x);return y>=1991&&y<=2020}),avg=norm.length>=20?norm.reduce((s,x)=>s+x.v,0)/norm.length:null;let cur=null;
-  if(id==='snowS'){const S=B.season[cy];if(S)cur={lab:cy+'–'+String((cy+1)%100).padStart(2,'0')+' so far',v:Math.round(S.days.reduce((s,v)=>s+(v||0),0)*10)/10}}
-  else if(id==='wetY'||id==='warmY'){const ds=B.D.filter(x=>x.y===ty);if(ds.length){const v=id==='wetY'?Math.round(ds.reduce((s,x)=>s+(x.pa||0),0)*10)/10:(()=>{const q=ds.filter(x=>x.hi!=null&&x.lo!=null);return q.length?Math.round(q.reduce((s,x)=>s+(x.hi+x.lo)/2,0)/q.length*10)/10:null})();if(v!=null)cur={lab:ty+' so far',v}}}
-  else if(id==='warmW'&&(tm===12||tm<=2)){const wy=tm===12?ty:ty-1,q=B.D.filter(x=>((x.y===wy&&x.m===12)||(x.y===wy+1&&x.m<=2))&&x.hi!=null&&x.lo!=null);if(q.length)cur={lab:wy+'–'+String((wy+1)%100).padStart(2,'0')+' so far',v:Math.round(q.reduce((s,x)=>s+(x.hi+x.lo)/2,0)/q.length*10)/10}}
-  else if(mf&&mf===tm){const q=B.D.filter(x=>x.y===ty&&x.m===tm);if(q.length){let v=null;if(id==='wetM')v=Math.round(q.reduce((s,x)=>s+(x.pa||0),0)*100)/100;else if(id==='warmM'){const r=q.filter(x=>x.hi!=null&&x.lo!=null);if(r.length)v=Math.round(r.reduce((s,x)=>s+(x.hi+x.lo)/2,0)/r.length*10)/10}else if(id==='snowM')v=Math.round(B.SN.filter(x=>x.d.slice(0,7)===today.slice(0,7)).reduce((s,x)=>s+(x.sn||0),0)*10)/10;if(v!=null)cur={lab:MON_NAMES[tm-1]+' '+ty+' so far',v}}}
+  cur=recCur(B,id,mf);
   if(cur){cur.txt=D.f(cur.v);cur.partial=true;rows.push(cur)}return{rows,avg,avgTxt:avg==null?null:D.f(Math.round(avg*(id==='wetM'?100:10))/(id==='wetM'?100:10)),temp:/warm/.test(id)}}
+/* the current season, year or month so far, for records that have one: {lab,v,thru,peers} or null; peers are every complete past one through the same date, so ranks compare like with like */
+function recCur(B,id,mf){const today=B.today,ty=+today.slice(0,4),tm=+today.slice(5,7),cy=tm>=7?ty:ty-1,base={leastS:'snowS',dryY:'wetY',coldY:'warmY',coldW:'warmW',coldM:'warmM',dryM:'wetM'}[id]||id;
+  const avg=q=>{const r=q.filter(x=>x.hi!=null&&x.lo!=null);return r.length?Math.round(r.reduce((s,x)=>s+(x.hi+x.lo)/2,0)/r.length*10)/10:null},sumP=q=>Math.round(q.reduce((s,x)=>s+(x.pa||0),0)*100)/100,cnt=(q,f)=>q.filter(f).length,thruTxt=d=>new Date(d+'T12:00').toLocaleDateString([], {month:'short',day:'numeric'});
+  const byY=f=>{const o={};B.D.forEach(x=>{const k=f(x);if(k!=null)(o[k]=o[k]||[]).push(x)});return o};
+  const val=(q,kind)=>kind==='p'?sumP(q):kind==='t'?avg(q):kind==='d'?cnt(q,x=>x.pa!=null&&x.pa>=.01):cnt(q,x=>x.hi!=null&&x.hi>=90),miss=(q,kind)=>kind==='t'?cnt(q,x=>x.hi==null||x.lo==null):kind==='h'?cnt(q,x=>x.hi==null):cnt(q,x=>x.pa==null);
+  const fin=(lab,v,thru,peers)=>v==null?null:{lab,v,thru,peers:peers.filter(p=>p!=null)};
+  if(base==='snowS'){const S=B.season[cy];if(!S)return null;const cut=S.days.length-1,sum=a=>Math.round(a.slice(0,cut+1).reduce((s,v)=>s+(v||0),0)*10)/10,last=B.SN.length?B.SN[B.SN.length-1].d:today;
+    return fin(cy+'–'+String((cy+1)%100).padStart(2,'0')+' so far',sum(S.days),last,Object.entries(B.season).filter(([y,P])=>+y<cy&&P.days.length>cut&&P.days.slice(0,cut+1).filter(v=>v==null).length<=5).map(([,P])=>sum(P.days)))}
+  const kind={wetY:'p',warmY:'t',pDays:'d',h90:'h',wetM:'p',warmM:'t',snowM:'s'}[base];
+  if(['wetY','warmY','h90'].includes(base)||(base==='pDays'&&!mf)){const cur=B.D.filter(x=>x.y===ty);if(!cur.length)return null;const last=cur[cur.length-1].d,md=last.slice(5),G=byY(x=>x.y<ty&&x.d.slice(5)<=md?x.y:null);
+    return fin(ty+' so far',val(cur,kind),last,Object.values(G).filter(q=>miss(q,kind)<=5&&q.length>=cur.length-5).map(q=>val(q,kind)))}
+  if(base==='warmW'){if(!(tm===12||tm<=2))return null;const wy=tm===12?ty:ty-1,inW=(x,w)=>(x.y===w&&x.m===12)||(x.y===w+1&&x.m<=2),cur=B.D.filter(x=>inW(x,wy));if(!cur.length)return null;const n=cur.length,last=cur[n-1].d,G={};
+    B.D.forEach(x=>{const w=x.m===12?x.y:x.m<=2?x.y-1:null;if(w!=null&&w<wy)(G[w]=G[w]||[]).push(x)});return fin(wy+'–'+String((wy+1)%100).padStart(2,'0')+' so far',avg(cur),last,Object.values(G).map(q=>q.slice(0,n)).filter(q=>q.length===n&&miss(q,'t')<=5).map(q=>avg(q)))}
+  if(['wetM','warmM','snowM','pDays'].includes(base)){if(mf&&mf!==tm)return null;const cur=B.D.filter(x=>x.y===ty&&x.m===tm);if(!cur.length)return null;const last=cur[cur.length-1].d,dd=+last.slice(8,10),lab=MON_NAMES[tm-1]+' '+ty+' so far';
+    if(base==='snowM'){const G={};B.SN.forEach(x=>{if(x.m===tm&&+x.d.slice(8,10)<=dd){const y=x.d.slice(0,4);(G[y]=G[y]||{s:0,m:0,n:0});G[y].n++;if(x.sn==null)G[y].m++;else G[y].s+=x.sn}});const c=G[ty];delete G[ty];if(!c)return null;
+      return fin(lab,Math.round(c.s*10)/10,last,Object.values(G).filter(o=>o.m<=3&&o.n>=dd-2).map(o=>Math.round(o.s*10)/10))}
+    const G=byY(x=>x.y<ty&&x.m===tm&&+x.d.slice(8,10)<=dd?x.y:null);return fin(lab,val(cur,kind),last,Object.values(G).filter(q=>miss(q,kind)<=3&&q.length>=dd-2).map(q=>val(q,kind)))}
+  return null}
 const recNew=(B,at)=>!!at&&(new Date(B.today+'T12:00')-new Date(at+'T12:00'))/864e5<=365&&at<=B.today;
 const ordN=n=>n+(n%100>=11&&n%100<=13?'th':['th','st','nd','rd'][n%10]||'th');
 /* where this season, month or year stands so far, against the same days in every complete past one */
@@ -5234,7 +5249,8 @@ function recCalc(k,set,sc){const B=recBase(k);if(B.status!=='ok')return B;const 
   if(set==='top5'){const id=sc&&REC_DEF[sc.recTop]&&recOk(sc.recTop,mf)?sc.recTop:recOk('storm',mf)?'storm':'hot',D=REC_DEF[id],L=recItems(B,id,mf).slice(0,5);const MAGG={warmM:'Warmest',coldM:'Coldest',wetM:'Wettest',dryM:'Driest',snowM:'Snowiest'};let dets=L.map(x=>x.det);
     // a phrase every row shares (Average temperature, Dec–Feb average) moves to the subtitle; in one-month lists the month name drops from each row
     const pre=dets.length&&dets.every(d=>/^[^·]+ · /.test(d))&&dets.every(d=>d.split(' · ')[0]===dets[0].split(' · ')[0])?dets[0].split(' · ')[0]:'';if(pre)dets=dets.map(d=>d.slice(pre.length+3));if(mf&&MAGG[id])dets=dets.map(d=>d.replace(MON_NAMES[mf-1]+' ',''));
-    return{status:'ok',top:{id,title:mf&&MAGG[id]?MAGG[id]+' '+MON_NAMES[mf-1]+'s':D.t,note:pre,month:!!(mf&&MAGG[id]),rows:L.map((x,i)=>({rank:i+1,val:x.txt||(D.f?D.f(x.v):String(x.v)),det:dets[i],isNew:recNew(B,x.at)}))},cards:[],via:B.via,name:B.name,y0:B.y0,mf}}
+    const c0=recCur(B,id,mf);let cur=null;if(c0&&c0.peers.length>=20){const P=c0.peers,better=P.filter(v=>D.hi?v>c0.v:v<c0.v).length,tie=P.some(v=>v===c0.v),word=D.t.replace(/\s+(Days?|Years|Seasons|Months|Winters|Lows|Highs|Decembers|Nights.*|in a .*)$/i,'').toLowerCase();cur={lab:c0.lab,val:D.f?D.f(c0.v):String(c0.v),rank:better+1,of:P.length+1,tie,det:(tie?'Tied ':'')+ordN(better+1)+' '+word+' of '+(P.length+1)+' through '+new Date(c0.thru+'T12:00').toLocaleDateString([], {month:'short',day:'numeric'})}}
+    return{status:'ok',top:{id,title:mf&&MAGG[id]?MAGG[id]+' '+MON_NAMES[mf-1]+'s':D.t,note:pre,month:!!(mf&&MAGG[id]),cur,rows:L.map((x,i)=>({rank:i+1,val:x.txt||(D.f?D.f(x.v):String(x.v)),det:dets[i],isNew:recNew(B,x.at)}))},cards:[],via:B.via,name:B.name,y0:B.y0,mf}}
   const cards=(SETS[set]||SETS.mix).map(card).filter(Boolean);
   return{status:'ok',cards,via:B.via,name:B.name,y0:B.y0,mf}}
 const hexAlpha=(h,al)=>{h=String(h).replace('#','');if(h.length===3)h=h.split('').map(c=>c+c).join('');const n=parseInt(h,16);return`rgba(${n>>16},${n>>8&255},${n&255},${al})`};
@@ -5254,13 +5270,18 @@ function renderRecords(g,sc,t){blurBg(g,regionFor(sc.city));const nm=CITIES[sc.c
     if(Rc.avg!=null){const q=ease((t-1)/.5);g.save();g.globalAlpha=q;g.strokeStyle=T.flat?ADRED:'#ff6b6b';g.lineWidth=3;g.setLineDash([10,8]);for(let c=0;c<cols;c++){const inC=Math.min(per,n-c*per),ax=x00+c*(w+cg)+lw+sx(Rc.avg);g.beginPath();g.moveTo(ax,yR-6);g.lineTo(ax,yR+inC*(rh+gap)-gap+6);g.stroke();g.setLineDash([]);{const lab='AVG '+Rc.avgTxt,lf=26,lw2=measure(g,lab,`800 ${lf}px ${F}`,1.5)+28,lh=40,lx=clamp(ax-lw2/2,x00,x00+W1-lw2),ly=yR-lh-6;g.fillStyle=T.flat?ADRED:'#ff6b6b';rr(g,lx,ly,lw2,lh,6);g.fill();text(g,lab,lx+lw2/2,ly+lh*.7,`800 ${lf}px ${F}`,'#ffffff','center','alphabetic',1.5)}g.setLineDash([10,8])}g.setLineDash([]);g.restore()}
     g.save();g.globalAlpha=ease((t-.25)/.5);text(g,(Rc.avg!=null?'AVG: 1991–2020 average · ':'')+'NWS station records via ACIS'+(C.via&&CITIES[C.via]?' · snow measured at '+CITIES[C.via][0]:''),x00,yR+per*(rh+gap)+18,`600 18px ${F}`,T.flat?'#dbe6f7':'#c8d4e8','left');g.restore();
     drawHeader(g,title,sub,t);return}
-  if(set==='top5'){const rows=C.top.rows,n=rows.length,gap=16,rh=Math.min(130,(bot-y0-gap*(n-1))/n),_vf=Math.round(Math.min(rh*.5,64)),_df=Math.round(Math.min(rh*.3,40)),_vw=Math.max(measure(g,'00.0"',`800 ${_vf}px ${F}`),...rows.map(r=>measure(g,r.val,`800 ${_vf}px ${F}`)))+50,_dw=Math.max(...rows.map(r=>measure(g,r.det,`600 ${_df}px ${F}`))),w=clamp(rh+40+_vw+_dw+150,900,Math.min(1300,W-220)),x0=(W-w)/2,snow=/snow/i.test(REC_DEF[C.top.id].l),col=snow?snowC:acc;
+  if(set==='top5'){const rows=C.top.rows,cur=C.top.cur,n=rows.length,gap=16,cgap=cur?34:0,rh=Math.min(130,(bot-y0-gap*(n-1)-(cur?cgap+gap:0))/(n+(cur?1:0))),_vf=Math.round(Math.min(rh*.5,64)),_df=Math.round(Math.min(rh*.3,40)),_vw=Math.max(measure(g,'00.0"',`800 ${_vf}px ${F}`),...rows.map(r=>measure(g,r.val,`800 ${_vf}px ${F}`)))+50,_dw=Math.max(...rows.map(r=>measure(g,r.det,`600 ${_df}px ${F}`)),cur?measure(g,cur.lab+' · '+cur.det,`600 ${_df}px ${F}`):0),w=clamp(rh+40+_vw+_dw+150,900,Math.min(1300,W-220)),x0=(W-w)/2,snow=/snow/i.test(REC_DEF[C.top.id].l),col=snow?snowC:acc;
     rows.forEach((r,i)=>{const y=y0+i*(rh+gap),q=ease((t-.35-i*.09)/.45);if(q<=0)return;g.save();g.globalAlpha=q;g.translate((1-q)*50,0);thCard(g,x0,y,w,rh);
       g.fillStyle=i===0?col:hexAlpha(col,.18);g.fillRect(x0,y,rh,rh);text(g,String(r.rank),x0+rh/2,y+rh/2+rh*.17,`800 ${Math.round(rh*.48)}px ${F}`,i===0?'#ffffff':col,'center');
       const vf=Math.round(Math.min(rh*.5,64)),vx=x0+rh+40;text(g,r.val,vx,y+rh/2+vf*.36,`800 ${vf}px ${F}`,ink,'left');const vw=Math.max(measure(g,'00.0"',`800 ${vf}px ${F}`),measure(g,r.val,`800 ${vf}px ${F}`))+50;
       let df=Math.round(Math.min(rh*.3,40));while(df>15&&measure(g,r.det,`600 ${df}px ${F}`)>w-(vx-x0)-vw-130)df--;text(g,r.det,vx+vw,y+rh/2+df*.36,`600 ${df}px ${F}`,sub2,'left');
       if(r.isNew)recNewTag(g,x0+w-28,y+rh/2-Math.round(rh*.13),F,Math.round(Math.min(22,rh*.17)));g.restore()});
-    foot(x0,y0+n*(rh+gap)+18);drawHeader(g,title,sub,t);return}
+    if(cur){const y=y0+n*(rh+gap)+cgap-gap+gap,q=ease((t-.4-n*.09)/.45);if(q>0){g.save();g.globalAlpha=q;g.translate((1-q)*50,0);thCard(g,x0,y,w,rh);g.strokeStyle=col;g.lineWidth=4;g.setLineDash([12,8]);g.strokeRect(x0+2,y+2,w-4,rh-4);g.setLineDash([]);
+      text(g,ordN(cur.rank),x0+rh/2,y+rh/2+rh*.11,`800 ${Math.round(rh*(cur.rank>99?.26:.32))}px ${F}`,col,'center');
+      const vf=Math.round(Math.min(rh*.5,64)),vx=x0+rh+40;text(g,cur.val,vx,y+rh/2+vf*.36,`800 ${vf}px ${F}`,ink,'left');const vw=Math.max(measure(g,'00.0"',`800 ${vf}px ${F}`),measure(g,cur.val,`800 ${vf}px ${F}`))+50;
+      let df=Math.round(Math.min(rh*.26,32));const l1=cur.lab.toUpperCase(),l2=cur.det;while(df>14&&Math.max(measure(g,l1,`800 ${df}px ${F}`,1.5),measure(g,l2,`600 ${df}px ${F}`))>w-(vx-x0)-vw-40)df--;
+      text(g,l1,vx+vw,y+rh/2-df*.25,`800 ${df}px ${F}`,col,'left','alphabetic',1.5);text(g,l2,vx+vw,y+rh/2+df*1.05,`600 ${df}px ${F}`,sub2,'left');g.restore()}}
+    foot(x0,y0+n*(rh+gap)+(cur?cgap+rh:0)+30);drawHeader(g,title,sub,t);return}
   // card size follows the count: 1 to 3 across in one row, 4 as 2x2, 5 or 6 as 3x2, 7 to 9 as 3x3
   const n=C.cards.length,cols=n<=3?n:n===4?2:3,rows=Math.ceil(n/cols),W0=W-220,gap=n<=4?32:24;
   let cw=Math.min((W0-gap*(cols-1))/cols,n===1?1000:n===2?820:9999),ch=(bot-y0-gap*(rows-1))/rows;ch=Math.min(ch,rows===1?cw*.62:ch);
