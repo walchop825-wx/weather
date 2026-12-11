@@ -263,7 +263,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-10 · 320</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-10 · 321</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -5131,13 +5131,13 @@ function recCalc(k,set){const R=holRawLoad(k);if(R.status!=='ok')return{status:R
       const y=d.slice(0,4),Y=yr[y]=yr[y]||{pr:0,prM:0,n:0,h90:0,l0:0,hiM:0,f90:null,l90:null};Y.n++;if(pa==null)Y.prM++;else Y.pr+=pa;if(hi==null)Y.hiM++;if(hi!=null&&hi>=90){Y.h90++;if(!Y.f90)Y.f90=d;Y.l90=d}if(lo!=null&&lo<=0)Y.l0++;
       const mk=d.slice(0,7),M=mon[mk]=mon[mk]||{pr:0,prM:0,n:0};M.n++;if(pa==null)M.prM++;else M.pr+=pa;
       if(pa==null){run=0;runStart=null}else if(pa<.01){if(!run)runStart=d;run++;upd(dry,run,runStart+'|'+d,true)}else{run=0;runStart=null}});
-    Object.keys(SB).sort().forEach(d=>{const sn=num(SB[d][4]),m=+d.slice(5,7),S=season[ys(d)]=season[ys(d)]||{tot:0,miss:0,first:null,last:null,d1:0};upd(snowy,sn,d,true);if(sn==null){if(m>=11||m<=3)S.miss++;return}S.tot+=sn;if(sn>=.1){if(!S.first)S.first=d;S.last=d}if(sn>=1)S.d1++});
-    const cy=ys(today),y1=new Date().getFullYear(),seasons=Object.entries(season).filter(([y,S])=>+y<cy&&S.miss<=10),years=Object.entries(yr).filter(([y,Y])=>+y<y1&&Y.prM<=15&&Y.n>=350);
+    Object.keys(SB).sort().forEach(d=>{const sn=num(SB[d][4]),m=+d.slice(5,7),S=season[ys(d)]=season[ys(d)]||{tot:0,miss:0,first:null,last:null,d1:0,n:0};S.n++;upd(snowy,sn,d,true);if(sn==null){if(m>=11||m<=3)S.miss++;return}S.tot+=sn;if(sn>=.1){if(!S.first)S.first=d;S.last=d}if(sn>=1)S.d1++});
+    const cy=ys(today),y1=new Date().getFullYear(),seasons=Object.entries(season).filter(([y,S])=>+y<cy&&S.miss<=10&&S.n>=330),years=Object.entries(yr).filter(([y,Y])=>+y<y1&&Y.prM<=15&&Y.n>=350);
     const pick=(L,f,hi)=>{let o=null;L.forEach(e=>{const v=f(e);if(v==null)return;if(!o||(hi?v>o.v:v<o.v))o={v,e}});return o};
     const doy=(d,y)=>(new Date(d+'T12:00')-new Date(y+'-07-01T12:00'))/864e5,jdoy=(d,y)=>(new Date(d+'T12:00')-new Date(y+'-01-01T12:00'))/864e5,full=Object.entries(yr).filter(([y,Y])=>+y<y1&&Y.n>=350);
     recCache[key]={hot,cold,wet,snowy,dry,via,name:R.name,y0:R.y0,
       snowS:pick(seasons,([,S])=>S.tot,true),leastS:pick(seasons,([,S])=>S.tot,false),
-      firstE:pick(seasons.filter(([,S])=>S.first),([y,S])=>doy(S.first,y),false),lastL:pick(seasons.filter(([,S])=>S.last),([y,S])=>doy(S.last,y),true),
+      firstE:pick(seasons.filter(([,S])=>S.first),([y,S])=>doy(S.first,y),false),lastL:pick(seasons.filter(([,S])=>S.last),([y,S])=>doy(S.last,y),true),firstL:pick(seasons.filter(([,S])=>S.first),([y,S])=>doy(S.first,y),true),lastE:pick(seasons.filter(([,S])=>S.last),([y,S])=>doy(S.last,y),false),
       most1:pick(seasons,([,S])=>S.d1,true),wetY:pick(years,([,Y])=>Y.pr,true),dryY:pick(years,([,Y])=>Y.pr,false),
       wetM:pick(Object.entries(mon).filter(([,M])=>M.prM<=3&&M.n>=28),([,M])=>M.pr,true),
       h90:pick(full.filter(([,Y])=>Y.hiM<=15),([,Y])=>Y.h90,true),l0:pick(full,([,Y])=>Y.l0,true),
@@ -5149,13 +5149,14 @@ function recCalc(k,set){const R=holRawLoad(k);if(R.status!=='ok')return{status:R
     wet:()=>C.wet.v==null?null:['Wettest day',f2(C.wet.v),ties(C.wet)],snowy:()=>!C.snowy.v?null:['Snowiest day',f1(C.snowy.v),ties(C.snowy)],
     snowS:()=>C.snowS&&['Snowiest season',f1(C.snowS.v),sea(C.snowS.e[0])],leastS:()=>C.leastS&&['Least snowy season',f1(C.leastS.v),sea(C.leastS.e[0])],
     firstE:()=>C.firstE&&['Earliest first snow',md(C.firstE.e[1].first),C.firstE.e[1].first.slice(0,4)+' · 0.1" or more'],lastL:()=>C.lastL&&['Latest last snow',md(C.lastL.e[1].last),C.lastL.e[1].last.slice(0,4)+' · 0.1" or more'],
+    firstL:()=>C.firstL&&['Latest first snow',md(C.firstL.e[1].first),C.firstL.e[1].first.slice(0,4)+' · 0.1" or more'],lastE:()=>C.lastE&&['Earliest last snow',md(C.lastE.e[1].last),C.lastE.e[1].last.slice(0,4)+' · 0.1" or more'],
     most1:()=>C.most1&&C.most1.v?['Most 1" snow days',C.most1.v+' days',sea(C.most1.e[0])+' season']:null,
     wetY:()=>C.wetY&&['Wettest year',f1(C.wetY.v),C.wetY.e[0]],dryY:()=>C.dryY&&['Driest year',f1(C.dryY.v),C.dryY.e[0]],
     wetM:()=>C.wetM&&['Wettest month',f2(C.wetM.v),new Date(C.wetM.e[0]+'-15T12:00').toLocaleDateString([], {month:'long',year:'numeric'})],
     dry:()=>C.dry.v==null?null:['Longest dry streak',C.dry.v+' days','Ended '+fd(C.dry.d[C.dry.d.length-1].split('|')[1])],
     h90:()=>C.h90&&C.h90.v?['Most 90° days',C.h90.v+' days',C.h90.e[0]]:null,l0:()=>C.l0&&C.l0.v?['Most 0° nights',C.l0.v+' nights',C.l0.e[0]]:null,
     e90:()=>C.e90&&['Earliest 90°',md(C.e90.e[1].f90),C.e90.e[0]],x90:()=>C.x90&&['Latest 90°',md(C.x90.e[1].l90),C.x90.e[0]]};
-  const SETS={mix:['hot','cold','wet','snowy','snowS','leastS','firstE','lastL','dry'],snow:['snowy','snowS','leastS','firstE','lastL','most1'],temp:['hot','cold','h90','l0','e90','x90'],wet:['wet','wetM','wetY','dryY','dry','snowy']};
+  const SETS={mix:['hot','cold','wet','snowy','snowS','leastS','firstE','lastL','dry'],snow:['snowy','snowS','leastS','firstE','firstL','most1','lastE','lastL'],temp:['hot','cold','h90','l0','e90','x90'],wet:['wet','wetM','wetY','dryY','dry','snowy']};
   const cards=(SETS[set]||SETS.mix).map(id=>{const c=card[id]();return c?{id,label:c[0],val:c[1],det:c[2],snow:/snow/i.test(c[0])}:null}).filter(Boolean);
   return{status:'ok',cards,via:C.via,name:C.name,y0:C.y0}}
 function renderRecords(g,sc,t){const nm=CITIES[sc.city]?CITIES[sc.city][0]:'',set=sc.recSet||'mix',C=recCalc(sc.city,set),title=sc.title||({snow:'Snow Records',temp:'Heat and Cold Records',wet:'Rain Records'}[set]||'Weather Records'),T=TH(),F=T.F;
