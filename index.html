@@ -263,7 +263,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-10 · 325</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-10 · 326</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -5118,7 +5118,7 @@ function renderSeasonFlat(g,sc,t,C){const navy=shade(BP(),-.35),blue=shade(BP(),
   g.restore();flatTitleBar(g,sc.title||DEF_TITLES['climo:season'],sc.sub||(CITIES[sc.city]?CITIES[sc.city][0]:'')+(C.via&&CITIES[C.via]?' · measured at '+CITIES[C.via][0]:''),t)}
 /* All-time records (climo mode 'records'): one pass over the station's full daily record from holRawLoad(); snow from snowSite() when the station does not measure snow */
 const recCache={},REC_SETS={mix:'Mix of records',snow:'Snow records',temp:'Heat and cold records',wet:'Rain records',custom:'Pick my own cards'};
-const REC_CARDS=[['hot','Hottest day'],['cold','Coldest day'],['wet','Wettest day'],['snowy','Snowiest day'],['snowS','Snowiest season'],['leastS','Least snowy season'],['firstE','Earliest first snow'],['firstL','Latest first snow'],['lastE','Earliest last snow'],['lastL','Latest last snow'],['most1','Most 1" snow days in a season'],['wetM','Wettest month'],['wetY','Wettest year'],['dryY','Driest year'],['dry','Longest dry streak'],['h90','Most 90° days in a year'],['l0','Most 0° nights in a year'],['e90','Earliest 90°'],['x90','Latest 90°']];
+const REC_CARDS=[['hot','Hottest day'],['cold','Coldest day'],['wet','Wettest day'],['snowy','Snowiest day'],['snowS','Snowiest season'],['leastS','Least snowy season'],['firstE','Earliest first snow'],['firstL','Latest first snow'],['lastE','Earliest last snow'],['lastL','Latest last snow'],['most1','Most 1" snow days in a season'],['wetM','Wettest month'],['snowM','Snowiest month'],['storm','Biggest snowstorm'],['pDays','Most rain or snow days in a year'],['wetY','Wettest year'],['dryY','Driest year'],['dry','Longest dry streak'],['h90','Most 90° days in a year'],['l0','Most 0° nights in a year'],['e90','Earliest 90°'],['x90','Latest 90°'],['heat','Longest heat wave (90°+)'],['coldRun','Longest cold stretch (highs 32° or colder)'],['warmLo','Warmest low'],['coldHi','Coldest high'],['drop','Biggest temperature drop'],['winterDay','Warmest winter day'],['h100','Most 100° days in a year'],['warmW','Warmest winter'],['coldW','Coldest winter'],['warmY','Warmest year'],['coldY','Coldest year']];
 const REC_MIX=['hot','cold','wet','snowy','snowS','leastS','firstE','lastL','dry'],recPicked=(sc,id)=>sc['recC_'+id]!=null?!!sc['recC_'+id]:REC_MIX.includes(id);
 function recCalc(k,set,sc){const R=holRawLoad(k);if(R.status!=='ok')return{status:R.status,why:R.why};
   const p2=x=>String(x).padStart(2,'0'),iso=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate()),today=iso(new Date()),key=k+'|'+today;
@@ -5127,19 +5127,28 @@ function recCalc(k,set,sc){const R=holRawLoad(k);if(R.status!=='ok')return{statu
   const snowOK=B=>{let n=0,m=0;const y1=new Date().getFullYear();for(const d in B){const y=+d.slice(0,4),mo=+d.slice(5,7);if(y<y1-30||(mo>3&&mo<11))continue;n++;if(num(B[d][4])==null)m++}return n>500&&m/n<.5};
   if(!recCache[key]){let SB=R.by,via=null;if(!snowOK(R.by)){const k2=snowSite(k);if(k2){const R2=holRawLoad(k2);if(R2.status==='loading')return{status:'loading'};if(R2.status==='ok'&&snowOK(R2.by)){SB=R2.by;via=k2}}}
     const best=()=>({v:null,d:[]}),upd=(o,v,d,hi)=>{if(v==null)return;if(o.v==null||(hi?v>o.v:v<o.v)){o.v=v;o.d=[d]}else if(v===o.v)o.d.push(d)};
-    const hot=best(),cold=best(),wet=best(),snowy=best(),dry=best(),yr={},mon={},season={};let run=0,runStart=null;
+    const hot=best(),cold=best(),wet=best(),snowy=best(),dry=best(),warmLo=best(),coldHi=best(),drop=best(),wday=best(),heat=best(),coldRun=best(),storm=best(),yr={},mon={},season={},win={},smon={};let run=0,runStart=null,hR=0,hS=null,cR=0,cS=null,pH=null,pD=null,sR=0,sS=null,sP=null;
+    const nextDay=d=>{const x=new Date(d+'T12:00');x.setDate(x.getDate()+1);return iso(x)};
     const ys=d=>{const y=+d.slice(0,4),m=+d.slice(5,7);return m>=7?y:y-1};
-    Object.keys(R.by).sort().forEach(d=>{const r=R.by[d],hi=num(r[1]),lo=num(r[2]),pr=num(r[3]),pa=prv(r[3]);upd(hot,hi,d,true);upd(cold,lo,d,false);upd(wet,pr,d,true);
-      const y=d.slice(0,4),Y=yr[y]=yr[y]||{pr:0,prM:0,n:0,h90:0,l0:0,hiM:0,f90:null,l90:null};Y.n++;if(pa==null)Y.prM++;else Y.pr+=pa;if(hi==null)Y.hiM++;if(hi!=null&&hi>=90){Y.h90++;if(!Y.f90)Y.f90=d;Y.l90=d}if(lo!=null&&lo<=0)Y.l0++;
+    Object.keys(R.by).sort().forEach(d=>{const r=R.by[d],hi=num(r[1]),lo=num(r[2]),pr=num(r[3]),pa=prv(r[3]);upd(hot,hi,d,true);upd(cold,lo,d,false);upd(wet,pr,d,true);upd(warmLo,lo,d,true);upd(coldHi,hi,d,false);const mo=+d.slice(5,7);if(mo===12||mo<=2)upd(wday,hi,d,true);
+      if(hi!=null&&pH!=null&&pD&&nextDay(pD)===d)upd(drop,pH-hi,pD+'|'+d,true);pH=hi;pD=d;
+      if(hi!=null&&hi>=90){if(!hR)hS=d;hR++;upd(heat,hR,hS+'|'+d,true)}else hR=0;if(hi!=null&&hi<=32){if(!cR)cS=d;cR++;upd(coldRun,cR,cS+'|'+d,true)}else cR=0;
+      {const wy=mo===12?+d.slice(0,4):mo<=2?+d.slice(0,4)-1:null;if(wy!=null){const Wn=win[wy]=win[wy]||{s:0,n:0,m:0};if(hi!=null&&lo!=null){Wn.s+=(hi+lo)/2;Wn.n++}else Wn.m++}}
+      const y=d.slice(0,4),Y=yr[y]=yr[y]||{pr:0,prM:0,n:0,h90:0,l0:0,hiM:0,f90:null,l90:null,h100:0,pd:0,ts:0,tn:0};Y.n++;if(hi!=null&&hi>=100)Y.h100++;if(pa!=null&&pa>=.01)Y.pd++;if(hi!=null&&lo!=null){Y.ts+=(hi+lo)/2;Y.tn++}if(pa==null)Y.prM++;else Y.pr+=pa;if(hi==null)Y.hiM++;if(hi!=null&&hi>=90){Y.h90++;if(!Y.f90)Y.f90=d;Y.l90=d}if(lo!=null&&lo<=0)Y.l0++;
       const mk=d.slice(0,7),M=mon[mk]=mon[mk]||{pr:0,prM:0,n:0};M.n++;if(pa==null)M.prM++;else M.pr+=pa;
       if(pa==null){run=0;runStart=null}else if(pa<.01){if(!run)runStart=d;run++;upd(dry,run,runStart+'|'+d,true)}else{run=0;runStart=null}});
     // a snow entry outside Sep 15 to May 31, or on a day that reached 60°, is a data error (a value keyed into the wrong column), not snow
     const snowDay=(d,r)=>{const m=+d.slice(5,7),dd=+d.slice(8,10),v=num(r[4]);if(v==null||v===0)return v;if(m>=6&&m<=8||(m===9&&dd<15))return 0;const hi=num(r[1]);return hi!=null&&hi>=60?0:v};
-    Object.keys(SB).sort().forEach(d=>{const sn=snowDay(d,SB[d]),m=+d.slice(5,7),S=season[ys(d)]=season[ys(d)]||{tot:0,miss:0,first:null,last:null,d1:0,n:0};S.n++;upd(snowy,sn,d,true);if(sn==null){if(m>=11||m<=3)S.miss++;return}S.tot+=sn;if(sn>=.1){if(!S.first)S.first=d;S.last=d}if(sn>=1)S.d1++});
+    Object.keys(SB).sort().forEach(d=>{const sn=snowDay(d,SB[d]),m=+d.slice(5,7),S=season[ys(d)]=season[ys(d)]||{tot:0,miss:0,first:null,last:null,d1:0,n:0};S.n++;upd(snowy,sn,d,true);
+      {const mk=d.slice(0,7),SM=smon[mk]=smon[mk]||{t:0,m:0};if(sn==null)SM.m++;else SM.t+=sn}
+      if(sn!=null&&sn>=.1){if(sR&&sP&&nextDay(sP)===d)sR+=sn;else{sR=sn;sS=d}sP=d;upd(storm,Math.round(sR*10)/10,sS+'|'+d,true)}else{sR=0;sP=null}if(sn==null){if(m>=11||m<=3)S.miss++;return}S.tot+=sn;if(sn>=.1){if(!S.first)S.first=d;S.last=d}if(sn>=1)S.d1++});
     const cy=ys(today),y1=new Date().getFullYear(),seasons=Object.entries(season).filter(([y,S])=>+y<cy&&S.miss<=10&&S.n>=330),years=Object.entries(yr).filter(([y,Y])=>+y<y1&&Y.prM<=15&&Y.n>=350);
     const pick=(L,f,hi)=>{let o=null;L.forEach(e=>{const v=f(e);if(v==null)return;if(!o||(hi?v>o.v:v<o.v))o={v,e}});return o};
     const doy=(d,y)=>(new Date(d+'T12:00')-new Date(y+'-07-01T12:00'))/864e5,jdoy=(d,y)=>(new Date(d+'T12:00')-new Date(y+'-01-01T12:00'))/864e5,full=Object.entries(yr).filter(([y,Y])=>+y<y1&&Y.n>=350);
-    recCache[key]={hot,cold,wet,snowy,dry,via,name:R.name,y0:R.y0,
+    const wins=Object.entries(win).filter(([y,Wn])=>+y<ys(today)&&Wn.m<=10&&Wn.n>=80).map(([y,Wn])=>[y,Wn.s/Wn.n]),ymean=Object.entries(yr).filter(([y,Y])=>+y<y1&&Y.tn>=350).map(([y,Y])=>[y,Y.ts/Y.tn]);
+    recCache[key]={hot,cold,wet,snowy,dry,warmLo,coldHi,drop,wday,heat,coldRun,storm,via,name:R.name,y0:R.y0,
+      warmW:pick(wins,e=>e[1],true),coldW:pick(wins,e=>e[1],false),warmY:pick(ymean,e=>e[1],true),coldY:pick(ymean,e=>e[1],false),
+      snowM:pick(Object.entries(smon).filter(([,M])=>M.m<=3),([,M])=>M.t,true),h100:pick(full,([,Y])=>Y.h100,true),pDays:pick(years,([,Y])=>Y.pd,true),
       snowS:pick(seasons,([,S])=>S.tot,true),leastS:pick(seasons,([,S])=>S.tot,false),
       firstE:pick(seasons.filter(([,S])=>S.first),([y,S])=>doy(S.first,y),false),lastL:pick(seasons.filter(([,S])=>S.last),([y,S])=>doy(S.last,y),true),firstL:pick(seasons.filter(([,S])=>S.first),([y,S])=>doy(S.first,y),true),lastE:pick(seasons.filter(([,S])=>S.last),([y,S])=>doy(S.last,y),false),
       most1:pick(seasons,([,S])=>S.d1,true),wetY:pick(years,([,Y])=>Y.pr,true),dryY:pick(years,([,Y])=>Y.pr,false),
@@ -5158,10 +5167,21 @@ function recCalc(k,set,sc){const R=holRawLoad(k);if(R.status!=='ok')return{statu
     wetY:()=>C.wetY&&['Wettest year',f1(C.wetY.v),C.wetY.e[0]],dryY:()=>C.dryY&&['Driest year',f1(C.dryY.v),C.dryY.e[0]],
     wetM:()=>C.wetM&&['Wettest month',f2(C.wetM.v),new Date(C.wetM.e[0]+'-15T12:00').toLocaleDateString([], {month:'long',year:'numeric'})],
     dry:()=>C.dry.v==null?null:['Longest dry streak',C.dry.v+' days','Ended '+fd(C.dry.d[C.dry.d.length-1].split('|')[1])],
+    storm:()=>C.storm.v?['Biggest snowstorm',f1(C.storm.v),(()=>{const[a,b]=C.storm.d[C.storm.d.length-1].split('|');return a===b?fd(a):new Date(a+'T12:00').toLocaleDateString([], {month:'short',day:'numeric'})+'–'+(a.slice(5,7)===b.slice(5,7)?new Date(b+'T12:00').getDate():new Date(b+'T12:00').toLocaleDateString([], {month:'short',day:'numeric'}))+', '+b.slice(0,4)})()]:null,
+    snowM:()=>C.snowM&&C.snowM.v?['Snowiest month',f1(C.snowM.v),new Date(C.snowM.e[0]+'-15T12:00').toLocaleDateString([], {month:'long',year:'numeric'})]:null,
+    pDays:()=>C.pDays&&['Most rain or snow days',C.pDays.v+' days',C.pDays.e[0]+' · 0.01" or more'],
+    heat:()=>C.heat.v?['Longest heat wave',C.heat.v+' days','90° or hotter · ended '+fd(C.heat.d[C.heat.d.length-1].split('|')[1])]:null,
+    coldRun:()=>C.coldRun.v?['Longest cold stretch',C.coldRun.v+' days','Highs 32° or colder · ended '+fd(C.coldRun.d[C.coldRun.d.length-1].split('|')[1])]:null,
+    warmLo:()=>C.warmLo.v==null?null:['Warmest low',C.warmLo.v+'°',ties(C.warmLo)],coldHi:()=>C.coldHi.v==null?null:['Coldest high',C.coldHi.v+'°',ties(C.coldHi)],
+    drop:()=>C.drop.v?['Biggest temperature drop',C.drop.v+'°','Daily high, '+(()=>{const[a,b]=C.drop.d[C.drop.d.length-1].split('|');return new Date(a+'T12:00').toLocaleDateString([], {month:'short',day:'numeric'})+' to '+fd(b)})()]:null,
+    winterDay:()=>C.wday.v==null?null:['Warmest winter day',C.wday.v+'°',ties(C.wday)],
+    h100:()=>C.h100&&C.h100.v?['Most 100° days',C.h100.v+(C.h100.v===1?' day':' days'),C.h100.e[0]]:null,
+    warmW:()=>C.warmW&&['Warmest winter',C.warmW.v.toFixed(1)+'°','Dec–Feb average · '+sea(C.warmW.e[0])],coldW:()=>C.coldW&&['Coldest winter',C.coldW.v.toFixed(1)+'°','Dec–Feb average · '+sea(C.coldW.e[0])],
+    warmY:()=>C.warmY&&['Warmest year',C.warmY.v.toFixed(1)+'°','Average temperature · '+C.warmY.e[0]],coldY:()=>C.coldY&&['Coldest year',C.coldY.v.toFixed(1)+'°','Average temperature · '+C.coldY.e[0]],
     h90:()=>C.h90&&C.h90.v?['Most 90° days',C.h90.v+' days',C.h90.e[0]]:null,l0:()=>C.l0&&C.l0.v?['Most 0° nights',C.l0.v+' nights',C.l0.e[0]]:null,
     e90:()=>C.e90&&['Earliest 90°',md(C.e90.e[1].f90),C.e90.e[0]],x90:()=>C.x90&&['Latest 90°',md(C.x90.e[1].l90),C.x90.e[0]]};
-  const SETS={custom:sc?REC_CARDS.map(c=>c[0]).filter(id=>recPicked(sc,id)).slice(0,9):REC_MIX,mix:REC_MIX,snow:['snowy','snowS','leastS','firstE','firstL','most1','lastE','lastL'],temp:['hot','cold','h90','l0','e90','x90'],wet:['wet','wetM','wetY','dryY','dry','snowy']};
-  const cards=(SETS[set]||SETS.mix).map(id=>{const c=card[id]();return c?{id,label:c[0],val:c[1],det:c[2],snow:/snow/i.test(c[0])}:null}).filter(Boolean);
+  const SETS={custom:sc?REC_CARDS.map(c=>c[0]).filter(id=>recPicked(sc,id)).slice(0,9):REC_MIX,mix:REC_MIX,snow:['storm','snowy','snowS','leastS','snowM','firstE','firstL','lastE','lastL'],temp:['hot','cold','heat','coldRun','warmLo','coldHi','drop','warmW','coldW'],wet:['wet','wetM','wetY','dryY','dry','pDays']};
+  const cards=(SETS[set]||SETS.mix).map(id=>{const c=card[id]();return c?{id,label:c[0],val:c[1],det:c[2],snow:/snow/i.test(c[0])&&!/rain/i.test(c[0])}:null}).filter(Boolean);
   return{status:'ok',cards,via:C.via,name:C.name,y0:C.y0}}
 function renderRecords(g,sc,t){blurBg(g,regionFor(sc.city));const nm=CITIES[sc.city]?CITIES[sc.city][0]:'',set=sc.recSet||'mix',C=recCalc(sc.city,set,sc),title=sc.title||({snow:'Snow Records',temp:'Heat and Cold Records',wet:'Rain Records'}[set]||'Weather Records'),T=TH(),F=T.F;
   if(C.status!=='ok'||!C.cards.length){nsMsg(g,C.status==='fail'?(C.why==='nostation'?'No long-term weather station for '+nm:'Station records are not available right now'):C.status==='ok'?'No records found':'Loading station records');drawHeader(g,title,sc.sub||nm,t);return}
@@ -5172,7 +5192,7 @@ function renderRecords(g,sc,t){blurBg(g,regionFor(sc.city));const nm=CITIES[sc.c
   const acc=T.flat?shade(BP(),.15):'#ffb21e',ink=T.ink,sub2=T.flat?shade(BP(),.1):'#c8d6ee',snowC=T.flat?'#2f7fd1':'#9fd4ff',pad=Math.round(Math.min(56,Math.max(28,cw*.06)));
   C.cards.forEach((c,i)=>{const col=i%cols,row=(i/cols)|0,inRow=Math.min(cols,n-row*cols),x=x0+(cols-inRow)*(cw+gap)/2+col*(cw+gap),y=by+row*(ch+gap),q=ease((t-.35-i*.07)/.45);if(q<=0)return;g.save();g.globalAlpha=q;g.translate(0,(1-q)*30);thCard(g,x,y,cw,ch);
     g.fillStyle=c.snow?snowC:acc;g.fillRect(x,y,cw,Math.round(Math.max(6,ch*.025)));
-    const lf=Math.round(Math.min(40,ch*.1));text(g,c.label.toUpperCase(),x+pad,y+ch*.08+lf*1.2,`800 ${lf}px ${F}`,c.snow?snowC:acc,'left','alphabetic',2);
+    let lf=Math.round(Math.min(40,ch*.1));while(lf>14&&measure(g,c.label.toUpperCase(),`800 ${lf}px ${F}`,2)>cw-pad*2)lf--;text(g,c.label.toUpperCase(),x+pad,y+ch*.08+lf*1.2,`800 ${lf}px ${F}`,c.snow?snowC:acc,'left','alphabetic',2);
     let vf=Math.round(Math.min(190,ch*.36));while(vf>36&&measure(g,c.val,`800 ${vf}px ${F}`)>cw-pad*2)vf-=4;text(g,c.val,x+pad,y+ch*.56+vf*.34,`800 ${vf}px ${F}`,ink,'left');
     let df=Math.round(Math.min(36,ch*.09));while(df>15&&measure(g,c.det,`600 ${df}px ${F}`)>cw-pad*2)df--;text(g,c.det,x+pad,y+ch-ch*.1,`600 ${df}px ${F}`,sub2,'left');g.restore()});
   g.save();g.globalAlpha=ease((t-.25)/.5);text(g,'Records since '+C.y0+' · NWS station records via ACIS'+(C.via&&CITIES[C.via]?' · snow measured at '+CITIES[C.via][0]:''),x0,by+rows*ch+gap*(rows-1)+32,`600 18px ${F}`,T.flat?'#dbe6f7':'#c8d4e8','left');g.restore();
