@@ -263,7 +263,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-11 · 329</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-11 · 330</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -5242,14 +5242,14 @@ function renderRecords(g,sc,t){blurBg(g,regionFor(sc.city));const nm=CITIES[sc.c
   if(C.status!=='ok'||empty){nsMsg(g,C.status==='fail'?(C.why==='nostation'?'No long-term weather station for '+nm:'Station records are not available right now'):C.status==='ok'?'No records found':'Loading station records');drawHeader(g,title,sub,t);return}
   const acc=T.flat?shade(BP(),.15):'#ffb21e',ink=T.ink,sub2=T.flat?shade(BP(),.1):'#c8d6ee',snowC=T.flat?'#2f7fd1':'#9fd4ff',y0=T.flat?hudY()+40:250,bot=H-(tickOn()?64:0)-(show.settings.showBug!==false?150:60)-44;
   const foot=(x,y)=>{g.save();g.globalAlpha=ease((t-.25)/.5);text(g,'Records since '+C.y0+(mf?' · '+MON_NAMES[mf-1]+' only':'')+' · NWS station records via ACIS'+(C.via&&CITIES[C.via]?' · snow measured at '+CITIES[C.via][0]:''),x,y,`600 18px ${F}`,T.flat?'#dbe6f7':'#c8d4e8','left');g.restore()};
-  if(set==='recent'){const Rc=C.recent,rows=Rc.rows,n=rows.length,cols=n>7?2:1,per=Math.ceil(n/cols),gap=14,cg=40,W1=Math.min(cols>1?1700:1400,W-220),x00=(W-W1)/2,w=(W1-cg*(cols-1))/cols,rh=Math.min(110,(bot-y0-gap*(per-1))/per),lw=Math.round(w*(cols>1?.34:.26)),bwid=w-lw-(cols>1?170:230);
+  if(set==='recent'){const yR=y0+18,Rc=C.recent,rows=Rc.rows,n=rows.length,cols=n>7?2:1,per=Math.ceil(n/cols),gap=14,cg=40,W1=Math.min(cols>1?1700:1400,W-220),x00=(W-W1)/2,w=(W1-cg*(cols-1))/cols,rh=Math.min(110,(bot-yR-gap*(per-1))/per),lw=Math.round(w*(cols>1?.34:.26)),bwid=w-lw-(cols>1?170:230);
     const vals=rows.map(r=>r.v).concat(Rc.avg!=null?[Rc.avg]:[]),mx=Math.max(...vals),mn=Rc.temp?Math.min(...vals)-4:0,sx=v=>bwid*clamp((v-mn)/((mx-mn)||1),0,1);
-    rows.forEach((r,i)=>{const c=(i/per)|0,k=i%per,x0=x00+c*(w+cg),bx=x0+lw,y=y0+k*(rh+gap),q=ease((t-.35-i*.07)/.45);if(q<=0)return;g.save();g.globalAlpha=q;thCard(g,x0,y,w,rh);
+    rows.forEach((r,i)=>{const c=(i/per)|0,k=i%per,x0=x00+c*(w+cg),bx=x0+lw,y=yR+k*(rh+gap),q=ease((t-.35-i*.07)/.45);if(q<=0)return;g.save();g.globalAlpha=q;thCard(g,x0,y,w,rh);
       let lf=Math.round(Math.min(rh*.36,34));while(lf>14&&measure(g,r.lab,`700 ${lf}px ${F}`)>lw-40)lf--;text(g,r.lab,x0+26,y+rh/2+lf*.36,`700 ${lf}px ${F}`,r.partial?acc:ink,'left');
       const bw2=sx(r.v)*ease((t-.7-i*.07)/.6);g.fillStyle=r.partial?hexAlpha(acc,.45):(Rc.id.startsWith('snow')?snowC:acc);g.fillRect(bx,y+rh*.28,bw2,rh*.44);
       const vf=Math.round(Math.min(rh*.46,52));text(g,r.txt,x0+w-26,y+rh/2+vf*.36,`800 ${vf}px ${F}`,ink,'right');g.restore()});
-    if(Rc.avg!=null){const q=ease((t-1)/.5);g.save();g.globalAlpha=q;g.strokeStyle=T.flat?ADRED:'#ff6b6b';g.lineWidth=3;g.setLineDash([10,8]);for(let c=0;c<cols;c++){const inC=Math.min(per,n-c*per),ax=x00+c*(w+cg)+lw+sx(Rc.avg);g.beginPath();g.moveTo(ax,y0-6);g.lineTo(ax,y0+inC*(rh+gap)-gap+6);g.stroke()}g.setLineDash([]);g.restore()}
-    g.save();g.globalAlpha=ease((t-.25)/.5);text(g,(Rc.avg!=null?'Dashed line: 1991–2020 average, '+Rc.avgTxt+' · ':'')+'NWS station records via ACIS'+(C.via&&CITIES[C.via]?' · snow measured at '+CITIES[C.via][0]:''),x00,y0+per*(rh+gap)+18,`600 18px ${F}`,T.flat?'#dbe6f7':'#c8d4e8','left');g.restore();
+    if(Rc.avg!=null){const q=ease((t-1)/.5);g.save();g.globalAlpha=q;g.strokeStyle=T.flat?ADRED:'#ff6b6b';g.lineWidth=3;g.setLineDash([10,8]);for(let c=0;c<cols;c++){const inC=Math.min(per,n-c*per),ax=x00+c*(w+cg)+lw+sx(Rc.avg);g.beginPath();g.moveTo(ax,yR-6);g.lineTo(ax,yR+inC*(rh+gap)-gap+6);g.stroke();g.setLineDash([]);{const lab='AVG '+Rc.avgTxt,lf=26,lw2=measure(g,lab,`800 ${lf}px ${F}`,1.5)+28,lh=40,lx=clamp(ax-lw2/2,x00,x00+W1-lw2),ly=yR-lh-6;g.fillStyle=T.flat?ADRED:'#ff6b6b';rr(g,lx,ly,lw2,lh,6);g.fill();text(g,lab,lx+lw2/2,ly+lh*.7,`800 ${lf}px ${F}`,'#ffffff','center','alphabetic',1.5)}g.setLineDash([10,8])}g.setLineDash([]);g.restore()}
+    g.save();g.globalAlpha=ease((t-.25)/.5);text(g,(Rc.avg!=null?'AVG: 1991–2020 average · ':'')+'NWS station records via ACIS'+(C.via&&CITIES[C.via]?' · snow measured at '+CITIES[C.via][0]:''),x00,yR+per*(rh+gap)+18,`600 18px ${F}`,T.flat?'#dbe6f7':'#c8d4e8','left');g.restore();
     drawHeader(g,title,sub,t);return}
   if(set==='top5'){const rows=C.top.rows,n=rows.length,gap=16,w=Math.min(1300,W-220),x0=(W-w)/2,rh=Math.min(130,(bot-y0-gap*(n-1))/n),snow=/snow/i.test(REC_DEF[C.top.id].l),col=snow?snowC:acc;
     rows.forEach((r,i)=>{const y=y0+i*(rh+gap),q=ease((t-.35-i*.09)/.45);if(q<=0)return;g.save();g.globalAlpha=q;g.translate((1-q)*50,0);thCard(g,x0,y,w,rh);
