@@ -263,7 +263,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-11 · 338</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-11 · 339</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -5167,22 +5167,22 @@ function recItems(B,id,mf){const ck=id+'|'+(mf||0);if(B.items[ck])return B.items
   const runL=(L,det)=>(mf?[]:L).map(r=>({v:r.v,at:r.b,det:det(r)}));
   const S={hot:()=>dayL(x=>x.hi),cold:()=>dayL(x=>x.lo),warmLo:()=>dayL(x=>x.lo),coldHi:()=>dayL(x=>x.hi),wet:()=>dayL(x=>x.pr),winterDay:()=>mf&&mf>2&&mf<12?[]:dayL(x=>x.m===12||x.m<=2?x.hi:null),
     snowy:()=>B.SN.filter(x=>x.sn&&inM(x.d)).map(x=>({v:x.sn,at:x.d,det:fd(x.d)})),
-    drop:()=>B.drop.filter(r=>inM(r.b)).map(r=>({v:r.v,at:r.b,det:'Daily high, '+new Date(r.a+'T12:00').toLocaleDateString([], {month:'short',day:'numeric'})+' to '+fd(r.b)})),
+    drop:()=>B.drop.filter(r=>inM(r.b)).map(r=>({v:r.v,at:r.b,det:new Date(r.a+'T12:00').toLocaleDateString([], {month:'short',day:'numeric'})+' to '+fd(r.b)})),
     storm:()=>B.storm.filter(r=>inM(r.a)||inM(r.b)).map(r=>({v:r.v,at:r.b,det:span(r.a,r.b)})),
-    heat:()=>runL(B.heat,r=>'90° or hotter · '+span(r.a,r.b)),coldRun:()=>runL(B.coldRun,r=>'Highs 32° or colder · '+span(r.a,r.b)),dry:()=>runL(B.dry,r=>'Ended '+fd(r.b)),
+    heat:()=>runL(B.heat,r=>span(r.a,r.b)),coldRun:()=>runL(B.coldRun,r=>span(r.a,r.b)),dry:()=>runL(B.dry,r=>span(r.a,r.b)),
     wetM:()=>months.filter(M=>M.prM<=3&&M.n>=28).map(M=>({v:M.pr,at:M.k+'-28',det:ml(M.k),pk:'M:'+M.k})),dryM:()=>S.wetM(),
     snowM:()=>months.filter(M=>M.snN>=28&&M.snM<=3).map(M=>({v:Math.round(M.sn*10)/10,at:M.k+'-28',det:ml(M.k),pk:'M:'+M.k})),
-    warmM:()=>months.filter(M=>M.tn>=26).map(M=>({v:Math.round(M.ts/M.tn*10)/10,at:M.k+'-28',det:'Average temperature · '+ml(M.k),pk:'M:'+M.k})),coldM:()=>S.warmM(),
-    pDays:()=>mf?months.filter(M=>M.prM<=3&&M.n>=28).map(M=>({v:M.pd,at:M.k+'-28',det:ml(M.k)+' · 0.01" or more',pk:'M:'+M.k})):years.map(([y,Y])=>({v:Y.pd,at:y+'-12-31',det:y+' · 0.01" or more',pk:'Y:'+y})),
+    warmM:()=>months.filter(M=>M.tn>=26).map(M=>({v:Math.round(M.ts/M.tn*10)/10,at:M.k+'-28',det:ml(M.k),pk:'M:'+M.k})),coldM:()=>S.warmM(),
+    pDays:()=>mf?months.filter(M=>M.prM<=3&&M.n>=28).map(M=>({v:M.pd,at:M.k+'-28',det:ml(M.k),pk:'M:'+M.k})):years.map(([y,Y])=>({v:Y.pd,at:y+'-12-31',det:y,pk:'Y:'+y})),
     wetY:()=>years.map(([y,Y])=>({v:Math.round(Y.pr*10)/10,at:y+'-12-31',det:y,pk:'Y:'+y})),dryY:()=>S.wetY(),
     h90:()=>full.filter(([,Y])=>Y.hiM<=15&&Y.h90).map(([y,Y])=>({v:Y.h90,at:y+'-12-31',det:y,pk:'Y:'+y})),h100:()=>full.filter(([,Y])=>Y.h100).map(([y,Y])=>({v:Y.h100,at:y+'-12-31',det:y,pk:'Y:'+y})),l0:()=>full.filter(([,Y])=>Y.l0).map(([y,Y])=>({v:Y.l0,at:y+'-12-31',det:y,pk:'Y:'+y})),
     e90:()=>mf?[]:Object.entries(B.yr).filter(([,Y])=>Y.f90).map(([y,Y])=>({v:jdoy(Y.f90,y),at:Y.f90,det:y,txt:md(Y.f90)})),x90:()=>mf?[]:Object.entries(B.yr).filter(([,Y])=>Y.l90).map(([y,Y])=>({v:jdoy(Y.l90,y),at:Y.l90,det:y,txt:md(Y.l90)})),
     snowS:()=>seasons.map(([y,s])=>({v:Math.round(s.tot*10)/10,at:(+y+1)+'-06-30',det:sea(y),pk:'S:'+y})),leastS:()=>S.snowS(),
-    most1:()=>seasons.filter(([,s])=>s.d1).map(([y,s])=>({v:s.d1,at:(+y+1)+'-06-30',det:sea(y)+' season',pk:'S:'+y})),
-    firstE:()=>seasons.filter(([,s])=>s.first).map(([y,s])=>({v:doy(s.first,y),at:s.first,det:s.first.slice(0,4)+' · 0.1" or more',txt:md(s.first)})),firstL:()=>seasons.filter(([,s])=>s.first).map(([y,s])=>({v:doy(s.first,y),at:s.first,det:s.first.slice(0,4)+' · 0.1" or more',txt:md(s.first)})),
-    lastE:()=>seasons.filter(([,s])=>s.last).map(([y,s])=>({v:doy(s.last,y),at:s.last,det:s.last.slice(0,4)+' · 0.1" or more',txt:md(s.last)})),lastL:()=>seasons.filter(([,s])=>s.last).map(([y,s])=>({v:doy(s.last,y),at:s.last,det:s.last.slice(0,4)+' · 0.1" or more',txt:md(s.last)})),
-    warmW:()=>mf?[]:Object.entries(B.win).filter(([y,Wn])=>+y<cy&&Wn.m<=10&&Wn.n>=80).map(([y,Wn])=>({v:Math.round(Wn.s/Wn.n*10)/10,at:(+y+1)+'-02-28',det:'Dec–Feb average · '+sea(y),pk:'W:'+y})),
-    coldW:()=>S.warmW(),warmY:()=>full.filter(([,Y])=>Y.tn>=350).map(([y,Y])=>({v:Math.round(Y.ts/Y.tn*10)/10,at:y+'-12-31',det:'Average temperature · '+y,pk:'Y:'+y})),coldY:()=>S.warmY()};
+    most1:()=>seasons.filter(([,s])=>s.d1).map(([y,s])=>({v:s.d1,at:(+y+1)+'-06-30',det:sea(y),pk:'S:'+y})),
+    firstE:()=>seasons.filter(([,s])=>s.first).map(([y,s])=>({v:doy(s.first,y),at:s.first,det:s.first.slice(0,4),txt:md(s.first)})),firstL:()=>seasons.filter(([,s])=>s.first).map(([y,s])=>({v:doy(s.first,y),at:s.first,det:s.first.slice(0,4),txt:md(s.first)})),
+    lastE:()=>seasons.filter(([,s])=>s.last).map(([y,s])=>({v:doy(s.last,y),at:s.last,det:s.last.slice(0,4),txt:md(s.last)})),lastL:()=>seasons.filter(([,s])=>s.last).map(([y,s])=>({v:doy(s.last,y),at:s.last,det:s.last.slice(0,4),txt:md(s.last)})),
+    warmW:()=>mf?[]:Object.entries(B.win).filter(([y,Wn])=>+y<cy&&Wn.m<=10&&Wn.n>=80).map(([y,Wn])=>({v:Math.round(Wn.s/Wn.n*10)/10,at:(+y+1)+'-02-28',det:sea(y),pk:'W:'+y})),
+    coldW:()=>S.warmW(),warmY:()=>full.filter(([,Y])=>Y.tn>=350).map(([y,Y])=>({v:Math.round(Y.ts/Y.tn*10)/10,at:y+'-12-31',det:y,pk:'Y:'+y})),coldY:()=>S.warmY()};
   const DEF=REC_DEF[id];if(!DEF||!S[id])return B.items[ck]=[];const L=S[id]();L.sort((a,b)=>(DEF.hi?b.v-a.v:a.v-b.v)||(b.at<a.at?-1:b.at>a.at?1:0));return B.items[ck]=L}
 const rF1=v=>v.toFixed(1)+'"',rF2=v=>v.toFixed(2)+'"',rDg=v=>v+'°',rDg1=v=>v.toFixed(1)+'°',rDys=v=>v+(v===1?' day':' days');
 /* label, Top 5 title, higher is better, value text */
@@ -5246,6 +5246,12 @@ function recToDate(B,id){const D=REC_DEF[id],c=recCur(B,id,null);if(!c||c.named.
   const L=c.named.map(([lab,v])=>({lab,v,me:false})).concat([{lab:c.yl,v:c.v,me:true}]).sort((a,b)=>(D.hi?b.v-a.v:a.v-b.v)||(a.me?-1:b.me?1:0));L.forEach((x,i)=>{x.rank=L.filter(y=>D.hi?y.v>x.v:y.v<x.v).length+1});
   const top=L.slice(0,5),mi=L.findIndex(x=>x.me),rows=top.slice();if(mi>=5)rows.push(L[mi]);
   return{title:REC_TODATE[id].replace('{M}',MON_NAMES[tm-1]),span:recSpan(c),n:L.length,rows:rows.map(x=>({rank:x.rank,me:x.me,val:D.f?D.f(x.v):String(x.v),det:x.lab,tie:L.filter(y=>y.v===x.v).length>1})),gap:mi>=5}}
+/* definitions that used to repeat on every card, said once in the footer */
+const REC_NOTE={firstE:'First and last snow: 0.1" or more',firstL:'First and last snow: 0.1" or more',lastE:'First and last snow: 0.1" or more',lastL:'First and last snow: 0.1" or more',storm:'Snowstorm: back-to-back days of 0.1" or more',
+  pDays:'Rain or snow days: 0.01" or more',heat:'Heat wave: days in a row at 90° or hotter',coldRun:'Cold stretch: days in a row with highs 32° or colder',dry:'Dry streak: days in a row under 0.01"',drop:'Drop in the daily high from one day to the next',
+  warmM:'Temperatures: average of daily highs and lows',coldM:'Temperatures: average of daily highs and lows',warmY:'Temperatures: average of daily highs and lows',coldY:'Temperatures: average of daily highs and lows',
+  warmW:'Winter: December to February average',coldW:'Winter: December to February average',winterDay:'Winter: December to February',most1:'Snow seasons run July to June',snowS:'Snow seasons run July to June',leastS:'Snow seasons run July to June'};
+const recNotes=ids=>[...new Set(ids.map(id=>REC_NOTE[id]).filter(Boolean))];
 const recNew=(B,at)=>!!at&&(new Date(B.today+'T12:00')-new Date(at+'T12:00'))/864e5<=365&&at<=B.today;
 const ordN=n=>n+(n%100>=11&&n%100<=13?'th':['th','st','nd','rd'][n%10]||'th');
 /* where this season, month or year stands so far, against the same days in every complete past one */
@@ -5267,25 +5273,29 @@ function recCalc(k,set,sc){const B=recBase(k);if(B.status!=='ok')return B;const 
     const lab=mf&&/month/i.test(D.l)?D.l.replace(/month/i,MON_NAMES[mf-1]):D.l;
     return{id,label:lab,val:top.txt||(D.f?D.f(top.v):String(top.v)),det:top.det+(ties>1&&!top.txt?' · most recent of '+ties:''),snow:/snow/i.test(D.l)&&!/rain/i.test(D.l),isNew:recNew(B,top.at)}};
   const SETS={custom:sc?REC_CARDS.map(c=>c[0]).filter(id=>recPicked(sc,id)&&recOk(id,mf)).slice(0,9):REC_MIX,mix:mf?REC_MIX_M:REC_MIX,snow:['storm','snowy','snowS','leastS','snowM','firstE','firstL','lastE','lastL'],temp:['hot','cold','heat','coldRun','warmLo','coldHi','drop','warmW','coldW'],wet:['wet','wetM','dryM','wetY','dryY','dry','pDays']};
-  if(set==='recent'){const id=sc&&REC_RECENT[sc.recRecent]&&(!!REC_RECENT[sc.recRecent].m===!!mf)&&recOk(sc.recRecent,mf)?sc.recRecent:mf?(recOk('snowM',mf)?'snowM':'warmM'):'snowS',n=+(sc&&sc.recN)||5;return{status:'ok',recent:Object.assign(recRecent(B,id,mf,n),{id,n}),cards:[],via:B.via,name:B.name,y0:B.y0,mf}}
-  if(set==='todate'){const id=sc&&sc.recSet==='todate'?(REC_TODATE[sc.recTD]?sc.recTD:'warmM'):sc&&REC_TODATE[sc.recTop]?sc.recTop:'warmM',T=recToDate(B,id);return{status:'ok',todate:T,tdId:id,cards:[],via:B.via,name:B.name,y0:B.y0,mf:null}}
+  if(set==='recent'){const id=sc&&REC_RECENT[sc.recRecent]&&(!!REC_RECENT[sc.recRecent].m===!!mf)&&recOk(sc.recRecent,mf)?sc.recRecent:mf?(recOk('snowM',mf)?'snowM':'warmM'):'snowS',n=+(sc&&sc.recN)||5;return{status:'ok',notes:recNotes([id]),recent:Object.assign(recRecent(B,id,mf,n),{id,n}),cards:[],via:B.via,name:B.name,y0:B.y0,mf}}
+  if(set==='todate'){const id=sc&&sc.recSet==='todate'?(REC_TODATE[sc.recTD]?sc.recTD:'warmM'):sc&&REC_TODATE[sc.recTop]?sc.recTop:'warmM',T=recToDate(B,id);return{status:'ok',todate:T,tdId:id,notes:recNotes([id]).filter(n=>!/^Snow seasons/.test(n)),cards:[],via:B.via,name:B.name,y0:B.y0,mf:null}}
   if(set==='top5'){const id=sc&&REC_DEF[sc.recTop]&&recOk(sc.recTop,mf)?sc.recTop:recOk('storm',mf)?'storm':'hot',D=REC_DEF[id],L=recItems(B,id,mf).slice(0,5);const MAGG={warmM:'Warmest',coldM:'Coldest',wetM:'Wettest',dryM:'Driest',snowM:'Snowiest'};let dets=L.map(x=>x.det);
     // a phrase every row shares (Average temperature, Dec–Feb average) moves to the subtitle; in one-month lists the month name drops from each row
     const pre=dets.length&&dets.every(d=>/^[^·]+ · /.test(d))&&dets.every(d=>d.split(' · ')[0]===dets[0].split(' · ')[0])?dets[0].split(' · ')[0]:'';if(pre)dets=dets.map(d=>d.slice(pre.length+3));if(mf&&MAGG[id])dets=dets.map(d=>d.replace(MON_NAMES[mf-1]+' ',''));
     const pairK=sc&&sc.recPair&&recPairs(id).includes(sc.recPair)?sc.recPair:'',pairF=v=>pairK==='temp'?v.toFixed(1)+'°':pairK==='snow'?v.toFixed(1)+'"':v.toFixed(2)+'"';
     const c0=recCur(B,id,mf);let cur=null;if(c0&&c0.peers.length>=20){const P=c0.peers,better=P.filter(v=>D.hi?v>c0.v:v<c0.v).length,tie=P.some(v=>v===c0.v),word=D.t.replace(/\s+(Days?|Years|Seasons|Months|Winters|Lows|Highs|Decembers|Nights.*|in a .*)$/i,'').toLowerCase();const cpk=(()=>{const td=B.today,ty=+td.slice(0,4),tm=+td.slice(5,7);const per=(recItems(B,id,mf)[0]||{}).pk;if(!per)return null;return per[0]==='M'?'M:'+td.slice(0,7):per[0]==='S'?'S:'+(tm>=7?ty:ty-1):per[0]==='W'?'W:'+(tm===12?ty:ty-1):'Y:'+ty})(),cpv=pairK&&cpk?recPairVal(B,cpk,pairK,true):null;
       cur={pv:pairK?(cpv==null?'--':pairF(cpv)):'',lab:c0.lab,val:D.f?D.f(c0.v):String(c0.v),rank:better+1,of:P.length+1,tie,det:recSpan(c0)+' · '+(tie?(()=>{const k=P.filter(v=>v===c0.v).length,u=/S$/.test(id)?'season':/W$/.test(id)?'winter':'year';return'tied with '+k+' other '+u+(k===1?'':'s')+' · '})():'')+'out of '+(P.length+1)+' on record'}}
-    return{status:'ok',top:{id,title:mf&&MAGG[id]?MAGG[id]+' '+MON_NAMES[mf-1]+'s':D.t,note:pre,month:!!(mf&&MAGG[id]),cur,pair:pairK?REC_PAIR[pairK]:'',rows:L.map((x,i)=>{const pv=pairK?recPairVal(B,x.pk,pairK):null;return{rank:i+1,val:x.txt||(D.f?D.f(x.v):String(x.v)),det:dets[i],isNew:recNew(B,x.at),pv:pairK?(pv==null?'--':pairF(pv)):''}})},cards:[],via:B.via,name:B.name,y0:B.y0,mf}}
+    return{status:'ok',top:{id,title:mf&&MAGG[id]?MAGG[id]+' '+MON_NAMES[mf-1]+'s':D.t,note:pre,notes:recNotes([id]),month:!!(mf&&MAGG[id]),cur,pair:pairK?REC_PAIR[pairK]:'',rows:L.map((x,i)=>{const pv=pairK?recPairVal(B,x.pk,pairK):null;return{rank:i+1,val:x.txt||(D.f?D.f(x.v):String(x.v)),det:dets[i],isNew:recNew(B,x.at),pv:pairK?(pv==null?'--':pairF(pv)):''}})},cards:[],via:B.via,name:B.name,y0:B.y0,mf}}
   const cards=(SETS[set]||SETS.mix).map(card).filter(Boolean);
-  return{status:'ok',cards,via:B.via,name:B.name,y0:B.y0,mf}}
+  return{status:'ok',cards,notes:recNotes(cards.map(c=>c.id)),via:B.via,name:B.name,y0:B.y0,mf}}
 const hexAlpha=(h,al)=>{h=String(h).replace('#','');if(h.length===3)h=h.split('').map(c=>c+c).join('');const n=parseInt(h,16);return`rgba(${n>>16},${n>>8&255},${n&255},${al})`};
 function recNewTag(g,x,y,F,s){const w=measure(g,'NEW',`800 ${s}px ${F}`,2)+s*1.1,h=s*1.6;g.fillStyle=ADRED;rr(g,x-w,y,w,h,h*.25);g.fill();text(g,'NEW',x-w/2,y+h*.7,`800 ${s}px ${F}`,'#ffffff','center','alphabetic',2)}
 function renderRecords(g,sc,t){blurBg(g,regionFor(sc.city));const nm=CITIES[sc.city]?CITIES[sc.city][0]:'',set0=sc.recSet||'mix',td=set0==='todate'||(set0==='top5'&&sc.recToDate&&REC_TODATE[sc.recTop||'storm']&&(!recMonth(sc)||recMonth(sc)===new Date().getMonth()+1)),C0=td?recCalc(sc.city,'todate',sc):null,set=td&&!(C0&&C0.status==='ok'&&!C0.todate)?'todate':set0==='todate'?'top5':set0,C=set==='todate'?C0:recCalc(sc.city,set,sc),mf=recMonth(sc),T=TH(),F=T.F;
   const base=set==='todate'?(C.todate?C.todate.title:'Records to Date'):set==='recent'&&C.recent?REC_RECENT[C.recent.id].t:set==='top5'&&C.top?C.top.title:({snow:'Snow Records',temp:'Heat and Cold Records',wet:'Rain Records'}[set]||'Weather Records'),title=sc.title||(set==='todate'?base:mf?(set==='recent'?MON_NAMES[mf-1]+' '+base:set==='top5'?(C.top&&C.top.month?base:base+' in '+MON_NAMES[mf-1]):MON_NAMES[mf-1]+' '+base.replace('Weather Records','Records')):base),sub=sc.sub||(set==='todate'&&C.todate?C.todate.span+' · Top 5 · ':set==='top5'?'Top 5 · '+(C.top&&C.top.note?C.top.note+' · ':''):set==='recent'&&C.recent?'Last '+C.recent.n+' '+REC_RECENT[C.recent.id].u+' · ':'')+nm;
+  if(!C.notes&&C.top)C.notes=C.top.notes;const nLines=C.notes&&C.notes.length?1:0;
   const empty=set==='todate'?!C.todate:set==='recent'?!(C.recent&&C.recent.rows.length):set==='top5'?!(C.top&&C.top.rows.length):!(C.cards&&C.cards.length);
   if(C.status!=='ok'||empty){nsMsg(g,C.status==='fail'?(C.why==='nostation'?'No long-term weather station for '+nm:'Station records are not available right now'):C.status==='ok'?'No records found':'Loading station records');drawHeader(g,title,sub,t);return}
-  const acc=T.flat?shade(BP(),.15):'#ffb21e',ink=T.ink,sub2=T.flat?shade(BP(),.1):'#c8d6ee',snowC=T.flat?'#2f7fd1':'#9fd4ff',y0=T.flat?hudY()+40:250,bot=H-(tickOn()?64:0)-(show.settings.showBug!==false?150:60)-44;
-  const foot=(x,y)=>{g.save();g.globalAlpha=ease((t-.25)/.5);text(g,'Records since '+C.y0+(mf?' · '+MON_NAMES[mf-1]+' only':'')+' · NWS station records via ACIS'+(C.via&&CITIES[C.via]?' · snow measured at '+CITIES[C.via][0]:''),x,y,`600 18px ${F}`,T.flat?'#dbe6f7':'#c8d4e8','left');g.restore()};
+  const acc=T.flat?shade(BP(),.15):'#ffb21e',ink=T.ink,sub2=T.flat?shade(BP(),.1):'#c8d6ee',snowC=T.flat?'#2f7fd1':'#9fd4ff',y0=T.flat?hudY()+40:250,bot=H-(tickOn()?64:0)-(show.settings.showBug!==false?150:60)-44-26*nLines;
+  const fcol=T.flat?'#dbe6f7':'#c8d4e8',fline=(str,x,y,wt)=>{let f=19;while(f>13&&measure(g,str,`${wt} ${f}px ${F}`)>W-x-110)f--;text(g,str,x,y,`${wt} ${f}px ${F}`,fcol,'left')};
+  // definitions on their own line, then the source line
+  const footN=(x,y,src)=>{g.save();g.globalAlpha=ease((t-.25)/.5);const N=C.notes&&C.notes.length?C.notes.join(' · '):'';if(N){fline(N,x,y,700);y+=26}fline(src,x,y,600);g.restore()};
+  const foot=(x,y)=>footN(x,y,'Records since '+C.y0+(mf?' · '+MON_NAMES[mf-1]+' only':'')+' · NWS station records via ACIS'+(C.via&&CITIES[C.via]?' · snow measured at '+CITIES[C.via][0]:''));
   if(set==='todate'){const Td=C.todate,rows=Td.rows,n=rows.length,gap=16,cg=Td.gap?30:0,rh=Math.min(130,(bot-y0-gap*(n-1)-cg)/n),snow=/snow/i.test(REC_DEF[C.tdId].l),col=snow?snowC:acc,vf=Math.round(Math.min(rh*.5,64)),df=Math.round(Math.min(rh*.3,40));
     const vw=Math.max(measure(g,'00.0"',`800 ${vf}px ${F}`),...rows.map(r=>measure(g,r.val,`800 ${vf}px ${F}`)))+50,dw=Math.max(...rows.map(r=>measure(g,r.det,`600 ${df}px ${F}`))),w=clamp(rh+40+vw+dw+150,900,Math.min(1300,W-220)),x0=(W-w)/2;
     rows.forEach((r,i)=>{const y=y0+i*(rh+gap)+(Td.gap&&i===5?cg:0),q=ease((t-.35-i*.09)/.45);if(q<=0)return;g.save();g.globalAlpha=q;g.translate((1-q)*50,0);thCard(g,x0,y,w,rh);
@@ -5295,7 +5305,7 @@ function renderRecords(g,sc,t){blurBg(g,regionFor(sc.city));const nm=CITIES[sc.c
       const vx=x0+rh+40;text(g,r.val,vx,y+rh/2+vf*.36,`800 ${vf}px ${F}`,ink,'left');text(g,r.det,vx+vw,y+rh/2+df*.36,`${r.me?800:600} ${df}px ${F}`,r.me?col:sub2,'left');
       if(r.tie)text(g,'TIE',x0+w-28,y+rh/2+8,`800 22px ${F}`,sub2,'right','alphabetic',1.5);g.restore()});
     if(Td.gap){g.save();g.globalAlpha=ease((t-.8)/.4);const yd=y0+5*(rh+gap)+cg/2-gap/2;for(let k=-1;k<=1;k++){g.fillStyle=T.flat?'#ffffff':'#c8d6ee';g.beginPath();g.arc(x0+rh/2+k*14,yd,3.5,0,7);g.fill()}g.restore()}
-    g.save();g.globalAlpha=ease((t-.25)/.5);text(g,'Each year '+Td.span+' · '+Td.n+' years on record · NWS station records via ACIS'+(C.via&&CITIES[C.via]?' · snow measured at '+CITIES[C.via][0]:''),x0,y0+n*(rh+gap)+cg+18,`600 18px ${F}`,T.flat?'#dbe6f7':'#c8d4e8','left');g.restore();
+    footN(x0,y0+n*(rh+gap)+cg+18,'Each year '+Td.span+' · '+Td.n+' years on record · NWS station records via ACIS'+(C.via&&CITIES[C.via]?' · snow measured at '+CITIES[C.via][0]:''));
     drawHeader(g,title,sub,t);return}
   if(set==='recent'){const yR=y0+18,Rc=C.recent,rows=Rc.rows,n=rows.length,cols=n>7?2:1,per=Math.ceil(n/cols),gap=14,cg=40,W1=Math.min(cols>1?1700:1400,W-220),x00=(W-W1)/2,w=(W1-cg*(cols-1))/cols,rh=Math.min(110,(bot-yR-gap*(per-1))/per),lw=Math.round(w*(cols>1?.34:.26)),bwid=w-lw-(cols>1?170:230);
     const vals=rows.map(r=>r.v).concat(Rc.avg!=null?[Rc.avg]:[]),mx=Math.max(...vals),mn=Rc.temp?Math.min(...vals)-4:0,sx=v=>bwid*clamp((v-mn)/((mx-mn)||1),0,1);
@@ -5304,7 +5314,7 @@ function renderRecords(g,sc,t){blurBg(g,regionFor(sc.city));const nm=CITIES[sc.c
       const bw2=sx(r.v)*ease((t-.7-i*.07)/.6);g.fillStyle=r.partial?hexAlpha(acc,.45):(Rc.id.startsWith('snow')?snowC:acc);g.fillRect(bx,y+rh*.28,bw2,rh*.44);
       const vf=Math.round(Math.min(rh*.46,52));text(g,r.txt,x0+w-26,y+rh/2+vf*.36,`800 ${vf}px ${F}`,ink,'right');g.restore()});
     if(Rc.avg!=null){const q=ease((t-1)/.5);g.save();g.globalAlpha=q;g.strokeStyle=T.flat?ADRED:'#ff6b6b';g.lineWidth=3;g.setLineDash([10,8]);for(let c=0;c<cols;c++){const inC=Math.min(per,n-c*per),ax=x00+c*(w+cg)+lw+sx(Rc.avg);g.beginPath();g.moveTo(ax,yR-6);g.lineTo(ax,yR+inC*(rh+gap)-gap+6);g.stroke();g.setLineDash([]);{const lab='AVG '+Rc.avgTxt,lf=26,lw2=measure(g,lab,`800 ${lf}px ${F}`,1.5)+28,lh=40,lx=clamp(ax-lw2/2,x00,x00+W1-lw2),ly=yR-lh-6;g.fillStyle=T.flat?ADRED:'#ff6b6b';rr(g,lx,ly,lw2,lh,6);g.fill();text(g,lab,lx+lw2/2,ly+lh*.7,`800 ${lf}px ${F}`,'#ffffff','center','alphabetic',1.5)}g.setLineDash([10,8])}g.setLineDash([]);g.restore()}
-    g.save();g.globalAlpha=ease((t-.25)/.5);text(g,(Rc.avg!=null?'AVG: 1991–2020 average · ':'')+'NWS station records via ACIS'+(C.via&&CITIES[C.via]?' · snow measured at '+CITIES[C.via][0]:''),x00,yR+per*(rh+gap)+18,`600 18px ${F}`,T.flat?'#dbe6f7':'#c8d4e8','left');g.restore();
+    footN(x00,yR+per*(rh+gap)+18,(Rc.avg!=null?'AVG: 1991–2020 average · ':'')+'NWS station records via ACIS'+(C.via&&CITIES[C.via]?' · snow measured at '+CITIES[C.via][0]:''));
     drawHeader(g,title,sub,t);return}
   if(set==='top5'){const rows=C.top.rows,cur=C.top.cur,n=rows.length,gap=16,cgap=cur?34:0,rh=Math.min(130,(bot-y0-gap*(n-1)-(cur?cgap+gap:0))/(n+(cur?1:0))),_vf=Math.round(Math.min(rh*.5,64)),_df=Math.round(Math.min(rh*.3,40)),_vw=Math.max(measure(g,'00.0"',`800 ${_vf}px ${F}`),...rows.map(r=>measure(g,r.val,`800 ${_vf}px ${F}`)))+50,_dw=Math.max(...rows.map(r=>measure(g,r.det,`600 ${_df}px ${F}`)),cur?measure(g,cur.lab+' · '+cur.det,`600 ${_df}px ${F}`):0),pcw=C.top.pair?Math.max(measure(g,C.top.pair.toUpperCase(),`800 24px ${F}`,1.5),measure(g,'00.00"',`800 ${_vf}px ${F}`))+60:0,w=clamp(rh+40+_vw+_dw+150+pcw,900,Math.min(1500,W-160)),x0=(W-w)/2,snow=/snow/i.test(REC_DEF[C.top.id].l),col=snow?snowC:acc;
     rows.forEach((r,i)=>{const y=y0+i*(rh+gap),q=ease((t-.35-i*.09)/.45);if(q<=0)return;g.save();g.globalAlpha=q;g.translate((1-q)*50,0);thCard(g,x0,y,w,rh);
