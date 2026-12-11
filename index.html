@@ -263,7 +263,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-11 · 332</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-11 · 333</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -5249,7 +5249,7 @@ function recCalc(k,set,sc){const B=recBase(k);if(B.status!=='ok')return B;const 
   if(set==='top5'){const id=sc&&REC_DEF[sc.recTop]&&recOk(sc.recTop,mf)?sc.recTop:recOk('storm',mf)?'storm':'hot',D=REC_DEF[id],L=recItems(B,id,mf).slice(0,5);const MAGG={warmM:'Warmest',coldM:'Coldest',wetM:'Wettest',dryM:'Driest',snowM:'Snowiest'};let dets=L.map(x=>x.det);
     // a phrase every row shares (Average temperature, Dec–Feb average) moves to the subtitle; in one-month lists the month name drops from each row
     const pre=dets.length&&dets.every(d=>/^[^·]+ · /.test(d))&&dets.every(d=>d.split(' · ')[0]===dets[0].split(' · ')[0])?dets[0].split(' · ')[0]:'';if(pre)dets=dets.map(d=>d.slice(pre.length+3));if(mf&&MAGG[id])dets=dets.map(d=>d.replace(MON_NAMES[mf-1]+' ',''));
-    const c0=recCur(B,id,mf);let cur=null;if(c0&&c0.peers.length>=20){const P=c0.peers,better=P.filter(v=>D.hi?v>c0.v:v<c0.v).length,tie=P.some(v=>v===c0.v),word=D.t.replace(/\s+(Days?|Years|Seasons|Months|Winters|Lows|Highs|Decembers|Nights.*|in a .*)$/i,'').toLowerCase();cur={lab:c0.lab,val:D.f?D.f(c0.v):String(c0.v),rank:better+1,of:P.length+1,tie,det:(tie?'Tied ':'')+ordN(better+1)+' '+word+' of '+(P.length+1)+' through '+new Date(c0.thru+'T12:00').toLocaleDateString([], {month:'short',day:'numeric'})}}
+    const c0=recCur(B,id,mf);let cur=null;if(c0&&c0.peers.length>=20){const P=c0.peers,better=P.filter(v=>D.hi?v>c0.v:v<c0.v).length,tie=P.some(v=>v===c0.v),word=D.t.replace(/\s+(Days?|Years|Seasons|Months|Winters|Lows|Highs|Decembers|Nights.*|in a .*)$/i,'').toLowerCase();cur={lab:c0.lab,val:D.f?D.f(c0.v):String(c0.v),rank:better+1,of:P.length+1,tie,det:(tie?'Tied · ':'')+'Out of '+(P.length+1)+' on record, through '+new Date(c0.thru+'T12:00').toLocaleDateString([], {month:'short',day:'numeric'})}}
     return{status:'ok',top:{id,title:mf&&MAGG[id]?MAGG[id]+' '+MON_NAMES[mf-1]+'s':D.t,note:pre,month:!!(mf&&MAGG[id]),cur,rows:L.map((x,i)=>({rank:i+1,val:x.txt||(D.f?D.f(x.v):String(x.v)),det:dets[i],isNew:recNew(B,x.at)}))},cards:[],via:B.via,name:B.name,y0:B.y0,mf}}
   const cards=(SETS[set]||SETS.mix).map(card).filter(Boolean);
   return{status:'ok',cards,via:B.via,name:B.name,y0:B.y0,mf}}
