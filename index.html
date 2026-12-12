@@ -263,7 +263,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-12 · 358</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-12 · 359</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -1665,7 +1665,7 @@ const skyCache={};
    with rain, snow, lightning, and fog drawn fresh each frame. Seeded, so every loop looks the same. */
 /* Intensity 1 light, 2 moderate, 3 heavy, from the weather code (and the snowfall total for snow) */
 /* Rain amount for one day from the city's hourly forecast: total and wettest hour, in inches */
-function dayRain(k,date,f='precipitation'){if(data.source==='sample')return null;const D=evLoad(k),h=D&&D.h;if(!h||!h[f])return null;const d0=new Date(date);d0.setHours(0,0,0,0);const a=d0/1000,b=a+86400;let tot=0,mx=0,n=0;h.time.forEach((tm,i)=>{if(tm<a||tm>=b)return;n++;const v=+h[f][i]||0;tot+=v;mx=Math.max(mx,v)});return n>=12?{tot,mx}:null}
+function dayRain(k,date,f='precipitation'){if(data.source==='sample')return null;const D=evLoad(k),h=D&&D.h;if(!h||!h[f])return null;const d0=new Date(date);d0.setHours(0,0,0,0);const[a,b,need]=aheadSpan(d0);let tot=0,mx=0,n=0;h.time.forEach((tm,i)=>{if(tm<a||tm>=b)return;n++;const v=+h[f][i]||0;tot+=v;mx=Math.max(mx,v)});return n>=need?{tot,mx}:null}
 /* How hard the rain or snow looks in the sky picture: 1 light, 2 moderate, 3 heavy. Rain days use the forecast amount when the city's hourly forecast has it (1" or 0.3"/hour heavy, 0.25" or 0.1"/hour moderate), else the weather code */
 function skyLvl(day,k){const c=+day.code;/* snow: the day's snow amount on the card (so the picture matches the label) and the snowiest hour: 6" or 1"/hour heavy, 2" or 0.5"/hour moderate */
   if(iconKind(c)==='snow'||day.snow>0){const S=k&&day.date?dayRain(k,day.date,'snowfall'):null,tot=day.snow!=null?+day.snow:S?S.tot:null,mx=S?S.mx:0;if(tot!=null&&(tot>0||S))return tot>=6||mx>=1?3:tot>=2||mx>=.5?2:1}
@@ -1838,13 +1838,15 @@ function flatTitleBar(g,title,sub,t){const p=ease(t/.5);if(p<=0)return;const x=6
   let tf=64;while(tf>36&&measure(g,title.toUpperCase(),`800 ${tf}px ${FF}`)>w-(tx-x)-rw)tf-=2;
   text(g,title.toUpperCase(),tx,y+h/2+tf*.36,`800 ${tf}px ${FF}`,ink,'left','alphabetic',0);if(subU&&!BI)text(g,subU,x+w-40,y+h/2+sf*.36,`700 ${sf}px ${FF}`,ink2,'right','alphabetic',1);g.restore()}
 /* ---------- Flat look extras: hourly details per day, normals, smart wording, and the day panel scene ---------- */
+/* The hours a day's picture and wording speak for: the whole day, or for today only the hours still ahead (a TV 7-day's TODAY is the rest of today, so snow that fell overnight doesn't stay on the card). Returns [start, end, hours needed] in Unix seconds. */
+function aheadSpan(d0){const a=d0/1000,b=a+86400,nh=Math.floor(Date.now()/3600e3)*3600;return a<=nh&&nh<b?[nh,b,Math.max(1,Math.min(12,(b-nh)/3600))]:[a,b,12]}
 /* Per-day details from the city's hourly forecast: strongest gust, when rain or snow falls, and the main kind of precip */
-function dayDetail(k,date){if(data.source==='sample')return null;const D=evLoad(k),h=(D&&D.h)||(show.settings.forecastSource==='nws'&&nws.hr[k]?{time:[]}:null);if(!h)return null;const d0=new Date(date);d0.setHours(0,0,0,0);const a=d0/1000,b=a+86400;let gust=0,parts={am:0,pm:0,eve:0,night:0},snow=0,rain=0,storm=0,n=0;
+function dayDetail(k,date){if(data.source==='sample')return null;const D=evLoad(k),h=(D&&D.h)||(show.settings.forecastSource==='nws'&&nws.hr[k]?{time:[]}:null);if(!h)return null;const d0=new Date(date);d0.setHours(0,0,0,0);const[a,b,need]=aheadSpan(d0);let gust=0,parts={am:0,pm:0,eve:0,night:0},snow=0,rain=0,storm=0,n=0;
   h.time.forEach((tm,i)=>{if(tm<a||tm>=b)return;n++;gust=Math.max(gust,h.wind_gusts_10m[i]||0);const c=+h.weather_code[i],p=h.precipitation_probability[i]||0,wet=(c>=51&&c<=67)||(c>=71&&c<=86)||c>=95;if(wet&&p>=40){const hr=new Date(tm*1000).getHours();parts[hr<6?'night':hr<12?'am':hr<18?'pm':'eve']++;if((c>=71&&c<=77)||c===85||c===86)snow++;else if(c>=95)storm++;else rain++}});
   const NH=show.settings.forecastSource==='nws'&&nws.hr[k];if(NH){// NWS forecast: timing from the NWS hour by hour, so the wording matches the NWS chances
     let m=0,P2={am:0,pm:0,eve:0,night:0},sn=0,rn=0,st=0;NH.time.forEach((tm,i)=>{if(tm<a||tm>=b)return;m++;const w=NH.wx[i].toLowerCase();if(NH.pop[i]>=40&&/rain|shower|drizzle|snow|flurr|sleet|freezing|thunder|storm/.test(w)){const hr=new Date(tm*1000).getHours();P2[hr<6?'night':hr<12?'am':hr<18?'pm':'eve']++;if(/thunder|storm/.test(w))st++;else if(/snow|flurr/.test(w))sn++;else rn++}});
-    if(m>=12)return{gust,parts:P2,snow:sn,rain:rn,storm:st}}
-  if(n<12)return null;return{gust,parts,snow,rain,storm}}
+    if(m>=need)return{gust,parts:P2,snow:sn,rain:rn,storm:st}}
+  if(n<need)return null;return{gust,parts,snow,rain,storm}}
 /* How sure the storm wording is: 'storms' when thunder hours are at least a third of the wet hours (and 2 or more), 'few' for a couple of thunder hours in a rain day, else null. When the NWS forecast covers the day and never mentions thunder, no storms. */
 function nwsThunder(k,date){const d0=new Date(date);d0.setHours(0,0,0,0);const a=d0/1000,b=a+86400,H=nws.hr&&nws.hr[k];if(H){let m=0,t=false;H.time.forEach((tm,i)=>{if(tm<a||tm>=b)return;m++;if(/thunder|t-storm|tstorm/i.test(H.wx[i]))t=true});if(m>=12)return t}
   const F=nws.fc&&nws.fc[k],D=F&&F.find(x=>x.date&&new Date(x.date).toDateString()===d0.toDateString());if(D&&(D.text||D.nightText))return/thunder|t-storm/i.test((D.text||'')+' '+(D.nightText||''));return null}
@@ -2081,7 +2083,7 @@ function renderAlmanacFlat(g,sc,t){g.drawImage(contourBg(),0,0,W,H);const k=sc.c
 /* a rain day whose hours carry 2 or more storm hours shows the storm sky, so the picture matches "Storms" in the wording */
 function dayPicCode(k,x){const c=dayPicCode0(k,x);if(!x||x.myCode!=null||iconKind(+c)!=='rain')return c;const X=dayDetail(k,x.date);return stormLvl(k,x.date,X)==='storms'?95:c}
 function dayPicCode0(k,x){if(!x||x.myCode!=null||x.text)return x&&x.code;const c=+x.code,kd=iconKind(c);if(!['rain','snow','ice','sleet','storm'].includes(kd))return x.code;const X=dayDetail(k,x.date);if(!X||X.parts.am>=2||X.parts.pm>=2)return x.code;
-  const D=evLoad(k),h=D&&D.h;if(!h)return x.code;const d0=new Date(x.date);d0.setHours(7,0,0,0);const a=d0/1000,b=a+11*3600,cnt={};h.time.forEach((t,i)=>{if(t<a||t>=b)return;const v=+h.weather_code[i];if(v<=4||v===45||v===48)cnt[v]=(cnt[v]||0)+1});const best=Object.entries(cnt).sort((p,q)=>q[1]-p[1])[0];return best?+best[0]:3}
+  const D=evLoad(k),h=D&&D.h;if(!h)return x.code;const d0=new Date(x.date);d0.setHours(7,0,0,0);let a=d0/1000,b=a+11*3600;const nh=Math.floor(Date.now()/3600e3)*3600;if(nh>a&&nh<a+17*3600){a=nh;b=Math.max(b,nh+6*3600)}const cnt={};h.time.forEach((t,i)=>{if(t<a||t>=b)return;const v=+h.weather_code[i];if(v<=4||v===45||v===48)cnt[v]=(cnt[v]||0)+1});const best=Object.entries(cnt).sort((p,q)=>q[1]-p[1])[0];return best?+best[0]:3}
 function f7Days(sc){if(sc.mode==='custom'&&sc.custom)return customDays(sc);const d=(getDaily(sc.city)||[]).map(x=>{const c=dayPicCode(sc.city,x);return c===x.code?x:Object.assign({},x,{code:c})}),at=sc.shiftAt==null?18:+sc.shiftAt,n=new Date();if(sc.shiftAt!=='off'&&n.getHours()>=at&&d[0]&&d[0].date.toDateString()===n.toDateString())return d.slice(1);return d}
 const isToday=d=>!!d&&d.toDateString()===new Date().toDateString();
 function renderForecastFlat(g,sc,t){g.drawImage(contourBg(),0,0,W,H);const d=f7Days(sc).slice(0,sc.ndays==='3'?3:sc.ndays==='5'?5:7),n=d.length||1,three=n<=3;
@@ -6834,7 +6836,7 @@ const SND={ctx:null,buf:{},bed:null,bedGain:null,lastBrk:undefined,wasPlaying:fa
 const SKY_SLOTS=[['sun','Sunny'],['msun','Mostly sunny'],['partly','Partly cloudy'],['mcloud','Mostly cloudy'],['cloud','Cloudy'],['rain','Rain'],['storm','Storms'],['snow','Snow'],['ice','Freezing rain and sleet'],['fog','Fog'],['nclear','Clear night'],['ncloud','Cloudy night']];
 const SKYP={el:{},names:{},def:{}};
 /* built-in sky photos (public domain and CC0 photos from Wikimedia Commons, credits in skies/credits.json), served with the page from skies/ */
-SKY_SLOTS.forEach(([k])=>{const im=new Image();im.onload=()=>{SKYP.def[k]={i:im,fix:k==='fog'}};im.src='skies/'+k+'.jpg'});
+SKY_SLOTS.forEach(([k])=>{const im=new Image();im.onload=()=>{SKYP.def[k]={i:im,fix:k==='fog'}};im.src='skies/'+k+'.jpg?v='+encodeURIComponent((document.getElementById('buildTag')||{}).textContent||'').replace(/%20|%C2%B7/g,'')});
 const skyDB=()=>new Promise((ok,no)=>{const q=indexedDB.open('wgs-sky',1);q.onupgradeneeded=()=>q.result.createObjectStore('files');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
 async function skyGet(k){try{const db=await skyDB();return await new Promise(ok=>{const q=db.transaction('files').objectStore('files').get(k);q.onsuccess=()=>ok(q.result||null);q.onerror=()=>ok(null)})}catch(e){return null}}
 async function skyPut(k,v){const db=await skyDB();await new Promise(ok=>{const tx=db.transaction('files','readwrite');v?tx.objectStore('files').put(v,k):tx.objectStore('files').delete(k);tx.oncomplete=ok;tx.onerror=ok})}
