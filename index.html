@@ -263,7 +263,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-11 · 344</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-11 · 345</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -5541,15 +5541,17 @@ function faaWhy(r){if(!r)return'';const raw=String(r).trim();
   const PLAIN={'airport volume':'heavy traffic','compacted demand':'heavy traffic','volume':'heavy traffic','equipment outage':'equipment issue','equipment':'equipment issue','staffing':'staffing','runway construction':'runway work','construction':'runway work'};
   const ACT={MIT:'flights spaced out',MINIT:'flights spaced out',STOP:'departures held',EDCT:'takeoff times assigned',SWAP:'flights rerouted',DSP:'flights metered',AFP:'flights metered',CTOP:'flights metered'};
   const parts=raw.replace(/^TM\s+Initiatives?\s*:?/i,'TMI:').split(':').map(x=>x.trim()).filter(Boolean);
-  let act='',cause='';for(let i=0;i<parts.length;i++){const u=parts[i].toUpperCase(),lo=parts[i].toLowerCase(),nx=parts[i+1],nU=nx?nx.toUpperCase():'';
+  /* "Wind / Ry Config": wind forcing a runway change, which cuts how many flights can land */
+  const rcfg=t=>/\b(ry|rwy|runway)\s*config/i.test(t)?(/wind/i.test(t)?'wind forcing a runway change':'runway change'):null;
+  let act='',cause='';for(let i=0;i<parts.length;i++){if(rcfg(parts[i])){cause=rcfg(parts[i]);continue}const u=parts[i].toUpperCase(),lo=parts[i].toLowerCase(),nx=parts[i+1],nU=nx?nx.toUpperCase():'';
     if(u==='TMI')continue;if(ACT[u]){act=ACT[u];continue}
-    if(u==='WX'){if(nx&&!ACT[nU]&&!CAUSE[nU]){cause=WXW[nx.toLowerCase()]||nx.toLowerCase();i++}else cause='weather';continue}
+    if(u==='WX'){if(nx&&!ACT[nU]&&!CAUSE[nU]){cause=rcfg(nx)||WXW[nx.toLowerCase()]||nx.toLowerCase();i++}else cause='weather';continue}
     if(CAUSE[u]){cause=CAUSE[u];if(nx&&!ACT[nU]&&!CAUSE[nU])i++;continue}
     if(PLAIN[lo]){cause=PLAIN[lo];continue}if(WXW[lo]){cause=WXW[lo];continue}if(/staff/i.test(u)){cause='staffing';continue}}
   const cap=x=>x.charAt(0).toUpperCase()+x.slice(1);
   if(!act&&!cause){const t=raw.replace(/^!.*$/,'').slice(0,60);return t?cap(t.toLowerCase()===t?t:t):''}
   return act&&cause?cap(cause)+': '+act:cap(cause||act)}
-const faaTrend=x=>{const v=String(x||'').toLowerCase();return v==='increasing'?'getting worse':v==='decreasing'?'improving':v==='steady'?'holding steady':v}
+const faaTrend=x=>{const v=String(x||'').toLowerCase();return v==='increasing'?'delays growing':v==='decreasing'?'delays easing':v==='steady'?'holding steady':v}
 // Closures like "AD AP CLSD DLY 0730-1415" only apply in that daily UTC window
 function faaClosedNow(c){if(!c)return false;const m=String(c.reason||'').match(/CLSD DLY (\d{4})-(\d{4})/);if(!m)return true;const n=new Date(),hm=n.getUTCHours()*100+n.getUTCMinutes(),a=+m[1],b=+m[2];return a<b?hm>=a&&hm<b:hm>=a||hm<b}
 function faaStat(k){const A=faa.d&&faa.d.airports&&faa.d.airports[k];if(faa.status!=='ok')return null;
