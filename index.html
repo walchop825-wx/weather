@@ -263,7 +263,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-12 · 351</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-12 · 352</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -1675,10 +1675,16 @@ function skyTemp(day){const hi=day.hi,lo=day.lo;if(hi!=null&&hi>=95)return['VERY
 function skyLayers(kind,w,h,lvl=2){const key=kind+'|'+lvl+'|'+Math.round(w)+'x'+Math.round(h);if(skyCache[key])return skyCache[key];
   let seed=[...kind].reduce((a,ch)=>a*31+ch.charCodeAt(0),7)%2147483647||1;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
   const mk=(cw,ch)=>{const c=document.createElement('canvas');c.width=Math.round(cw);c.height=Math.round(ch);return c};
-  const SKY={sun:['#2668c4','#86c0ef'],msun:['#2f6fc4','#8cc2ee'],partly:['#3a78c8','#a9cdee'],mcloud:['#4a74b0','#a3bcd8'],cloud:['#7f8ea3','#c3ccd8'],fog:['#8f9aa6','#c9d0d7'],rain:['#4a5668','#8792a3'],ice:['#5b6678','#a3adbb'],sleet:['#566173','#9ba6b5'],snow:['#a9b4c2','#e3e8ee'],storm:['#2c3242','#5d6478']}[kind]||['#3a78c8','#a9cdee'];
+  const SKY={sun:['#1c3d78','#8eaed6'],msun:['#21447f','#93b2d8'],partly:['#2f62a8','#a7c2e1'],mcloud:['#3d6399','#a3b8d2'],cloud:['#6f7c90','#b9c1cc'],fog:['#8f9aa6','#c9d0d7'],rain:['#34465f','#6f8199'],ice:['#5b6678','#a3adbb'],sleet:['#566173','#9ba6b5'],snow:['#a9b4c2','#e3e8ee'],storm:['#2c3242','#5d6478']}[kind]||['#3a78c8','#a9cdee'];
   const wet=['rain','ice','sleet','snow','storm'].includes(kind),dk2=wet?(lvl-2)*.14:0;const base=mk(w,h),g=base.getContext('2d');const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,shade(SKY[0],-dk2));gr.addColorStop(1,shade(SKY[1],-dk2*.8));g.fillStyle=gr;g.fillRect(0,0,w,h);
   const puff=(g2,x,y,r,col,alpha)=>{const p=g2.createRadialGradient(x,y,0,x,y,r);p.addColorStop(0,col.replace('A',alpha));p.addColorStop(1,col.replace('A',0));g2.fillStyle=p;g2.beginPath();g2.arc(x,y,r,0,7);g2.fill()};
   if(kind==='sun'||kind==='msun'){puff(g,w*.55,h*.42,h*.6,'rgba(255,248,225,A)',.3)}
+  if(kind==='sun'||kind==='msun'){/* thin streaky cirrus, swept diagonally like high ice clouds */
+    const ci=g.createImageData(Math.round(w),Math.round(h)),CD=ci.data,ang=-.32,ca=Math.cos(ang),sa=Math.sin(ang),cs=Math.max(w,h)/3;
+    const hs2=(i2,j2)=>{let n=(i2*374761393+j2*668265263+seed*7)|0;n=Math.imul(n^(n>>>13),1274126177);return((n^(n>>>16))>>>0)/4294967295},vn2=(x2,y2)=>{const ix=Math.floor(x2),iy=Math.floor(y2),fx=x2-ix,fy=y2-iy,u=fx*fx*(3-2*fx),v=fy*fy*(3-2*fy),a=hs2(ix,iy),b=hs2(ix+1,iy),c=hs2(ix,iy+1),d=hs2(ix+1,iy+1);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v};
+    const amt=kind==='sun'?.5:.85;
+    for(let yy=0;yy<Math.round(h);yy++)for(let xx=0;xx<Math.round(w);xx++){const U=(xx*ca+yy*sa)/cs,V=(-xx*sa+yy*ca)/cs;let n=vn2(U*1.2,V*9)*.5+vn2(U*2.6,V*18)*.3+vn2(U*6,V*36)*.2;const band=vn2(U*.6+3,V*1.6+7);const a=Math.max(0,(n-.52)*3.2)*Math.max(0,band-.38)*2*amt*(yy<h*.75?1:.4);if(a<=0)continue;const k=(yy*Math.round(w)+xx)*4;CD[k]=CD[k+1]=245;CD[k+2]=252;CD[k+3]=Math.min(200,a*255)}
+    const cc=mk(w,h);cc.getContext('2d').putImageData(ci,0,0);g.drawImage(cc,0,0)}
   // haze toward the horizon, like a real sky
   {const hz=g.createLinearGradient(0,h*.55,0,h);hz.addColorStop(0,'rgba(255,255,255,0)');hz.addColorStop(1,wet?'rgba(200,205,215,.18)':'rgba(235,240,248,.28)');g.fillStyle=hz;g.fillRect(0,0,w,h)}
   /* Cloud layer, 2w wide and seamless across its ends: fractal noise (value noise wrapped in x) thresholded by how cloudy the sky is,
@@ -1689,10 +1695,10 @@ function skyLayers(kind,w,h,lvl=2){const key=kind+'|'+lvl+'|'+Math.round(w)+'x'+
   const P0g=1,fbm=(x,y,P,oct)=>{let t=0,a=.5,f=1,n=0;for(let o=0;o<oct;o++){t+=a*vn(x*f+o*.37*P*f/P0g,y*f+o*.61,P*f,o);n+=a;a*=.5;f*=2}return t/n};
   /* per kind: cells across the layer, vertical squash, coverage threshold, edge softness, lit and shaded colors, overcast or not */
   const CK={msun:[7,1,.565,.07,[255,254,250],[128,142,168],0,1],partly:[6,1,.53,.08,[255,254,250],[124,138,164],0,1],mcloud:[6,1,.45,.1,[250,250,248],[112,124,148],0,1],
-    cloud:[5,.8,.3,.3,[212,218,228],[118,128,145],1,1],rain:[5,.8,.28,.3,[150,158,172],[70,79,96],1,1],ice:[5,.8,.28,.3,[172,180,194],[92,101,118],1,1],sleet:[5,.8,.28,.3,[165,173,188],[88,97,114],1,1],snow:[5,.8,.3,.3,[214,219,228],[146,156,172],1,1],storm:[4,.8,.25,.3,[100,106,122],[30,34,46],1,1],
+    cloud:[5,.8,.3,.3,[212,218,228],[118,128,145],1,1],rain:[5,.8,.28,.3,[104,120,144],[50,62,84],1,1],ice:[5,.8,.28,.3,[172,180,194],[92,101,118],1,1],sleet:[5,.8,.28,.3,[165,173,188],[88,97,114],1,1],snow:[5,.8,.3,.3,[214,219,228],[146,156,172],1,1],storm:[4,.8,.25,.3,[100,106,122],[30,34,46],1,1],
     fog:[4,.18,.3,.5,[236,239,243],[200,206,214],1,.6]}[kind];
   /* cloud spots for fair-weather skies, kept inside the frame: [x, y, size] in layer pixels */
-  const CB=[];{const spots={msun:[[.14,.42,.15],[.66,.58,.12]],partly:[[.08,.36,.2],[.33,.62,.17],[.58,.4,.22],[.84,.6,.18]],mcloud:[[.04,.34,.26],[.2,.62,.24],[.36,.36,.27],[.52,.64,.25],[.68,.34,.27],[.84,.62,.25],[.97,.4,.24]]}[kind]||[];spots.forEach(([fx,fy,fs])=>CB.push([fx*w*2+(rnd()-.5)*w*.1,fy*h,fs]))}
+  const CB=[];{const spots={msun:[[.2,.86,.16,.15],[.72,.9,.13,.2]],partly:[[.3,.12,.36,.9],[.78,.1,.34,.85],[.18,.6,.3,.1],[.42,.86,.24,.2],[.66,.58,.32,.05],[.92,.88,.24,.2]],mcloud:[[.1,.14,.38,.9],[.42,.1,.38,.95],[.76,.14,.38,.85],[.2,.5,.3,.25],[.5,.62,.32,.15],[.8,.5,.3,.25],[.05,.86,.26,.3],[.62,.92,.26,.35]]}[kind]||[];spots.forEach(([fx,fy,fs,tn])=>CB.push([fx*w*2+(rnd()-.5)*w*.08,fy*h,fs*(w/h>1.4?.75:1),tn]))}
   if(CK){const[P0,sq,cov,soft,lit,shd,ovc,amax]=CK,cell=LW/P0,ly=Math.max(2,Math.round(h*.035)),Fh=HH+ly,F=new Float32Array(LW*Fh),G=new Float32Array(LW*Fh),oct=4;
     for(let y=0;y<Fh;y++){const yy=y-ly;for(let x=0;x<LW;x++){const X=x/cell,Y=(yy/cell)/sq+3.7,wx=X+.22*(vn(X*2,Y*2,P0*2,9)-.5),lo=fbm(wx,Y,P0,2);let d=lo*.7+fbm(wx*4,Y*4,P0*4,3)*.3;G[y*LW+x]=lo;
       if(!ovc){/* whole cumulus clouds: placed blobs, rounder on top and flatter underneath, with noise breaking up the edges */
@@ -1718,7 +1724,7 @@ function skyLayers(kind,w,h,lvl=2){const key=kind+'|'+lvl+'|'+Math.round(w)+'x'+
       for(let y=1;y<HH-1;y++)for(let x=0;x<LW;x++){const id=y*LW+x,H=Hm[id];if(H<=0)continue;const S0=Sm[id],xl=x?id-1:id+LW-1,xr=x<LW-1?id+1:id-LW+1;
         const c0=Cm[id],hv=j=>Cm[j]===c0||Hm[j]<=0?Hm[j]:H;let nx=-(hv(xr)-hv(xl))*.5,ny=-(hv(id+LW)-hv(id-LW))*.5,nz=1;const nl=Math.hypot(nx,ny,nz);let dif=(nx*Lx+ny*Ly+nz*Lz)/(nl*lm);dif=dif<0?0:dif;
         let sh=.18+.95*dif;const bz=(y-(Bm[id]-S0*.6))/(S0*.6);if(bz>0)sh*=1-.4*Math.min(1,bz);sh=sh<0?0:sh>1?1:sh;
-        const a=Math.min(1,H/(S0*.05)),k=id*4;D[k]=shd[0]+(lit[0]-shd[0])*sh;D[k+1]=shd[1]+(lit[1]-shd[1])*sh;D[k+2]=shd[2]+(lit[2]-shd[2])*sh;D[k+3]=255*a*amax}}
+        const tn=CB[c0][3]||0,sh2=sh*(1-tn*.62),a=Math.min(1,H/(S0*.05)),k=id*4;D[k]=(shd[0]+(lit[0]-shd[0])*sh2)*(1-tn*.32);D[k+1]=(shd[1]+(lit[1]-shd[1])*sh2)*(1-tn*.28);D[k+2]=(shd[2]+(lit[2]-shd[2])*sh2)*(1-tn*.18);D[k+3]=255*a*amax}}
     else for(let y=0;y<HH;y++)for(let x=0;x<LW;x++){const d=F[(y+ly)*LW+x],up=G[y*LW+x]-G[(y+ly)*LW+x]+d,e=(d-cov)/soft,a0=ovc?Math.min(1,.7+e*.3):e<=0?0:e>=1?1:e*e*(3-2*e);if(a0<=0)continue;
       let sh=ovc?.62+(up-d)*3-(y/h)*.3+(d-cov)*.6:.55+(up-d)*5+(d-cov)*1.2;sh=sh<0?0:sh>1?1:sh;const k=(y*LW+x)*4,m=1-dk;
       D[k]=(shd[0]+(lit[0]-shd[0])*sh)*m;D[k+1]=(shd[1]+(lit[1]-shd[1])*sh)*m;D[k+2]=(shd[2]+(lit[2]-shd[2])*sh)*m;D[k+3]=255*a0*amax}
@@ -1777,6 +1783,8 @@ function drawSky(g,kind,x,y,w,h,t,i,lvl=2,temp=null){if(iconSkyOn()){drawSky.lvl
   if(PH&&drawPhotoSky(g,PH,x,y,w,h,t,i)){/* your photo stands in for the painted sky */}else{g.drawImage(S.base,x,y);
   if(kind==='sun'||kind==='msun'||kind==='partly'){const sx=x+w*.55,sy=y+h*.36,R=h*(kind==='partly'?.2:.24),p=g.createRadialGradient(sx,sy,h*.03,sx,sy,R);p.addColorStop(0,'rgba(255,253,240,.95)');p.addColorStop(.25,'rgba(255,248,220,.35)');p.addColorStop(1,'rgba(255,248,220,0)');g.fillStyle=p;g.beginPath();g.arc(sx,sy,R,0,7);g.fill();g.fillStyle='#fffdf4';g.beginPath();g.arc(sx,sy,h*.035,0,7);g.fill()}
   const LW=S.L.width,off=((t+i*7.3)*S.speed)%LW;g.drawImage(S.L,x-off,y);g.drawImage(S.L,x-off+LW,y)}
+  if(kind==='cloud'&&!PH){const gx=x+w*.45,gy=y+h*.3,R=h*.45,gl=g.createRadialGradient(gx,gy,0,gx,gy,R);gl.addColorStop(0,'rgba(255,250,235,.45)');gl.addColorStop(.3,'rgba(255,248,230,.18)');gl.addColorStop(1,'rgba(255,248,230,0)');g.fillStyle=gl;g.fillRect(x,y,w,h);
+    const hz=g.createLinearGradient(0,y+h*.78,0,y+h);hz.addColorStop(0,'rgba(255,214,150,0)');hz.addColorStop(1,'rgba(255,214,150,.38)');g.fillStyle=hz;g.fillRect(x,y+h*.78,w,h*.22)}
   if(S.drops.length){g.strokeStyle=kind==='ice'?'rgba(210,228,250,.38)':'rgba(205,215,232,.3)';g.lineWidth=[0,.8,1,1.3][S.lvl];const L2=[0,.08,.12,.17][S.lvl],fs=[0,1.2,1.6,2.2][S.lvl];g.beginPath();S.drops.forEach(([fx,fy,sp])=>{const yy=y+((fy*h*1.3+t*h*fs*sp)%(h*1.3))-h*.15,xx=x+fx*w*1.2-(yy-y)*.33;g.moveTo(xx,yy);g.lineTo(xx-h*L2*.33,yy+h*L2)});g.stroke()}
   if(S.flakes.length){g.fillStyle='rgba(255,255,255,.92)';S.flakes.forEach(([fx,fy,r,ph])=>{const yy=y+((fy*h+t*h*[0,.09,.12,.17][S.lvl]*(r*.6))%h),xx=x+((fx*w+Math.sin(t*1.3+ph)*(S.lvl===3?14:8)+(S.lvl===3?t*22:0))%w+w)%w;g.beginPath();g.arc(xx,yy,r,0,7);g.fill()})}
   if(S.pel&&S.pel.length){const gy=y+h*.95,r0=Math.max(1.3,h*.011);g.fillStyle='rgba(235,243,255,.95)';S.pel.forEach(([fx,ph,sp,sz])=>{const u=(t*sp*.9+ph*1.4)%1.4;let yy,xx=x+fx*w,a=1;
