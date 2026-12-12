@@ -263,7 +263,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-12 · 353</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-12 · 354</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -1733,9 +1733,9 @@ function skyLayers(kind,w,h,lvl=2){const key=kind+'|'+lvl+'|'+Math.round(w)+'x'+
     if(kind==='rain'||kind==='storm'||kind==='ice'){const sim=c2.createImageData(LW,HH),S2=sim.data,col=kind==='storm'?[40,46,60]:[90,100,118],str=[0,.22,.32,.45][lvl]+(kind==='storm'?.1:0);
       for(let y=Math.round(h*.35);y<HH;y++){const fy=(y-h*.35)/(h*.65);for(let x=0;x<LW;x++){const v=fbm(x/(cell*.35)+.5,y/(cell*4),Math.round(P0/.35),3),a=Math.max(0,v-.45)*2.2*str*Math.min(1,fy*3);if(a<=0)continue;const k=(y*LW+x)*4;S2[k]=col[0];S2[k+1]=col[1];S2[k+2]=col[2];S2[k+3]=Math.min(255,a*255)}}
       const tc=mk(LW,HH);tc.getContext('2d').putImageData(sim,0,0);c2.drawImage(tc,0,0)}
-    speed={sun:5,msun:8,partly:12,mcloud:9,fog:6,storm:16}[kind]||8}
+    speed={sun:7,msun:12,partly:18,mcloud:14,fog:9,storm:24}[kind]||12}
   // falling things: fixed starting spots, moved by time when drawn
-  const drops=kind==='rain'||kind==='ice'||kind==='storm'?Array.from({length:[0,55,120,230][lvl]+(kind==='storm'?30:0)},()=>[rnd(),rnd(),.8+rnd()*.5]):[];
+  const drops=kind==='rain'||kind==='ice'||kind==='storm'?Array.from({length:[0,70,150,280][lvl]+(kind==='storm'?40:0)},()=>[rnd(),rnd(),.8+rnd()*.5,rnd()*rnd()]):[];
   /* sleet: ice pellets that fall fast and bounce off the bottom of the panel */
   const pel=kind==='sleet'?Array.from({length:[0,45,90,150][lvl]},()=>[rnd(),rnd(),.8+rnd()*.5,.8+rnd()*.6]):[];
   /* freezing rain: icicles along the top edge that grow while the scene is up */
@@ -1785,16 +1785,32 @@ function drawSky(g,kind,x,y,w,h,t,i,lvl=2,temp=null){if(iconSkyOn()){drawSky.lvl
   const LW=S.L.width,off=((t+i*7.3)*S.speed)%LW;g.drawImage(S.L,x-off,y);g.drawImage(S.L,x-off+LW,y)}
   if(kind==='cloud'&&!PH){const gx=x+w*.45,gy=y+h*.3,R=h*.45,gl=g.createRadialGradient(gx,gy,0,gx,gy,R);gl.addColorStop(0,'rgba(255,250,235,.45)');gl.addColorStop(.3,'rgba(255,248,230,.18)');gl.addColorStop(1,'rgba(255,248,230,0)');g.fillStyle=gl;g.fillRect(x,y,w,h);
     const hz=g.createLinearGradient(0,y+h*.78,0,y+h);hz.addColorStop(0,'rgba(255,214,150,0)');hz.addColorStop(1,'rgba(255,214,150,.38)');g.fillStyle=hz;g.fillRect(x,y+h*.78,w,h*.22)}
-  if(S.drops.length){g.strokeStyle=kind==='ice'?'rgba(210,228,250,.38)':'rgba(205,215,232,.3)';g.lineWidth=[0,.8,1,1.3][S.lvl];const L2=[0,.08,.12,.17][S.lvl],fs=[0,1.2,1.6,2.2][S.lvl];g.beginPath();S.drops.forEach(([fx,fy,sp])=>{const yy=y+((fy*h*1.3+t*h*fs*sp)%(h*1.3))-h*.15,xx=x+fx*w*1.2-(yy-y)*.33;g.moveTo(xx,yy);g.lineTo(xx-h*L2*.33,yy+h*L2)});g.stroke()}
-  if(S.flakes.length){g.fillStyle='rgba(255,255,255,.92)';S.flakes.forEach(([fx,fy,r,ph])=>{const yy=y+((fy*h+t*h*[0,.09,.12,.17][S.lvl]*(r*.6))%h),xx=x+((fx*w+Math.sin(t*1.3+ph)*(S.lvl===3?14:8)+(S.lvl===3?t*22:0))%w+w)%w;g.beginPath();g.arc(xx,yy,r,0,7);g.fill()})}
+  if(S.drops.length){/* rain: a soft veil that mutes the sky, then streaks with depth (far ones short and faint, near ones long and brighter), all slanting with the wind */
+    g.fillStyle=`rgba(150,160,176,${[0,.07,.12,.18][S.lvl]+(kind==='storm'?.04:0)})`;g.fillRect(x,y,w,h);
+    const fs=[0,1.3,1.7,2.3][S.lvl],sl=.2;[[0,.55,.65,.16],[.55,1.01,1.5,.42]].forEach(([z0,z1,lw,al])=>{g.strokeStyle=kind==='ice'?`rgba(214,232,252,${al})`:`rgba(222,230,242,${al})`;g.lineWidth=lw*(h>300?1.4:1);g.lineCap='round';g.beginPath();
+      S.drops.forEach(([fx,fy,sp,z])=>{if(z<z0||z>=z1)return;const L=h*(.035+.11*z)*(fs/1.7),span=h+L*2,yy=y-L+((fy*span+t*h*fs*sp*(.75+.6*z))%span),xx=x+(((fx*1.25*w-(yy-y)*sl)%w)+w)%w;g.moveTo(xx,yy);g.lineTo(xx-L*sl,yy+L)});g.stroke()})}
+  if(S.flakes.length){/* snow: a light whitening veil, small crisp flakes far away, big soft out-of-focus flakes up close; bigger flakes fall faster and sway more */
+    g.fillStyle=`rgba(232,238,246,${[0,.06,.1,.17][S.lvl]})`;g.fillRect(x,y,w,h);
+    const sp0=[0,.07,.1,.15][S.lvl],spr=flakeSprite(),k=h>300?1.5:1;S.flakes.forEach(([fx,fy,r,ph])=>{const z=Math.min(1,(r-.7)/2.6),R=r*k*(.75+z*.45),yy=y-R*2+((fy*(h+R*4)+t*h*sp0*(.45+.9*z))%(h+R*4)),xx=x+((fx*w+Math.sin(t*(.8+z*.6)+ph)*(6+z*12)*k+(S.lvl===3?t*(10+z*16):t*(3+z*5)))%w+w)%w;
+      if(z<.45){g.globalAlpha=.55+z*.6;g.fillStyle='#ffffff';g.beginPath();g.arc(xx,yy,Math.max(.8,R*.8),0,7);g.fill()}else{g.globalAlpha=.55+z*.3;g.drawImage(spr,xx-R*1.35,yy-R*1.35,R*2.7,R*2.7)}});g.globalAlpha=1}
   if(S.pel&&S.pel.length){const gy=y+h*.95,r0=Math.max(1.3,h*.011);g.fillStyle='rgba(235,243,255,.95)';S.pel.forEach(([fx,ph,sp,sz])=>{const u=(t*sp*.9+ph*1.4)%1.4;let yy,xx=x+fx*w,a=1;
       if(u<1){yy=y-h*.05+u*(gy-y+h*.05);xx-=u*h*.06}else{const b=(u-1)/.4;xx-=h*.06-b*h*.03*(fx>.5?1:-1);if(b<.6){const q=b/.6;yy=gy-4*h*.07*q*(1-q)}else{const q=(b-.6)/.4;yy=gy-4*h*.025*q*(1-q);a=1-q}}
       g.globalAlpha=a;g.beginPath();g.arc(xx,yy,r0*sz,0,7);g.fill()});g.globalAlpha=1}
   if(S.icl&&S.icl.length){// glaze along the top edge, then icicles that lengthen over the first few seconds
-    const gz=g.createLinearGradient(0,y,0,y+h*.06);gz.addColorStop(0,'rgba(225,240,255,.85)');gz.addColorStop(1,'rgba(225,240,255,0)');g.fillStyle=gz;g.fillRect(x,y,w,h*.06);
-    const grow=Math.min(1,.3+t*.18);S.icl.forEach(([fx,ln,ph])=>{const ix=x+fx*w,L2=h*.2*ln*grow,iw=Math.max(3,w*.022);const ig=g.createLinearGradient(ix-iw,0,ix+iw,0);ig.addColorStop(0,'rgba(200,225,250,.55)');ig.addColorStop(.45,'rgba(250,253,255,.95)');ig.addColorStop(1,'rgba(185,210,240,.6)');g.fillStyle=ig;g.beginPath();g.moveTo(ix-iw,y);g.lineTo(ix+iw,y);g.lineTo(ix+iw*.15,y+L2);g.lineTo(ix-iw*.15,y+L2);g.closePath();g.fill();
+    const gz=g.createLinearGradient(0,y,0,y+h*.06);gz.addColorStop(0,'rgba(225,240,255,.6)');gz.addColorStop(1,'rgba(225,240,255,0)');g.fillStyle=gz;g.fillRect(x,y,w,h*.06);
+    const grow=Math.min(1,.3+t*.18);S.icl.forEach(([fx,ln,ph])=>{const ix=x+fx*w,L2=h*.13*ln*grow,iw=Math.max(2,w*.014);const ig=g.createLinearGradient(ix-iw,0,ix+iw,0);ig.addColorStop(0,'rgba(200,225,250,.3)');ig.addColorStop(.45,'rgba(250,253,255,.75)');ig.addColorStop(1,'rgba(185,210,240,.35)');g.fillStyle=ig;g.beginPath();g.moveTo(ix-iw,y);g.lineTo(ix+iw,y);g.lineTo(ix+iw*.15,y+L2);g.lineTo(ix-iw*.15,y+L2);g.closePath();g.fill();
       const dpy=(t*1.1+ph*3)%3;if(dpy<1){g.fillStyle='rgba(225,240,255,.85)';g.beginPath();g.arc(ix,y+L2+dpy*h*.5,Math.max(1.2,iw*.3),0,7);g.fill()}})}
-  if(kind==='storm'){const c=(t+i*1.7)%4.2;if(c<.45){const a=c<.08||(c>.18&&c<.26)?1:.35;g.fillStyle=`rgba(230,235,255,${.28*a})`;g.fillRect(x,y,w,h);g.strokeStyle=`rgba(255,246,210,${a})`;g.lineWidth=3;g.shadowColor='#fff3c4';g.shadowBlur=18;g.beginPath();S.bolt.forEach(([bx,by],j)=>j?g.lineTo(x+bx*w,y+by*h):g.moveTo(x+bx*w,y+by*h));g.stroke();g.shadowBlur=0}}
+  if(kind==='storm'){/* lightning: irregular flashes that light up the whole sky (strike, flicker, restrike, fade); most flashes stay in the cloud,
+       some bring a jagged branching bolt down to the ground with a glow around it */
+    const P=3.4+(i%3)*1.1,cyc=Math.floor((t+i*2.3)/P),c=(t+i*2.3)%P;
+    if(c<.75){const I=c<.06?1:c<.13?.35:c<.19?.85:c<.26?.3:c<.75?Math.max(0,.25*(1-(c-.26)/.49)):0,bolt=(cyc*7+i*3)%3!==1;
+      g.save();g.globalCompositeOperation='screen';g.fillStyle=`rgba(190,200,255,${(I*.5).toFixed(3)})`;g.fillRect(x,y,w,h);
+      if(bolt&&I>.2){if(!S.bz||S.bzc!==cyc){S.bzc=cyc;let sd=cyc*977+i*131+7;const r=()=>(sd=sd*16807%2147483647)/2147483647;const segs=[];const grow=(x0,y0,y1,wd,d)=>{const pts=[[x0,y0]];let xx=x0,yy=y0;let drift=(r()-.5)*.6;while(yy<y1){yy+=.01+r()*.022;xx+=(r()-.5)*.045+drift*.012;if(r()<.08)drift=(r()-.5)*1.2;pts.push([xx,Math.min(yy,y1)]);if(d<3&&r()<.05)grow(xx,yy,Math.min(y1,yy+.08+r()*.3*(1-d*.25)),wd*.45,d+1)}segs.push([pts,wd])};grow(.3+r()*.4,.12,.98,1,0);S.bz=segs}
+        g.globalCompositeOperation='lighter';g.lineCap='round';g.lineJoin='round';const k=h>300?1.6:1;
+        S.bz.forEach(([pts,wd])=>{const path=()=>{g.beginPath();pts.forEach(([bx,by],j)=>j?g.lineTo(x+bx*w,y+by*h):g.moveTo(x+bx*w,y+by*h))};
+          path();g.strokeStyle=`rgba(150,170,255,${(.35*I).toFixed(3)})`;g.lineWidth=4*wd*k;g.shadowColor='rgba(170,190,255,.9)';g.shadowBlur=16*k;g.stroke();g.shadowBlur=0;
+          path();g.strokeStyle=`rgba(255,255,255,${Math.min(1,I*1.1).toFixed(3)})`;g.lineWidth=Math.max(.6,1.3*wd*k);g.stroke()})}
+      g.restore()}}
   const v=g.createLinearGradient(0,y+h*.7,0,y+h);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,.12)');g.fillStyle=v;g.fillRect(x,y,w,h);
   if(temp){const hot=temp[1]>0,k=Math.abs(temp[1]);
     if(hot){// warm haze and rising heat shimmer
@@ -6825,8 +6841,10 @@ async function skyLoad(k){const v=await skyGet(k);const old=SKYP.el[k];if(old&&o
 SKY_SLOTS.forEach(([k])=>skyLoad(k));
 /* which photo a sky uses: sleet shares the ice photo; at night clear skies use the clear-night photo, everything else the cloudy-night one */
 function skyPhoto(kind,night){const k=kind==='sleet'?'ice':kind;if(night&&!['sun','msun','partly','mcloud','cloud'].includes(k))return null;const key=night?(['sun','msun','partly'].includes(k)?'nclear':'ncloud'):k;let e=SKYP.el[key];if(!e){let on=true;try{on=show.settings.skyPhotos!==false}catch(_){}e=on?SKYP.def[key]:null}if(!e)return null;if(e.v&&e.v.readyState<2)return null;return e}
+/* soft, slightly out-of-focus snowflake used for the near flakes */
+function flakeSprite(){if(flakeSprite.c)return flakeSprite.c;const c=document.createElement('canvas');c.width=c.height=32;const q=c.getContext('2d'),gr=q.createRadialGradient(16,16,0,16,16,16);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.35,'rgba(255,255,255,.85)');gr.addColorStop(.7,'rgba(255,255,255,.25)');gr.addColorStop(1,'rgba(255,255,255,0)');q.fillStyle=gr;q.fillRect(0,0,32,32);return flakeSprite.c=c}
 function drawPhotoSky(g,e,x,y,w,h,t,i){const src=e.v||e.i,sw=e.v?e.v.videoWidth:src.width,sh=e.v?e.v.videoHeight:src.height;if(!sw||!sh)return false;
-  const z=e.v?1:1.12+.04*Math.sin(t*.07+i),sc=Math.max(w/sw,h/sh)*z,dw=sw*sc,dh=sh*sc,ox=(dw-w)*(.5+.5*Math.sin(t*.05+i*.9)),oy=(dh-h)*.5;
+  const z=e.v?1:1.16+.05*Math.sin(t*.11+i),sc=Math.max(w/sw,h/sh)*z,dw=sw*sc,dh=sh*sc,ox=(dw-w)*(.5+.5*Math.sin(t*.13+i*.9)),oy=(dh-h)*(.5+.25*Math.sin(t*.09+i*1.7));
   g.save();g.beginPath();g.rect(x,y,w,h);g.clip();g.drawImage(src,x-ox,y-oy,dw,dh);g.restore();return true}
 const sndDB=()=>new Promise((ok,no)=>{const q=indexedDB.open('wgs-media',1);q.onupgradeneeded=()=>q.result.createObjectStore('audio');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
 async function sndGet(slot){try{const db=await sndDB();return await new Promise(ok=>{const q=db.transaction('audio').objectStore('audio').get(slot);q.onsuccess=()=>ok(q.result||null);q.onerror=()=>ok(null)})}catch(e){return null}}
