@@ -263,7 +263,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-12 · 357</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-12 · 358</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -1665,7 +1665,7 @@ const skyCache={};
    with rain, snow, lightning, and fog drawn fresh each frame. Seeded, so every loop looks the same. */
 /* Intensity 1 light, 2 moderate, 3 heavy, from the weather code (and the snowfall total for snow) */
 /* Rain amount for one day from the city's hourly forecast: total and wettest hour, in inches */
-function dayRain(k,date,f='precipitation'){const D=evLoad(k),h=D&&D.h;if(!h||!h[f])return null;const d0=new Date(date);d0.setHours(0,0,0,0);const a=d0/1000,b=a+86400;let tot=0,mx=0,n=0;h.time.forEach((tm,i)=>{if(tm<a||tm>=b)return;n++;const v=+h[f][i]||0;tot+=v;mx=Math.max(mx,v)});return n>=12?{tot,mx}:null}
+function dayRain(k,date,f='precipitation'){if(data.source==='sample')return null;const D=evLoad(k),h=D&&D.h;if(!h||!h[f])return null;const d0=new Date(date);d0.setHours(0,0,0,0);const a=d0/1000,b=a+86400;let tot=0,mx=0,n=0;h.time.forEach((tm,i)=>{if(tm<a||tm>=b)return;n++;const v=+h[f][i]||0;tot+=v;mx=Math.max(mx,v)});return n>=12?{tot,mx}:null}
 /* How hard the rain or snow looks in the sky picture: 1 light, 2 moderate, 3 heavy. Rain days use the forecast amount when the city's hourly forecast has it (1" or 0.3"/hour heavy, 0.25" or 0.1"/hour moderate), else the weather code */
 function skyLvl(day,k){const c=+day.code;/* snow: the day's snow amount on the card (so the picture matches the label) and the snowiest hour: 6" or 1"/hour heavy, 2" or 0.5"/hour moderate */
   if(iconKind(c)==='snow'||day.snow>0){const S=k&&day.date?dayRain(k,day.date,'snowfall'):null,tot=day.snow!=null?+day.snow:S?S.tot:null,mx=S?S.mx:0;if(tot!=null&&(tot>0||S))return tot>=6||mx>=1?3:tot>=2||mx>=.5?2:1}
@@ -1742,7 +1742,7 @@ function skyLayers(kind,w,h,lvl=2){const key=kind+'|'+lvl+'|'+Math.round(w)+'x'+
   const pel=kind==='sleet'?Array.from({length:[0,45,90,150][lvl]},()=>[rnd(),rnd(),.8+rnd()*.5,.8+rnd()*.6]):[];
   /* freezing rain: icicles along the top edge that grow while the scene is up */
   const icl=kind==='ice'?Array.from({length:Math.max(5,Math.round(w/14))},(_,k)=>[(k+.2+rnd()*.6)/Math.max(5,Math.round(w/14)),.35+rnd()*.65,rnd()]):[];
-  const flakes=kind==='snow'?Array.from({length:Math.round((kind==='snow'?[0,60,170,520][lvl]:[0,25,45,80][lvl])*dens)},()=>[rnd(),rnd(),(.7+rnd()*2.4)*(kind==='snow'?[1,.8,1,1.4][lvl]:1),rnd()*6.28]):[];
+  const flakes=kind==='snow'?Array.from({length:Math.round((kind==='snow'?[0,60,170,520][lvl]:[0,25,45,80][lvl])*dens)},()=>[rnd(),rnd(),(.7+Math.pow(rnd(),3.2)*2.4)*(kind==='snow'?[1,.8,1,1.4][lvl]:1),rnd()*6.28]):[];
   const bolt=[];{let x=.62,y=.22;bolt.push([x,y]);for(let i=0;i<6;i++){x+=(rnd()-.5)*.14*h/w;y+=.11;bolt.push([x,y])}}
   return skyCache[key]={base,L,speed,drops,flakes,pel,icl,bolt,lvl}}
 /* Drawn weather icons for the flat look (show.settings.skyStyle 'icon', the default; 'painted' keeps the old painted skies):
@@ -1782,7 +1782,7 @@ function iconSky(g,kind,x,y,w,h,t,i=0,lvl=2,night=false,ms=null){g.save();g.begi
   g.restore()}
 function drawSky(g,kind,x,y,w,h,t,i,lvl=2,temp=null){if(iconSkyOn()){drawSky.lvl=lvl;iconSky(g,kind,x,y,w,h,t,i,lvl,false);if(temp){const hot=temp[1]>0,k=Math.abs(temp[1]),f=`800 ${Math.round(Math.min(22,w*.1))}px ${FF}`,tw=measure(g,temp[0],f)+24,th=Math.min(36,h*.13);g.fillStyle=hot?(k===2?'#d6281f':'#f07a12'):(k===2?'#5b2bd6':'#1c7fd6');g.fillRect(x+10,y+h-th-10,tw,th);text(g,temp[0],x+10+tw/2,y+h-10-th*.28,f,'#ffffff','center')}return}
   const S=skyLayers(kind,w,h,lvl),PH=skyPhoto(kind,false);g.save();g.beginPath();g.rect(x,y,w,h);g.clip();
-  if(PH&&drawPhotoSky(g,PH,x,y,w,h,t,i)){/* your photo stands in for the painted sky */}else{g.drawImage(S.base,x,y);
+  if(PH&&drawPhotoSky(g,PH,x,y,w,h,t,i)){/* your photo stands in for the painted sky */if(kind==='sun'&&PH===SKYP.def.sun)photoSun(g,x,y,w,h,t,i)}else{g.drawImage(S.base,x,y);
   if(kind==='sun'||kind==='msun'||kind==='partly'){const sx=x+w*.55,sy=y+h*.36,R=h*(kind==='partly'?.2:.24),p=g.createRadialGradient(sx,sy,h*.03,sx,sy,R);p.addColorStop(0,'rgba(255,253,240,.95)');p.addColorStop(.25,'rgba(255,248,220,.35)');p.addColorStop(1,'rgba(255,248,220,0)');g.fillStyle=p;g.beginPath();g.arc(sx,sy,R,0,7);g.fill();g.fillStyle='#fffdf4';g.beginPath();g.arc(sx,sy,h*.035,0,7);g.fill()}
   const LW=S.L.width,off=((t+i*7.3)*S.speed)%LW;g.drawImage(S.L,x-off,y);g.drawImage(S.L,x-off+LW,y)}
   if(kind==='cloud'&&!PH){const gx=x+w*.45,gy=y+h*.3,R=h*.45,gl=g.createRadialGradient(gx,gy,0,gx,gy,R);gl.addColorStop(0,'rgba(255,250,235,.45)');gl.addColorStop(.3,'rgba(255,248,230,.18)');gl.addColorStop(1,'rgba(255,248,230,0)');g.fillStyle=gl;g.fillRect(x,y,w,h);
@@ -1793,8 +1793,9 @@ function drawSky(g,kind,x,y,w,h,t,i,lvl=2,temp=null){if(iconSkyOn()){drawSky.lvl
       S.drops.forEach(([fx,fy,sp,z])=>{if(z<z0||z>=z1)return;const L=h*(.035+.11*z)*(fs/1.7),span=h+L*2,yy=y-L+((fy*span+t*h*fs*sp*(.75+.6*z))%span),xx=x+(((fx*1.25*w-(yy-y)*sl)%w)+w)%w;g.moveTo(xx,yy);g.lineTo(xx-L*sl,yy+L)});g.stroke()})}
   if(S.flakes.length){/* snow: a light whitening veil, small crisp flakes far away, big soft out-of-focus flakes up close; bigger flakes fall faster and sway more */
     g.fillStyle=`rgba(232,238,246,${[0,.06,.12,.3][S.lvl]})`;g.fillRect(x,y,w,h);if(S.lvl===3){const wv=g.createLinearGradient(0,y,0,y+h);wv.addColorStop(0,'rgba(240,244,250,0)');wv.addColorStop(1,'rgba(240,244,250,.28)');g.fillStyle=wv;g.fillRect(x,y,w,h)}
-    const sp0=[0,.07,.1,.19][S.lvl],spr=flakeSprite(),k=h>300?1.5:1;S.flakes.forEach(([fx,fy,r,ph])=>{const z=Math.min(1,(r-.7)/2.6),R=r*k*(.75+z*.45),yy=y-R*2+((fy*(h+R*4)+t*h*sp0*(.45+.9*z))%(h+R*4)),xx=x+((fx*w+Math.sin(t*(.8+z*.6)+ph)*(6+z*12)*k-(S.lvl===3?t*(26+z*40)*k:t*(3+z*5)))%w+w)%w;
-      if(z<.45){g.globalAlpha=.55+z*.6;g.fillStyle='#ffffff';g.beginPath();g.arc(xx,yy,Math.max(.8,R*.8),0,7);g.fill()}else{g.globalAlpha=.55+z*.3;g.drawImage(spr,xx-R*1.35,yy-R*1.35,R*2.7,R*2.7)}});g.globalAlpha=1}
+    const sp0=[0,.12,.16,.24][S.lvl],spr=flakeSprite(),k=h>300?1.5:1;S.flakes.forEach(([fx,fy,r,ph])=>{const z=Math.min(1,(r-.7)/2.6),R=r*k*(.7+z*.4),vy=h*sp0*(.5+.9*z),vx=-(S.lvl===3?(30+z*46)*k:(3+z*6)),yy=y-R*2+((fy*(h+R*4)+t*vy)%(h+R*4)),xx=x+((fx*w+Math.sin(t*(.8+z*.6)+ph)*(4+z*9)*k+t*vx)%w+w)%w;
+      if(z<.4){g.globalAlpha=.45+z*.9;g.fillStyle='#ffffff';g.beginPath();g.arc(xx,yy,Math.max(.7,R*.7),0,7);g.fill()}
+      else{/* near flakes: soft, see-through, and smeared along the way they fall, the way a camera catches them */const sl=1+Math.min(1.6,Math.hypot(vx,vy)/(R*26));g.globalAlpha=.22+z*.26;g.save();g.translate(xx,yy);g.rotate(Math.atan2(vy,vx));g.drawImage(spr,-R*.95*sl,-R*.95,R*1.9*sl,R*1.9);g.restore()}});g.globalAlpha=1}
   if(S.pel&&S.pel.length){const gy=y+h*.95,r0=Math.max(1.3,h*.011);g.fillStyle='rgba(235,243,255,.95)';S.pel.forEach(([fx,ph,sp,sz])=>{const u=(t*sp*.9+ph*1.4)%1.4;let yy,xx=x+fx*w,a=1;
       if(u<1){yy=y-h*.05+u*(gy-y+h*.05);xx-=u*h*.06}else{const b=(u-1)/.4;xx-=h*.06-b*h*.03*(fx>.5?1:-1);if(b<.6){const q=b/.6;yy=gy-4*h*.07*q*(1-q)}else{const q=(b-.6)/.4;yy=gy-4*h*.025*q*(1-q);a=1-q}}
       g.globalAlpha=a;g.beginPath();g.arc(xx,yy,r0*sz,0,7);g.fill()});g.globalAlpha=1}
@@ -1838,7 +1839,7 @@ function flatTitleBar(g,title,sub,t){const p=ease(t/.5);if(p<=0)return;const x=6
   text(g,title.toUpperCase(),tx,y+h/2+tf*.36,`800 ${tf}px ${FF}`,ink,'left','alphabetic',0);if(subU&&!BI)text(g,subU,x+w-40,y+h/2+sf*.36,`700 ${sf}px ${FF}`,ink2,'right','alphabetic',1);g.restore()}
 /* ---------- Flat look extras: hourly details per day, normals, smart wording, and the day panel scene ---------- */
 /* Per-day details from the city's hourly forecast: strongest gust, when rain or snow falls, and the main kind of precip */
-function dayDetail(k,date){const D=evLoad(k),h=(D&&D.h)||(show.settings.forecastSource==='nws'&&nws.hr[k]?{time:[]}:null);if(!h)return null;const d0=new Date(date);d0.setHours(0,0,0,0);const a=d0/1000,b=a+86400;let gust=0,parts={am:0,pm:0,eve:0,night:0},snow=0,rain=0,storm=0,n=0;
+function dayDetail(k,date){if(data.source==='sample')return null;const D=evLoad(k),h=(D&&D.h)||(show.settings.forecastSource==='nws'&&nws.hr[k]?{time:[]}:null);if(!h)return null;const d0=new Date(date);d0.setHours(0,0,0,0);const a=d0/1000,b=a+86400;let gust=0,parts={am:0,pm:0,eve:0,night:0},snow=0,rain=0,storm=0,n=0;
   h.time.forEach((tm,i)=>{if(tm<a||tm>=b)return;n++;gust=Math.max(gust,h.wind_gusts_10m[i]||0);const c=+h.weather_code[i],p=h.precipitation_probability[i]||0,wet=(c>=51&&c<=67)||(c>=71&&c<=86)||c>=95;if(wet&&p>=40){const hr=new Date(tm*1000).getHours();parts[hr<6?'night':hr<12?'am':hr<18?'pm':'eve']++;if((c>=71&&c<=77)||c===85||c===86)snow++;else if(c>=95)storm++;else rain++}});
   const NH=show.settings.forecastSource==='nws'&&nws.hr[k];if(NH){// NWS forecast: timing from the NWS hour by hour, so the wording matches the NWS chances
     let m=0,P2={am:0,pm:0,eve:0,night:0},sn=0,rn=0,st=0;NH.time.forEach((tm,i)=>{if(tm<a||tm>=b)return;m++;const w=NH.wx[i].toLowerCase();if(NH.pop[i]>=40&&/rain|shower|drizzle|snow|flurr|sleet|freezing|thunder|storm/.test(w)){const hr=new Date(tm*1000).getHours();P2[hr<6?'night':hr<12?'am':hr<18?'pm':'eve']++;if(/thunder|storm/.test(w))st++;else if(/snow|flurr/.test(w))sn++;else rn++}});
@@ -6845,6 +6846,11 @@ SKY_SLOTS.forEach(([k])=>skyLoad(k));
 function skyPhoto(kind,night){const k=kind==='sleet'?'ice':kind;if(night&&!['sun','msun','partly','mcloud','cloud'].includes(k))return null;const key=night?(['sun','msun','partly'].includes(k)?'nclear':'ncloud'):k;let e=SKYP.el[key];if(!e){let on=true;try{on=show.settings.skyPhotos!==false}catch(_){}e=on?SKYP.def[key]:null}if(!e)return null;if(e.v&&e.v.readyState<2)return null;return e}
 /* soft, slightly out-of-focus snowflake used for the near flakes */
 function flakeSprite(){if(flakeSprite.c)return flakeSprite.c;const c=document.createElement('canvas');c.width=c.height=32;const q=c.getContext('2d'),gr=q.createRadialGradient(16,16,0,16,16,16);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.35,'rgba(255,255,255,.85)');gr.addColorStop(.7,'rgba(255,255,255,.25)');gr.addColorStop(1,'rgba(255,255,255,0)');q.fillStyle=gr;q.fillRect(0,0,32,32);return flakeSprite.c=c}
+/* the sun over the built-in sunny photo: it sits high in the panel and stays put while the cirrus drifts past, a bright core with a wide warm glow and faint rays, blended like light */
+function photoSun(g,x,y,w,h,t,i){const m=Math.min(w,h),sx=x+w*.3,sy=y+h*.2,R=m*.62;g.save();g.globalCompositeOperation='screen';
+  let p=g.createRadialGradient(sx,sy,0,sx,sy,R);p.addColorStop(0,'rgba(255,250,232,.9)');p.addColorStop(.08,'rgba(255,246,220,.55)');p.addColorStop(.3,'rgba(255,236,200,.16)');p.addColorStop(1,'rgba(255,236,200,0)');g.fillStyle=p;g.fillRect(x,y,w,h);
+  g.translate(sx,sy);g.rotate(t*.02+i);for(let k=0;k<18;k++){g.rotate(Math.PI/9+(k%3)*.05);const L=m*(.14+((k*7)%5)*.05),q=g.createLinearGradient(0,0,L,0);q.addColorStop(0,'rgba(255,250,235,.1)');q.addColorStop(1,'rgba(255,250,235,0)');g.fillStyle=q;g.beginPath();g.moveTo(0,-m*.006);g.lineTo(L,0);g.lineTo(0,m*.006);g.fill()}
+  g.restore();g.save();p=g.createRadialGradient(sx,sy,0,sx,sy,m*.07);p.addColorStop(0,'#ffffff');p.addColorStop(.55,'rgba(255,255,250,.97)');p.addColorStop(1,'rgba(255,252,240,0)');g.fillStyle=p;g.beginPath();g.arc(sx,sy,m*.07,0,7);g.fill();g.restore()}
 /* a photo made to repeat side by side without a seam: its last 18% is faded over its first 18%, so the right edge flows into the left */
 function photoTile(e){if(e.tile)return e.tile;const src=e.i,W=src.width,H=src.height,ov=Math.round(W*.18),P=W-ov,c=document.createElement('canvas');c.width=P;c.height=H;const q=c.getContext('2d');
   q.drawImage(src,0,0,P,H,0,0,P,H);const o=document.createElement('canvas');o.width=ov;o.height=H;const oq=o.getContext('2d');oq.drawImage(src,P,0,ov,H,0,0,ov,H);oq.globalCompositeOperation='destination-in';const gr=oq.createLinearGradient(0,0,ov,0);gr.addColorStop(0,'rgba(0,0,0,1)');gr.addColorStop(1,'rgba(0,0,0,0)');oq.fillStyle=gr;oq.fillRect(0,0,ov,H);q.drawImage(o,0,0);return e.tile=c}
