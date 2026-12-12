@@ -263,7 +263,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-12 · 355</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-12 · 356</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -6845,12 +6845,16 @@ SKY_SLOTS.forEach(([k])=>skyLoad(k));
 function skyPhoto(kind,night){const k=kind==='sleet'?'ice':kind;if(night&&!['sun','msun','partly','mcloud','cloud'].includes(k))return null;const key=night?(['sun','msun','partly'].includes(k)?'nclear':'ncloud'):k;let e=SKYP.el[key];if(!e){let on=true;try{on=show.settings.skyPhotos!==false}catch(_){}e=on?SKYP.def[key]:null}if(!e)return null;if(e.v&&e.v.readyState<2)return null;return e}
 /* soft, slightly out-of-focus snowflake used for the near flakes */
 function flakeSprite(){if(flakeSprite.c)return flakeSprite.c;const c=document.createElement('canvas');c.width=c.height=32;const q=c.getContext('2d'),gr=q.createRadialGradient(16,16,0,16,16,16);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.35,'rgba(255,255,255,.85)');gr.addColorStop(.7,'rgba(255,255,255,.25)');gr.addColorStop(1,'rgba(255,255,255,0)');q.fillStyle=gr;q.fillRect(0,0,32,32);return flakeSprite.c=c}
+/* a photo made to repeat side by side without a seam: its last 18% is faded over its first 18%, so the right edge flows into the left */
+function photoTile(e){if(e.tile)return e.tile;const src=e.i,W=src.width,H=src.height,ov=Math.round(W*.18),P=W-ov,c=document.createElement('canvas');c.width=P;c.height=H;const q=c.getContext('2d');
+  q.drawImage(src,0,0,P,H,0,0,P,H);const o=document.createElement('canvas');o.width=ov;o.height=H;const oq=o.getContext('2d');oq.drawImage(src,P,0,ov,H,0,0,ov,H);oq.globalCompositeOperation='destination-in';const gr=oq.createLinearGradient(0,0,ov,0);gr.addColorStop(0,'rgba(0,0,0,1)');gr.addColorStop(1,'rgba(0,0,0,0)');oq.fillStyle=gr;oq.fillRect(0,0,ov,H);q.drawImage(o,0,0);return e.tile=c}
 function drawPhotoSky(g,e,x,y,w,h,t,i){const src=e.v||e.i,sw=e.v?e.v.videoWidth:src.width,sh=e.v?e.v.videoHeight:src.height;if(!sw||!sh)return false;
   const z=e.v?1:1.14+.04*Math.sin(t*.08+i),sc=Math.max(w/sw,h/sh)*z,dw=sw*sc,dh=sh*sc,oy=(dh-h)*(.5+.2*Math.sin(t*.06+i*1.7));
   g.save();g.beginPath();g.rect(x,y,w,h);g.clip();
   if(e.v)g.drawImage(src,x-(dw-w)/2,y-oy,dw,dh);
-  else{/* clouds move right to left: the photo scrolls left without end, every other copy mirrored so the joins line up */
-    const off=((t*h*.04+i*dw*.37)%(dw*2)+dw*2)%(dw*2);for(let k=0;k<3;k++){const px=x-off+k*dw;if(px>x+w||px+dw<x)continue;if(k%2){g.save();g.translate(px+dw,0);g.scale(-1,1);g.drawImage(src,0,y-oy,dw,dh);g.restore()}else g.drawImage(src,px,y-oy,dw,dh)}}
+  else{/* clouds move right to left: the photo scrolls left without end over a seamless copy of itself (photoTile() blends its right edge into its left),
+       tiles snapped to whole pixels and overlapped by one so no gap ever shows */
+    const T=photoTile(e),tw=T.width*sc,off=((t*h*.04+i*tw*.37)%tw+tw)%tw;for(let k=0;k*tw<w+tw;k++){const px=Math.floor(x-off+k*tw);if(px>x+w)break;g.drawImage(T,px,Math.floor(y-oy),Math.ceil(tw)+1,Math.ceil(dh)+1)}}
   g.restore();return true}
 const sndDB=()=>new Promise((ok,no)=>{const q=indexedDB.open('wgs-media',1);q.onupgradeneeded=()=>q.result.createObjectStore('audio');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
 async function sndGet(slot){try{const db=await sndDB();return await new Promise(ok=>{const q=db.transaction('audio').objectStore('audio').get(slot);q.onsuccess=()=>ok(q.result||null);q.onerror=()=>ok(null)})}catch(e){return null}}
