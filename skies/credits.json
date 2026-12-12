@@ -12,10 +12,10 @@
   "url": "https://commons.wikimedia.org/wiki/File:BlueSkyWhiteClouds6.jpg"
  },
  "partly": {
-  "title": "File:-BLMcareers (21804861932).jpg",
-  "author": "Bureau of Land Management",
-  "license": "Public domain",
-  "url": "https://commons.wikimedia.org/wiki/File:-BLMcareers_(21804861932).jpg"
+  "title": "File:BlueSkyWhiteClouds5.jpg",
+  "author": "Raysonho @ Open Grid Scheduler / Grid Engine",
+  "license": "CC0",
+  "url": "https://commons.wikimedia.org/wiki/File:BlueSkyWhiteClouds5.jpg"
  },
  "mcloud": {
   "title": "File:BlueSkyWhiteClouds7.jpg",
@@ -70,5 +70,29 @@
   "author": "Adelin Preda adelinpreda",
   "license": "CC0",
   "url": "https://commons.wikimedia.org/wiki/File:Adelin_Preda_2017_(Unsplash).jpg"
+ },
+ "showers": {
+  "title": "File:Brecon Beacons field (Unsplash).jpg",
+  "author": "Tom Rickhuss tomrickhuss",
+  "license": "CC0",
+  "url": "https://commons.wikimedia.org/wiki/File:Brecon_Beacons_field_(Unsplash).jpg"
+ },
+ "msun2": {
+  "title": "File:Colli Albani.jpg",
+  "author": "Deblu68",
+  "license": "Public domain",
+  "url": "https://commons.wikimedia.org/wiki/File:Colli_Albani.jpg"
+ },
+ "msun3": {
+  "title": "File:Alberta clouds 044.jpg",
+  "author": "",
+  "license": "Public domain",
+  "url": "https://commons.wikimedia.org/wiki/File:Alberta_clouds_044.jpg"
+ },
+ "partly2": {
+  "title": "File:BlueSkyWhiteClouds2.jpg",
+  "author": "Raysonho @ Open Grid Scheduler / Grid Engine",
+  "license": "CC0",
+  "url": "https://commons.wikimedia.org/wiki/File:BlueSkyWhiteClouds2.jpg"
  }
 }
