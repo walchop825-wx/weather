@@ -263,7 +263,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-12 · 349</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-12 · 350</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -1688,7 +1688,7 @@ function skyLayers(kind,w,h,lvl=2){const key=kind+'|'+lvl+'|'+Math.round(w)+'x'+
   const vn=(x,y,P,o)=>{const ix=Math.floor(x),iy=Math.floor(y),fx=x-ix,fy=y-iy,u=fx*fx*fx*(fx*(fx*6-15)+10),v=fy*fy*fy*(fy*(fy*6-15)+10),a=((ix%P)+P)%P,b=(a+1)%P,h00=hs(a,iy,o),h10=hs(b,iy,o),h01=hs(a,iy+1,o),h11=hs(b,iy+1,o);return h00+(h10-h00)*u+(h01-h00)*v+(h00-h10-h01+h11)*u*v};
   const P0g=1,fbm=(x,y,P,oct)=>{let t=0,a=.5,f=1,n=0;for(let o=0;o<oct;o++){t+=a*vn(x*f+o*.37*P*f/P0g,y*f+o*.61,P*f,o);n+=a;a*=.5;f*=2}return t/n};
   /* per kind: cells across the layer, vertical squash, coverage threshold, edge softness, lit and shaded colors, overcast or not */
-  const CK={msun:[7,1,.565,.07,[255,255,255],[150,166,192],0,1],partly:[6,1,.53,.08,[255,255,255],[146,160,186],0,1],mcloud:[6,1,.45,.1,[250,251,253],[132,146,170],0,1],
+  const CK={msun:[7,1,.565,.07,[255,254,250],[128,142,168],0,1],partly:[6,1,.53,.08,[255,254,250],[124,138,164],0,1],mcloud:[6,1,.45,.1,[250,250,248],[112,124,148],0,1],
     cloud:[5,.8,.3,.3,[212,218,228],[118,128,145],1,1],rain:[5,.8,.28,.3,[150,158,172],[70,79,96],1,1],ice:[5,.8,.28,.3,[172,180,194],[92,101,118],1,1],sleet:[5,.8,.28,.3,[165,173,188],[88,97,114],1,1],snow:[5,.8,.3,.3,[214,219,228],[146,156,172],1,1],storm:[4,.8,.25,.3,[100,106,122],[30,34,46],1,1],
     fog:[4,.18,.3,.5,[236,239,243],[200,206,214],1,.6]}[kind];
   /* cloud spots for fair-weather skies, kept inside the frame: [x, y, size] in layer pixels */
@@ -1700,10 +1700,29 @@ function skyLayers(kind,w,h,lvl=2){const key=kind+'|'+lvl+'|'+Math.round(w)+'x'+
         d=cov+(m*.5)+(d-.5)*.55}
       F[y*LW+x]=d}}
     const img=c2.createImageData(LW,HH),D=img.data,dk=wet?(lvl-2)*.12:0;
-    for(let y=0;y<HH;y++)for(let x=0;x<LW;x++){const d=F[(y+ly)*LW+x],up=G[y*LW+x]-G[(y+ly)*LW+x]+d,e=(d-cov)/soft,a0=ovc?Math.min(1,.7+e*.3):e<=0?0:e>=1?1:e*e*(3-2*e);if(a0<=0)continue;
+    if(!ovc&&CB.length){/* cumulus built from billowing lobes: each lobe is a lit sphere (bright toward the sun, shaded away from it),
+         the front-most lobe wins each pixel, noise roughens the outlines, and every cloud is cut flat and grayer along its base */
+      const LO=[];CB.forEach(([bx,by,bs],ci)=>{const S=bs*h,base=by+S*.42,add=(lx,lyy,r)=>LO.push([lx,lyy,r,base,S,ci]);
+        for(let k=0;k<4;k++){const r=S*(.34+rnd()*.14);add(bx+(k-1.5)*S*.52+(rnd()-.5)*S*.15,base-r*.5,r)}
+        for(let k=0;k<3;k++){const r=S*(.36+rnd()*.16);add(bx+(k-1)*S*.5+(rnd()-.5)*S*.2,base-r-S*.12,r)}
+        {const r=S*(.3+rnd()*.12);add(bx+(rnd()-.5)*S*.5,by-S*.42,r)}
+        for(let k=0;k<16;k++){const a=Math.PI*(.04+.92*rnd()),r=S*(.1+rnd()*.14),rad=S*(.7+rnd()*.32);add(bx-Math.cos(a)*rad*1.25,base-S*.25-Math.sin(a)*rad*.85,r)}});
+      /* one soft height field: lobes blended with a smooth maximum (no creases), roughened by noise, then lit from its slopes */
+      const Lx=-.42,Ly=-.7,Lz=.58,lm=Math.hypot(Lx,Ly,Lz),Hm=new Float32Array(LW*HH),Bm=new Float32Array(LW*HH),Sm=new Float32Array(LW*HH),Cm=new Int16Array(LW*HH).fill(-1);
+      /* each cloud gets its own surface; where clouds overlap, the one standing out more (lower and nearer) is in front */
+      const NC=CB.length,sums=new Float64Array(NC);
+      for(let y=0;y<HH;y++)for(let x=0;x<LW;x++){sums.fill(0);let any=false;
+        for(const o of LO){let dx=x-o[0];dx-=LW*Math.round(dx/LW);const dy=y-o[1],r=o[2];if(Math.abs(dx)>r||Math.abs(dy)>r||y>o[3]+2)continue;const q=(dx*dx+dy*dy)/(r*r);if(q>=1)continue;sums[o[5]]+=Math.exp(r*Math.sqrt(1-q)/(o[4]*.07));any=true}
+        if(!any)continue;let bH=0,bc=-1;const n=F[(y+ly)*LW+x];
+        for(let c=0;c<NC;c++){if(!sums[c])continue;const S0=CB[c][2]*h,B0=CB[c][1]+S0*.42;let H=S0*.07*Math.log(sums[c])+(n-.5)*S0*.22;if(y>B0)H*=Math.max(0,1-(y-B0)/2);const pri=H+B0*.5;if(H>0&&(bc<0||pri>bH)){bH=pri;bc=c;Hm[y*LW+x]=H;Sm[y*LW+x]=S0;Bm[y*LW+x]=B0;Cm[y*LW+x]=c}}}
+      for(let y=1;y<HH-1;y++)for(let x=0;x<LW;x++){const id=y*LW+x,H=Hm[id];if(H<=0)continue;const S0=Sm[id],xl=x?id-1:id+LW-1,xr=x<LW-1?id+1:id-LW+1;
+        const c0=Cm[id],hv=j=>Cm[j]===c0||Hm[j]<=0?Hm[j]:H;let nx=-(hv(xr)-hv(xl))*.5,ny=-(hv(id+LW)-hv(id-LW))*.5,nz=1;const nl=Math.hypot(nx,ny,nz);let dif=(nx*Lx+ny*Ly+nz*Lz)/(nl*lm);dif=dif<0?0:dif;
+        let sh=.18+.95*dif;const bz=(y-(Bm[id]-S0*.6))/(S0*.6);if(bz>0)sh*=1-.4*Math.min(1,bz);sh=sh<0?0:sh>1?1:sh;
+        const a=Math.min(1,H/(S0*.05)),k=id*4;D[k]=shd[0]+(lit[0]-shd[0])*sh;D[k+1]=shd[1]+(lit[1]-shd[1])*sh;D[k+2]=shd[2]+(lit[2]-shd[2])*sh;D[k+3]=255*a*amax}}
+    else for(let y=0;y<HH;y++)for(let x=0;x<LW;x++){const d=F[(y+ly)*LW+x],up=G[y*LW+x]-G[(y+ly)*LW+x]+d,e=(d-cov)/soft,a0=ovc?Math.min(1,.7+e*.3):e<=0?0:e>=1?1:e*e*(3-2*e);if(a0<=0)continue;
       let sh=ovc?.62+(up-d)*3-(y/h)*.3+(d-cov)*.6:.55+(up-d)*5+(d-cov)*1.2;sh=sh<0?0:sh>1?1:sh;const k=(y*LW+x)*4,m=1-dk;
       D[k]=(shd[0]+(lit[0]-shd[0])*sh)*m;D[k+1]=(shd[1]+(lit[1]-shd[1])*sh)*m;D[k+2]=(shd[2]+(lit[2]-shd[2])*sh)*m;D[k+3]=255*a0*amax}
-    {const tc=mk(LW,HH);tc.getContext('2d').putImageData(img,0,0);c2.filter='blur(0.7px)';c2.drawImage(tc,0,0);c2.drawImage(tc,-LW,0);c2.drawImage(tc,LW,0);c2.filter='none'}
+    {const tc=mk(LW,HH);tc.getContext('2d').putImageData(img,0,0);c2.filter=ovc?'blur(0.7px)':'blur(0.35px)';c2.drawImage(tc,0,0);c2.drawImage(tc,-LW,0);c2.drawImage(tc,LW,0);c2.filter='none'}
     // rain shafts: soft gray curtains hanging below the cloud deck, moving with it
     if(kind==='rain'||kind==='storm'||kind==='ice'){const sim=c2.createImageData(LW,HH),S2=sim.data,col=kind==='storm'?[40,46,60]:[90,100,118],str=[0,.22,.32,.45][lvl]+(kind==='storm'?.1:0);
       for(let y=Math.round(h*.35);y<HH;y++){const fy=(y-h*.35)/(h*.65);for(let x=0;x<LW;x++){const v=fbm(x/(cell*.35)+.5,y/(cell*4),Math.round(P0/.35),3),a=Math.max(0,v-.45)*2.2*str*Math.min(1,fy*3);if(a<=0)continue;const k=(y*LW+x)*4;S2[k]=col[0];S2[k+1]=col[1];S2[k+2]=col[2];S2[k+3]=Math.min(255,a*255)}}
