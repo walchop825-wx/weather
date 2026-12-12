@@ -263,7 +263,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-12 · 365</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-12 · 366</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -1794,7 +1794,7 @@ function drawSky(g,kind,x,y,w,h,t,i,lvl=2,temp=null,vi=null){let pk=kind;if(kind
   if(kind==='storm'){/* storm skies run dark and heavy: a deep blue-black lid up top easing toward the horizon */const dk=g.createLinearGradient(0,y,0,y+h);dk.addColorStop(0,'rgba(8,12,26,.62)');dk.addColorStop(.55,'rgba(14,20,36,.38)');dk.addColorStop(1,'rgba(20,26,40,.22)');g.fillStyle=dk;g.fillRect(x,y,w,h)}
   if(S.drops.length){/* rain: a soft veil that mutes the sky, then streaks with depth (far ones short and faint, near ones long and brighter), all slanting with the wind */
     g.fillStyle=`rgba(150,160,176,${[0,.07,.12,.18][S.lvl]-(kind==='storm'?.03:0)})`;g.fillRect(x,y,w,h);
-    const fs=[0,1.3,1.7,2.3][S.lvl],sl=.2;[[0,.55,.65,.16],[.55,1.01,1.5,.42]].forEach(([z0,z1,lw,al])=>{g.strokeStyle=kind==='ice'?`rgba(214,232,252,${al})`:`rgba(222,230,242,${al})`;g.lineWidth=lw*(h>300?1.4:1);g.lineCap='round';g.beginPath();
+    const fs=[0,1.3,1.7,2.3][S.lvl],sl=.2;const shw=pk==='showers';/* over the bright showers sky, light streaks vanish, so showers get darker, slightly thicker streaks */[[0,.55,.65,.16],[.55,1.01,1.5,.42]].forEach(([z0,z1,lw,al])=>{g.strokeStyle=shw?`rgba(58,72,92,${al*1.25})`:kind==='ice'?`rgba(214,232,252,${al})`:`rgba(222,230,242,${al})`;g.lineWidth=lw*(h>300?1.4:1)*(shw?1.35:1);g.lineCap='round';g.beginPath();
       S.drops.forEach(([fx,fy,sp,z])=>{if(z<z0||z>=z1)return;const L=h*(.035+.11*z)*(fs/1.7),span=h+L*2,yy=y-L+((fy*span+t*h*fs*sp*(.75+.6*z))%span),xx=x+(((fx*1.25*w-(yy-y)*sl)%w)+w)%w;g.moveTo(xx,yy);g.lineTo(xx-L*sl,yy+L)});g.stroke()})}
   if(S.flakes.length){/* snow: a light whitening veil, small crisp flakes far away, big soft out-of-focus flakes up close; bigger flakes fall faster and sway more */
     g.fillStyle=`rgba(232,238,246,${[0,.06,.12,.3][S.lvl]})`;g.fillRect(x,y,w,h);if(S.lvl===3){const wv=g.createLinearGradient(0,y,0,y+h);wv.addColorStop(0,'rgba(240,244,250,0)');wv.addColorStop(1,'rgba(240,244,250,.28)');g.fillStyle=wv;g.fillRect(x,y,w,h)}
