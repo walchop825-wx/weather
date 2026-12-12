@@ -263,7 +263,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-12 · 356</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-12 · 357</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -6833,7 +6833,7 @@ const SND={ctx:null,buf:{},bed:null,bedGain:null,lastBrk:undefined,wasPlaying:fa
 const SKY_SLOTS=[['sun','Sunny'],['msun','Mostly sunny'],['partly','Partly cloudy'],['mcloud','Mostly cloudy'],['cloud','Cloudy'],['rain','Rain'],['storm','Storms'],['snow','Snow'],['ice','Freezing rain and sleet'],['fog','Fog'],['nclear','Clear night'],['ncloud','Cloudy night']];
 const SKYP={el:{},names:{},def:{}};
 /* built-in sky photos (public domain and CC0 photos from Wikimedia Commons, credits in skies/credits.json), served with the page from skies/ */
-SKY_SLOTS.forEach(([k])=>{const im=new Image();im.onload=()=>{SKYP.def[k]={i:im}};im.src='skies/'+k+'.jpg'});
+SKY_SLOTS.forEach(([k])=>{const im=new Image();im.onload=()=>{SKYP.def[k]={i:im,fix:k==='fog'}};im.src='skies/'+k+'.jpg'});
 const skyDB=()=>new Promise((ok,no)=>{const q=indexedDB.open('wgs-sky',1);q.onupgradeneeded=()=>q.result.createObjectStore('files');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
 async function skyGet(k){try{const db=await skyDB();return await new Promise(ok=>{const q=db.transaction('files').objectStore('files').get(k);q.onsuccess=()=>ok(q.result||null);q.onerror=()=>ok(null)})}catch(e){return null}}
 async function skyPut(k,v){const db=await skyDB();await new Promise(ok=>{const tx=db.transaction('files','readwrite');v?tx.objectStore('files').put(v,k):tx.objectStore('files').delete(k);tx.oncomplete=ok;tx.onerror=ok})}
@@ -6851,7 +6851,7 @@ function photoTile(e){if(e.tile)return e.tile;const src=e.i,W=src.width,H=src.he
 function drawPhotoSky(g,e,x,y,w,h,t,i){const src=e.v||e.i,sw=e.v?e.v.videoWidth:src.width,sh=e.v?e.v.videoHeight:src.height;if(!sw||!sh)return false;
   const z=e.v?1:1.14+.04*Math.sin(t*.08+i),sc=Math.max(w/sw,h/sh)*z,dw=sw*sc,dh=sh*sc,oy=(dh-h)*(.5+.2*Math.sin(t*.06+i*1.7));
   g.save();g.beginPath();g.rect(x,y,w,h);g.clip();
-  if(e.v)g.drawImage(src,x-(dw-w)/2,y-oy,dw,dh);
+  if(e.v||e.fix)g.drawImage(src,x-(dw-w)/2,y-oy,dw,dh);/* video and the fog photo (trees in it) hold still, with only the slow drift and zoom */
   else{/* clouds move right to left: the photo scrolls left without end over a seamless copy of itself (photoTile() blends its right edge into its left),
        tiles snapped to whole pixels and overlapped by one so no gap ever shows */
     const T=photoTile(e),tw=T.width*sc,off=((t*h*.04+i*tw*.37)%tw+tw)%tw;for(let k=0;k*tw<w+tw;k++){const px=Math.floor(x-off+k*tw);if(px>x+w)break;g.drawImage(T,px,Math.floor(y-oy),Math.ceil(tw)+1,Math.ceil(dh)+1)}}
