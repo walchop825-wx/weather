@@ -263,7 +263,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-12 · 366</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-12 · 367</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -1793,6 +1793,7 @@ function drawSky(g,kind,x,y,w,h,t,i,lvl=2,temp=null,vi=null){let pk=kind;if(kind
     const hz=g.createLinearGradient(0,y+h*.78,0,y+h);hz.addColorStop(0,'rgba(255,214,150,0)');hz.addColorStop(1,'rgba(255,214,150,.38)');g.fillStyle=hz;g.fillRect(x,y+h*.78,w,h*.22)}
   if(kind==='storm'){/* storm skies run dark and heavy: a deep blue-black lid up top easing toward the horizon */const dk=g.createLinearGradient(0,y,0,y+h);dk.addColorStop(0,'rgba(8,12,26,.62)');dk.addColorStop(.55,'rgba(14,20,36,.38)');dk.addColorStop(1,'rgba(20,26,40,.22)');g.fillStyle=dk;g.fillRect(x,y,w,h)}
   if(S.drops.length){/* rain: a soft veil that mutes the sky, then streaks with depth (far ones short and faint, near ones long and brighter), all slanting with the wind */
+    if(kind==='rain'&&pk!=='showers'&&PH){/* a steady rain day darkens the photo, more for heavier rain, so it always reads darker than a showers day (TVs brighten grays) */g.fillStyle=`rgba(24,32,46,${[0,.22,.32,.42][S.lvl]})`;g.fillRect(x,y,w,h)}
     g.fillStyle=`rgba(150,160,176,${[0,.07,.12,.18][S.lvl]-(kind==='storm'?.03:0)})`;g.fillRect(x,y,w,h);
     const fs=[0,1.3,1.7,2.3][S.lvl],sl=.2;const shw=pk==='showers';/* over the bright showers sky, light streaks vanish, so showers get darker, slightly thicker streaks */[[0,.55,.65,.16],[.55,1.01,1.5,.42]].forEach(([z0,z1,lw,al])=>{g.strokeStyle=shw?`rgba(58,72,92,${al*1.25})`:kind==='ice'?`rgba(214,232,252,${al})`:`rgba(222,230,242,${al})`;g.lineWidth=lw*(h>300?1.4:1)*(shw?1.35:1);g.lineCap='round';g.beginPath();
       S.drops.forEach(([fx,fy,sp,z])=>{if(z<z0||z>=z1)return;const L=h*(.035+.11*z)*(fs/1.7),span=h+L*2,yy=y-L+((fy*span+t*h*fs*sp*(.75+.6*z))%span),xx=x+(((fx*1.25*w-(yy-y)*sl)%w)+w)%w;g.moveTo(xx,yy);g.lineTo(xx-L*sl,yy+L)});g.stroke()})}
@@ -6874,10 +6875,10 @@ function drawPhotoSky(g,e,x,y,w,h,t,i,sun=0){const src=e.v||e.i,sw=e.v?e.v.video
   if(e.v||e.fix)g.drawImage(src,x-(dw-w)/2,y-oy,dw,dh);/* video and the fog photo (trees in it) hold still, with only the slow drift and zoom */
   else{/* clouds move right to left: the photo scrolls left without end over a seamless copy of itself (photoTile() blends its right edge into its left),
        tiles snapped to whole pixels and overlapped by one so no gap ever shows */
-    const T=photoTile(e),tw=T.width*sc,off=((t*h*.04+i*tw*.37)%tw+tw)%tw,tiles=[];for(let k=0;k*tw<w+tw;k++){const px=Math.floor(x-off+k*tw);if(px>x+w)break;tiles.push(px);g.drawImage(T,px,Math.floor(y-oy),Math.ceil(tw)+1,Math.ceil(dh)+1)}
+    const T=photoTile(e),tw=T.width*sc,off=((t*h*.04+i*tw*.37)%tw+tw)%tw,tiles=[];for(let k=0;k*tw<w+tw;k++){const px=x-off+k*tw;if(px>x+w)break;tiles.push(px);g.drawImage(T,px,y-oy,tw+1,dh+1)}/* sub-pixel positions so the drift is smooth (whole-pixel steps judder at this slow speed); each tile is drawn 1 px wider, so the overlap hides the seam */
     if(sun){/* the sun on mostly sunny and partly cloudy: it stays put and the clouds drift in front of it. A faint glow lights the nearby clouds; the sun itself shows only where the photo is blue sky (skyMask()), so a passing cloud hides it */
       const R=Math.min(w,h)*sun,sx=x+w*.3,sy=y+h*.2;g.save();g.globalCompositeOperation='screen';let p=g.createRadialGradient(sx,sy,0,sx,sy,R*.7);p.addColorStop(0,'rgba(255,248,228,.28)');p.addColorStop(1,'rgba(255,248,228,0)');g.fillStyle=p;g.fillRect(x,y,w,h);g.restore();
-      const C=sunBuf(w,h),q=C.getContext('2d');q.setTransform(1,0,0,1,0,0);q.globalCompositeOperation='source-over';q.clearRect(0,0,C.width,C.height);photoSun(q,0,0,w,h,t,i,sun);const M=skyMask(e);if(M){/* all mask tiles go into one buffer first: destination-in clears everything outside what it draws, so drawing tiles one by one would wipe the sun from all but the last */const B=sunBuf(w,h,1),bq=B.getContext('2d');bq.clearRect(0,0,B.width,B.height);tiles.forEach(px=>bq.drawImage(M,px-x,Math.floor(y-oy)-y,Math.ceil(tw)+1,Math.ceil(dh)+1));q.globalCompositeOperation='destination-in';q.drawImage(B,0,0)}else q.clearRect(0,0,C.width,C.height);
+      const C=sunBuf(w,h),q=C.getContext('2d');q.setTransform(1,0,0,1,0,0);q.globalCompositeOperation='source-over';q.clearRect(0,0,C.width,C.height);photoSun(q,0,0,w,h,t,i,sun);const M=skyMask(e);if(M){/* all mask tiles go into one buffer first: destination-in clears everything outside what it draws, so drawing tiles one by one would wipe the sun from all but the last */const B=sunBuf(w,h,1),bq=B.getContext('2d');bq.clearRect(0,0,B.width,B.height);tiles.forEach(px=>bq.drawImage(M,px-x,-oy,tw+1,dh+1));q.globalCompositeOperation='destination-in';q.drawImage(B,0,0)}else q.clearRect(0,0,C.width,C.height);
       g.save();g.globalCompositeOperation='screen';g.drawImage(C,0,0,Math.ceil(w),Math.ceil(h),x,y,Math.ceil(w),Math.ceil(h));g.restore()}}
   g.restore();return true}
 /* where a sky photo is open blue sky (1) or cloud (0): blue clearly stronger than red; white and gray cloud read as 0. Same size as photoTile(), softened a little */
