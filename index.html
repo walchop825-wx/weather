@@ -263,7 +263,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-12 · 363</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-12 · 364</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -1786,7 +1786,7 @@ function iconSky(g,kind,x,y,w,h,t,i=0,lvl=2,night=false,ms=null){g.save();g.begi
   g.restore()}
 function drawSky(g,kind,x,y,w,h,t,i,lvl=2,temp=null){let pk=kind;if(kind==='showers')kind='rain';/* showers draw as rain over the lighter showers photo */if(iconSkyOn()){drawSky.lvl=lvl;iconSky(g,kind,x,y,w,h,t,i,lvl,false);if(temp){const hot=temp[1]>0,k=Math.abs(temp[1]),f=`800 ${Math.round(Math.min(22,w*.1))}px ${FF}`,tw=measure(g,temp[0],f)+24,th=Math.min(36,h*.13);g.fillStyle=hot?(k===2?'#d6281f':'#f07a12'):(k===2?'#5b2bd6':'#1c7fd6');g.fillRect(x+10,y+h-th-10,tw,th);text(g,temp[0],x+10+tw/2,y+h-10-th*.28,f,'#ffffff','center')}return}
   const S=skyLayers(kind,w,h,lvl),PH=skyPhoto(pk,false,i);g.save();g.beginPath();g.rect(x,y,w,h);g.clip();
-  if(PH&&drawPhotoSky(g,PH,x,y,w,h,t,i)){/* your photo stands in for the painted sky */if(kind==='sun'&&PH===SKYP.def.sun)photoSun(g,x,y,w,h,t,i)}else{g.drawImage(S.base,x,y);
+  if(PH&&drawPhotoSky(g,PH,x,y,w,h,t,i,(pk==='msun'||pk==='partly')&&Object.values(SKYP.def).includes(PH)?(pk==='msun'?.85:.75):0)){/* your photo stands in for the painted sky; the built-in mostly sunny and partly cloudy photos get the sun behind their clouds */if(kind==='sun'&&PH===SKYP.def.sun)photoSun(g,x,y,w,h,t,i)}else{g.drawImage(S.base,x,y);
   if(kind==='sun'||kind==='msun'||kind==='partly'){const sx=x+w*.55,sy=y+h*.36,R=h*(kind==='partly'?.2:.24),p=g.createRadialGradient(sx,sy,h*.03,sx,sy,R);p.addColorStop(0,'rgba(255,253,240,.95)');p.addColorStop(.25,'rgba(255,248,220,.35)');p.addColorStop(1,'rgba(255,248,220,0)');g.fillStyle=p;g.beginPath();g.arc(sx,sy,R,0,7);g.fill();g.fillStyle='#fffdf4';g.beginPath();g.arc(sx,sy,h*.035,0,7);g.fill()}
   const LW=S.L.width,off=((t+i*7.3)*S.speed)%LW;g.drawImage(S.L,x-off,y);g.drawImage(S.L,x-off+LW,y)}
   if(kind==='cloud'&&!PH){const gx=x+w*.45,gy=y+h*.3,R=h*.45,gl=g.createRadialGradient(gx,gy,0,gx,gy,R);gl.addColorStop(0,'rgba(255,250,235,.45)');gl.addColorStop(.3,'rgba(255,248,230,.18)');gl.addColorStop(1,'rgba(255,248,230,0)');g.fillStyle=gl;g.fillRect(x,y,w,h);
@@ -6860,21 +6860,29 @@ function skyPhoto(kind,night,i=0){let k=kind==='sleet'?'ice':kind;if(k==='shower
 /* soft, slightly out-of-focus snowflake used for the near flakes */
 function flakeSprite(){if(flakeSprite.c)return flakeSprite.c;const c=document.createElement('canvas');c.width=c.height=32;const q=c.getContext('2d'),gr=q.createRadialGradient(16,16,0,16,16,16);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.35,'rgba(255,255,255,.85)');gr.addColorStop(.7,'rgba(255,255,255,.25)');gr.addColorStop(1,'rgba(255,255,255,0)');q.fillStyle=gr;q.fillRect(0,0,32,32);return flakeSprite.c=c}
 /* the sun over the built-in sunny photo: it sits high in the panel and stays put while the cirrus drifts past, a bright core with a wide warm glow and faint rays, blended like light */
-function photoSun(g,x,y,w,h,t,i){const m=Math.min(w,h),sx=x+w*.3,sy=y+h*.2,R=m*.62;g.save();g.globalCompositeOperation='screen';
+function photoSun(g,x,y,w,h,t,i,k=1){const m=Math.min(w,h)*k,sx=x+w*.3,sy=y+h*.2,R=m*.62;g.save();g.globalCompositeOperation='screen';
   let p=g.createRadialGradient(sx,sy,0,sx,sy,R);p.addColorStop(0,'rgba(255,250,232,.9)');p.addColorStop(.08,'rgba(255,246,220,.55)');p.addColorStop(.3,'rgba(255,236,200,.16)');p.addColorStop(1,'rgba(255,236,200,0)');g.fillStyle=p;g.fillRect(x,y,w,h);
   g.translate(sx,sy);g.rotate(t*.02+i);for(let k=0;k<18;k++){g.rotate(Math.PI/9+(k%3)*.05);const L=m*(.14+((k*7)%5)*.05),q=g.createLinearGradient(0,0,L,0);q.addColorStop(0,'rgba(255,250,235,.1)');q.addColorStop(1,'rgba(255,250,235,0)');g.fillStyle=q;g.beginPath();g.moveTo(0,-m*.006);g.lineTo(L,0);g.lineTo(0,m*.006);g.fill()}
   g.restore();g.save();p=g.createRadialGradient(sx,sy,0,sx,sy,m*.07);p.addColorStop(0,'#ffffff');p.addColorStop(.55,'rgba(255,255,250,.97)');p.addColorStop(1,'rgba(255,252,240,0)');g.fillStyle=p;g.beginPath();g.arc(sx,sy,m*.07,0,7);g.fill();g.restore()}
 /* a photo made to repeat side by side without a seam: its last 18% is faded over its first 18%, so the right edge flows into the left */
 function photoTile(e){if(e.tile)return e.tile;const src=e.i,W=src.width,H=src.height,ov=Math.round(W*.18),P=W-ov,c=document.createElement('canvas');c.width=P;c.height=H;const q=c.getContext('2d');
   q.drawImage(src,0,0,P,H,0,0,P,H);const o=document.createElement('canvas');o.width=ov;o.height=H;const oq=o.getContext('2d');oq.drawImage(src,P,0,ov,H,0,0,ov,H);oq.globalCompositeOperation='destination-in';const gr=oq.createLinearGradient(0,0,ov,0);gr.addColorStop(0,'rgba(0,0,0,1)');gr.addColorStop(1,'rgba(0,0,0,0)');oq.fillStyle=gr;oq.fillRect(0,0,ov,H);q.drawImage(o,0,0);return e.tile=c}
-function drawPhotoSky(g,e,x,y,w,h,t,i){const src=e.v||e.i,sw=e.v?e.v.videoWidth:src.width,sh=e.v?e.v.videoHeight:src.height;if(!sw||!sh)return false;
+function drawPhotoSky(g,e,x,y,w,h,t,i,sun=0){const src=e.v||e.i,sw=e.v?e.v.videoWidth:src.width,sh=e.v?e.v.videoHeight:src.height;if(!sw||!sh)return false;
   const z=e.v?1:1.14+.04*Math.sin(t*.08+i),sc=Math.max(w/sw,h/sh)*z,dw=sw*sc,dh=sh*sc,oy=(dh-h)*(.5+.2*Math.sin(t*.06+i*1.7));
   g.save();g.beginPath();g.rect(x,y,w,h);g.clip();
   if(e.v||e.fix)g.drawImage(src,x-(dw-w)/2,y-oy,dw,dh);/* video and the fog photo (trees in it) hold still, with only the slow drift and zoom */
   else{/* clouds move right to left: the photo scrolls left without end over a seamless copy of itself (photoTile() blends its right edge into its left),
        tiles snapped to whole pixels and overlapped by one so no gap ever shows */
-    const T=photoTile(e),tw=T.width*sc,off=((t*h*.04+i*tw*.37)%tw+tw)%tw;for(let k=0;k*tw<w+tw;k++){const px=Math.floor(x-off+k*tw);if(px>x+w)break;g.drawImage(T,px,Math.floor(y-oy),Math.ceil(tw)+1,Math.ceil(dh)+1)}}
+    const T=photoTile(e),tw=T.width*sc,off=((t*h*.04+i*tw*.37)%tw+tw)%tw,tiles=[];for(let k=0;k*tw<w+tw;k++){const px=Math.floor(x-off+k*tw);if(px>x+w)break;tiles.push(px);g.drawImage(T,px,Math.floor(y-oy),Math.ceil(tw)+1,Math.ceil(dh)+1)}
+    if(sun){/* the sun on mostly sunny and partly cloudy: it stays put and the clouds drift in front of it. A faint glow lights the nearby clouds; the sun itself shows only where the photo is blue sky (skyMask()), so a passing cloud hides it */
+      const R=Math.min(w,h)*sun,sx=x+w*.3,sy=y+h*.2;g.save();g.globalCompositeOperation='screen';let p=g.createRadialGradient(sx,sy,0,sx,sy,R*.7);p.addColorStop(0,'rgba(255,248,228,.28)');p.addColorStop(1,'rgba(255,248,228,0)');g.fillStyle=p;g.fillRect(x,y,w,h);g.restore();
+      const C=sunBuf(w,h),q=C.getContext('2d');q.setTransform(1,0,0,1,0,0);q.globalCompositeOperation='source-over';q.clearRect(0,0,C.width,C.height);photoSun(q,0,0,w,h,t,i,sun);q.globalCompositeOperation='destination-in';const M=skyMask(e);if(M)tiles.forEach(px=>q.drawImage(M,px-x,Math.floor(y-oy)-y,Math.ceil(tw)+1,Math.ceil(dh)+1));else q.clearRect(0,0,C.width,C.height);
+      g.save();g.globalCompositeOperation='screen';g.drawImage(C,0,0,Math.ceil(w),Math.ceil(h),x,y,Math.ceil(w),Math.ceil(h));g.restore()}}
   g.restore();return true}
+/* where a sky photo is open blue sky (1) or cloud (0): blue clearly stronger than red; white and gray cloud read as 0. Same size as photoTile(), softened a little */
+function skyMask(e){if(e.mask!==undefined)return e.mask;const T=photoTile(e),c=document.createElement('canvas');c.width=T.width;c.height=T.height;const q=c.getContext('2d');q.drawImage(T,0,0);let D;try{D=q.getImageData(0,0,c.width,c.height)}catch(_){return e.mask=null}/* a photo the page can't read (opened from a file) gets no sun */const d=D.data;
+  for(let j=0;j<d.length;j+=4){const v=Math.max(0,Math.min(1,(d[j+2]-d[j]-45)/45));d[j]=d[j+1]=d[j+2]=255;d[j+3]=Math.round(255*v)}q.putImageData(D,0,0);const o=document.createElement('canvas');o.width=c.width;o.height=c.height;const oq=o.getContext('2d');oq.filter='blur(10px)';oq.drawImage(c,0,0);return e.mask=o}
+function sunBuf(w,h){const W2=Math.ceil(w),H2=Math.ceil(h);let C=sunBuf.c;if(!C||C.width<W2||C.height<H2){C=sunBuf.c=document.createElement('canvas');C.width=Math.max(W2,C?C.width:0);C.height=Math.max(H2,C?C.height:0)}return C}
 const sndDB=()=>new Promise((ok,no)=>{const q=indexedDB.open('wgs-media',1);q.onupgradeneeded=()=>q.result.createObjectStore('audio');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
 async function sndGet(slot){try{const db=await sndDB();return await new Promise(ok=>{const q=db.transaction('audio').objectStore('audio').get(slot);q.onsuccess=()=>ok(q.result||null);q.onerror=()=>ok(null)})}catch(e){return null}}
 async function sndPut(slot,v){const db=await sndDB();await new Promise(ok=>{const tx=db.transaction('audio','readwrite');v?tx.objectStore('audio').put(v,slot):tx.objectStore('audio').delete(slot);tx.oncomplete=ok;tx.onerror=ok})}
