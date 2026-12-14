@@ -263,7 +263,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-14 · 376</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-14 · 377</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -5689,12 +5689,12 @@ const faaTrend=x=>{const v=String(x||'').toLowerCase();return v==='increasing'?'
 function faaClosedNow(c){if(!c)return false;const m=String(c.reason||'').match(/CLSD DLY (\d{4})-(\d{4})/);if(!m)return true;const n=new Date(),hm=n.getUTCHours()*100+n.getUTCMinutes(),a=+m[1],b=+m[2];return a<b?hm>=a&&hm<b:hm>=a||hm<b}
 function faaStat(k){const A=faa.d&&faa.d.airports&&faa.d.airports[k];if(faa.status!=='ok')return null;
   if(!A)return{lv:0,label:'ON TIME',detail:''};
-  if(A.gs)return{lv:3,label:'GROUND STOP',detail:[faaWhy(A.gs.reason),A.gs.end?'Until '+String(A.gs.end).replace(/\.$/,''):''].filter(Boolean).join(' · ')};
+  if(A.gs)return{lv:3,label:'GROUND STOP',detail:[faaWhy(A.gs.reason),A.gs.end?'Until '+String(A.gs.end).replace(/\.$/,'').replace(/\s*\b[ECMP][SD]T\b/,'').replace(/\b(am|pm)\b/gi,m=>m.toUpperCase()):''].filter(Boolean).join(' · ')};
   if(faaClosedNow(A.closed))return{lv:3,label:'CLOSED',detail:A.closed.reopen?'Reopens '+String(A.closed.reopen).replace(/\.$/,''):''};
   if(A.gdp)return{lv:2,label:'DELAYS AVG '+faaDur(A.gdp.avg),short:'AVG '+faaDur(A.gdp.avg),detail:[faaWhy(A.gdp.reason),A.gdp.max?'Up to '+faaDur(A.gdp.max).toLowerCase():''].filter(Boolean).join(' · ')};
   const ad=[['ARRIVALS',A.arr],['DEPARTURES',A.dep]].filter(x=>x[1]);
-  if(ad.length){const [nm,d]=ad.length===2?['DELAYS',A.dep]:ad[0];const rng=d.min&&d.max?faaDur(d.min).replace(' MIN','')+'–'+faaDur(d.max):faaDur(d.max||d.min);
-    return{lv:1,short:'DELAYS '+rng,label:nm+' '+rng,detail:[faaWhy(d.reason),d.trend?faaTrend(d.trend):''].filter(Boolean).join(' · ')}}
+  if(ad.length){const [nm,d]=ad.length===2?['DELAYS',A.dep]:ad[0];/* the FAA gives a band like 1 hr 46 min to 2 hr; on air the top of it reads cleaner: UP TO 2 HR */const rng='UP TO '+faaDur(d.max||d.min);
+    return{lv:1,short:rng,label:nm+' '+rng,detail:[faaWhy(d.reason),d.trend?faaTrend(d.trend):''].filter(Boolean).join(' · ')}}
   if(A.deice)return{lv:0,label:'DE-ICING',detail:'Planes being de-iced before takeoff'};
   return{lv:0,label:'ON TIME',detail:''}}
 function faaRows(sc){const d=faa.d;if(!d)return[];if(sc.mode==='all')return Object.keys(d.airports||{}).map(k=>[k,faaStat(k)]).filter(([k,s])=>s&&s.lv>0).sort((a,b)=>b[1].lv-a[1].lv||a[0].localeCompare(b[0])).slice(0,12);
@@ -5705,15 +5705,20 @@ function renderAirDelay(g,sc,t){blurBg(g,sc.region||'ne');faaLoad();const rows=f
   const cols=n>6?2:1,per=Math.ceil(n/cols)||1,top=222,bot=H-(tickOn()?64:0)-(show.settings.showBug!==false?150:60),gap=16,cw=cols===2?(W-200-30)/2:Math.min(1400,W-200),rh=Math.min(136,(bot-top-(per-1)*gap)/per),x0=(W-(cols*cw+(cols-1)*30))/2;
   if(faa.status!=='ok'&&!n)text(g,faa.status==='fail'?'FAA delay information is not available right now':'Loading FAA delay information',W/2,H/2,`700 38px ${FD}`,'#cfe0ff','center');
   else if(!n)text(g,'NO DELAYS REPORTED NATIONWIDE',W/2,H/2,`800 52px ${FD}`,'#ffffff','center','alphabetic',2);
+  /* every row's reason line uses one size: the largest that fits each row beside its status box (rows that can't fit at 21 move it below and don't count) */
+  /* one layout for every row: if any reason won't fit beside its status box, every row puts the box up by the name and the reason full width below */
+  let DZ=Math.round(Math.min(30,rh*.27)),NF=Math.round(Math.min(36,rh*.33)),stackAll=false;/* names share one size too */{const kf0=`800 ${Math.round(Math.min(56,rh*.48))}px ${FD}`,lf0=`800 ${Math.round(Math.min(28,rh*.27))}px ${FD}`,nx0=24+measure(g,'WWW',kf0,1)+18,R=rows.filter(([k,st])=>st&&st.detail),rmOf=st=>cw-nx0-(measure(g,cols===2&&st.short?st.short:st.label,lf0,2)+32)-44;
+    stackAll=R.some(([k,st])=>measure(g,st.detail,`600 24px ${FD}`)>rmOf(st));R.forEach(([k,st])=>{const rm=stackAll?cw-nx0-26:rmOf(st);while(DZ>21&&measure(g,st.detail,`600 ${DZ}px ${FD}`)>rm)DZ--});
+    rows.forEach(([k,st])=>{const rm=st?rmOf(st):cw-nx0-44;while(NF>20&&measure(g,faaName(k).toUpperCase(),`700 ${NF}px ${FD}`,1)>rm)NF--})}
   rows.forEach(([k,st],i)=>{const p=ease((t-.3-i*.06)/.45);if(p<=0)return;const c=Math.floor(i/per),r=i%per,x=x0+c*(cw+30),y=top+r*(rh+gap);
     g.save();g.globalAlpha=p;g.translate(40*(1-p),0);thCard(g,x,y,cw,rh);const cy=y+rh/2,T=TH();
     const kf=`800 ${Math.round(Math.min(56,rh*.48))}px ${FD}`;text(g,k,x+24,cy+rh*.16,kf,T.ink,'left','alphabetic',1);
     const nx=x+24+measure(g,'WWW',kf,1)+18;const lf=`800 ${Math.round(Math.min(28,rh*.27))}px ${FD}`,lb=st?(cols===2&&st.short?st.short:st.label):'',lw=st?measure(g,lb,lf,2)+32:0,room=cw-(nx-x)-lw-44;
-    let nm=faaName(k).toUpperCase(),nf=Math.round(Math.min(36,rh*.33));while(nf>20&&measure(g,nm,`700 ${nf}px ${FD}`,1)>room)nf--;
+    let nm=faaName(k).toUpperCase(),nf=NF;while(nf>20&&measure(g,nm,`700 ${nf}px ${FD}`,1)>room)nf--;
     /* a reason too long for the space beside the status box gets the full card width on the line below, with the box moved up beside the name */
-    const stack=!!(st&&st.detail&&measure(g,st.detail,`600 22px ${FD}`)>room),nY=stack?y+rh*.43:cy-(st&&st.detail?6:-10),dY=stack?y+rh*.82:cy+rh*.3,dRoom=stack?cw-(nx-x)-26:room;
+    const stack=!!(st&&st.detail&&stackAll),nY=stack?y+rh*.43:cy-(st&&st.detail?6:-10),dY=stack?y+rh*.82:cy+rh*.3,dRoom=stack?cw-(nx-x)-26:room;
     text(g,nm,nx,nY,`700 ${nf}px ${FD}`,T.ink,'left','alphabetic',1);
-    if(st&&st.detail){let dt=st.detail,dz=Math.round(Math.min(30,rh*.27)),df=`600 ${dz}px ${FD}`;while(dz>21&&measure(g,dt,df)>dRoom){dz--;df=`600 ${dz}px ${FD}`}while(dt.length>8&&measure(g,dt,df)>dRoom)dt=dt.slice(0,-2);if(dt!==st.detail)dt=dt.trim()+'…';text(g,dt,nx,dY,df,/^(Weather|Low clouds|Low visibility|Thunderstorms|Wind|Snow|Rain|Fog|Ice|Tornadoes)/.test(st.detail)?(T.flat?'#b5560f':'#ffd27a'):T.ink2,'left')}
+    if(st&&st.detail){let dt=st.detail,dz=DZ,df=`600 ${dz}px ${FD}`;while(dz>21&&measure(g,dt,df)>dRoom){dz--;df=`600 ${dz}px ${FD}`}while(dt.length>8&&measure(g,dt,df)>dRoom)dt=dt.slice(0,-2);if(dt!==st.detail)dt=dt.trim()+'…';text(g,dt,nx,dY,df,/^(Weather|Low clouds|Low visibility|Thunderstorms|Wind|Snow|Rain|Fog|Ice|Tornadoes)/.test(st.detail)?(T.flat?'#b5560f':'#ffd27a'):T.ink2,'left')}
     if(st){const bx=x+cw-22-lw,bh=stack?Math.min(46,rh*.42):Math.min(56,rh*.5),by=stack?y+rh*.31:cy;g.fillStyle=FAA_COL[st.lv];rr(g,bx,by-bh/2,lw,bh,8);g.fill();text(g,lb,bx+lw/2,by+bh*.2,lf,st.lv===1?'#1a1400':'#ffffff','center','alphabetic',2)}
     g.restore()});
   /* data over an hour old says so plainly in amber, so a stale board never airs as if it were live */
