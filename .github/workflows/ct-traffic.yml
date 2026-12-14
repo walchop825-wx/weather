@@ -1,4 +1,8 @@
 name: Data relay
+# GitHub's schedule skips most 10-minute runs, so one job stays open for about 5 hours 40 minutes,
+# refreshing every feed every 10 minutes, then starts its own replacement (a workflow_dispatch from
+# the job is always honored). The schedule stays as a backup that restarts the chain if it breaks;
+# while a job runs, a scheduled run waits in the queue and simply takes over when that job ends.
 on:
   schedule:
     - cron: '*/10 * * * *'
@@ -8,13 +12,14 @@ on:
     paths: ['tools/**', '.github/workflows/ct-traffic.yml']
 permissions:
   contents: write
+  actions: write
 concurrency:
   group: ct-traffic
   cancel-in-progress: false
 jobs:
   relay:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
         with:
@@ -22,43 +27,26 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - run: node tools/ct-traffic.mjs
+      - name: Radar extras libraries
+        run: pip install -q pygrib netCDF4 numpy pillow
+        continue-on-error: true
+      - name: Relay every 10 minutes for about 5 hours 40 minutes
         env:
           CTROADS_KEY: ${{ secrets.CTROADS_KEY }}
-      - run: node tools/ct-outages.mjs
-        continue-on-error: true
-      - run: node tools/closings.mjs
-        continue-on-error: true
-      - name: Last camera list (read through git, since raw.githubusercontent.com can serve a copy minutes old)
-        run: git fetch -q --depth=1 origin data && git show FETCH_HEAD:cams.json > prev-cams.json || true
-        continue-on-error: true
-      - run: node tools/cameras.mjs
-        continue-on-error: true
-        timeout-minutes: 2
-      - name: Keep the last camera list if the camera step did not finish
-        run: '[ -f out/cams.json ] || { [ -s prev-cams.json ] && cp prev-cams.json out/cams.json; } || true'
-      - run: node tools/tropical.mjs
-        continue-on-error: true
-        timeout-minutes: 2
-      - run: node tools/faa.mjs
-        continue-on-error: true
-        timeout-minutes: 2
-      - run: node tools/rail.mjs
-        continue-on-error: true
-        timeout-minutes: 2
-      - run: node tools/launches.mjs
-        continue-on-error: true
-        timeout-minutes: 2
-      - name: Rotation tracks, hail swaths and lightning
+          GH_TOKEN: ${{ github.token }}
         run: |
-          pip install -q pygrib netCDF4 numpy pillow
-          python3 tools/radar_extras.py
-        continue-on-error: true
-        timeout-minutes: 4
-      - name: Publish to the data branch (single commit)
-        run: |
-          cd out
-          git init -q -b data
-          git config user.name "CT traffic relay"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A && git commit -qm "CT data $(date -u +%FT%TZ)"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" data:data
+          end=$(( $(date +%s) + 340*60 ))
+          while :; do
+            start=$(date +%s)
+            echo "::group::pass at $(date -u +%T)"
+            bash tools/relay-cycle.sh
+            echo "::endgroup::"
+            next=$(( start + 600 ))
+            [ "$next" -ge "$end" ] && break
+            now=$(date +%s); [ "$next" -gt "$now" ] && sleep $(( next - now ))
+          done
+      - name: Start the next relay job
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run ct-traffic.yml --repo "$GITHUB_REPOSITORY" --ref main || echo "could not start the next job; the schedule will"
