@@ -263,7 +263,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-13 · 372</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-13 · 373</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -5301,14 +5301,14 @@ function recBase(k){const R=holRawLoad(k);if(R.status!=='ok')return{status:R.sta
     {const M=mon[d.slice(0,7)];if(M){M.snN++;if(sn==null)M.snM++;else M.sn+=sn}}
     if(sn!=null&&sn>=.1){if(sR&&nextDay(sR.b)===d){sR.v+=sn;sR.b=d}else{end(storm,sR);sR={v:sn,a:d,b:d}}}else if(sn!=null||(sR&&nextDay(sR.b)!==d)){end(storm,sR);sR=null}
     /* without snow: days in a row with no 0.1" snowfall (a trace doesn't end it; a blank in summer counts as none; a blank Oct to May or a gap in the record ends it) */
-    {const summer=m>=6&&m<=9,z=sn==null?(summer?0:null):sn;if(z!=null&&z<.1&&(!nR||nextDay(nR.b)===d)){nR=nR||{v:0,a:d};nR.v++;nR.b=d}else{end(nosnow,nR);nR=z!=null&&z<.1?{v:1,a:d,b:d}:null}}
+    {const summer=m>=6&&m<=9,z=sn==null?(summer?0:null):sn,fresh=(new Date(today+'T12:00')-new Date(d+'T12:00'))/864e5<=2;if(z==null&&fresh&&nR){/* the last day or two often aren't filled in yet: a blank there doesn't end the stretch */}else if(z!=null&&z<.1&&(!nR||nextDay(nR.b)===d)){nR=nR||{v:0,a:d};nR.v++;nR.b=d}else{end(nosnow,nR);nR=z!=null&&z<.1?{v:1,a:d,b:d}:null}}
     if(sn==null){if(m>=11||m<=3)S.miss++;return}S.tot+=sn;if(sn>=.1){if(!S.first)S.first=d;S.last=d}if(sn>=1)S.d1++});
   end(storm,sR);storm.forEach(s=>s.v=Math.round(s.v*10)/10);if(nR){nR.on=(new Date(today+'T12:00')-new Date(nR.b+'T12:00'))/864e5<=3;end(nosnow,nR)}
   return recCache[key]={status:'ok',D,SN,heat,coldRun,dry,storm,drop,nosnow,yr,mon,season,win,via,name:R.name,y0:R.y0,today,items:{}}}
 /* one record's ranked list: [{v,at,det,dates}] best first; ties keep the most recent first */
 function recItems(B,id,mf){const ck=id+'|'+(mf||0);if(B.items[ck])return B.items[ck];const today=B.today,y1=+today.slice(0,4),cy=+today.slice(5,7)>=7?y1:y1-1;
   const fd=d=>new Date(d+'T12:00').toLocaleDateString([], {month:'short',day:'numeric',year:'numeric'}),md=d=>new Date(d+'T12:00').toLocaleDateString([], {month:'long',day:'numeric'}),ml=k=>new Date(k+'-15T12:00').toLocaleDateString([], {month:'long',year:'numeric'}),sea=y=>y+'–'+String((+y+1)%100).padStart(2,'0');
-  const span=(a,b)=>a===b?fd(a):new Date(a+'T12:00').toLocaleDateString([], {month:'short',day:'numeric'})+'–'+(a.slice(0,7)===b.slice(0,7)?new Date(b+'T12:00').getDate():new Date(b+'T12:00').toLocaleDateString([], {month:'short',day:'numeric'}))+', '+b.slice(0,4);
+  const span=(a,b)=>a===b?fd(a):a.slice(0,4)!==b.slice(0,4)?fd(a)+'–'+fd(b):/* a stretch across New Year names both years */new Date(a+'T12:00').toLocaleDateString([], {month:'short',day:'numeric'})+'–'+(a.slice(0,7)===b.slice(0,7)?new Date(b+'T12:00').getDate():new Date(b+'T12:00').toLocaleDateString([], {month:'short',day:'numeric'}))+', '+b.slice(0,4);
   const inM=d=>!mf||+d.slice(5,7)===mf,days=B.D.filter(x=>inM(x.d)),months=Object.values(B.mon).filter(M=>(!mf||M.m===mf)&&M.k<today.slice(0,7)),doy=(d,y)=>(new Date(d+'T12:00')-new Date(y+'-07-01T12:00'))/864e5,jdoy=(d,y)=>(new Date(d+'T12:00')-new Date(y+'-01-01T12:00'))/864e5;
   const seasons=mf?[]:Object.entries(B.season).filter(([y,S])=>+y<cy&&S.miss<=10&&S.n>=330),years=mf?[]:Object.entries(B.yr).filter(([y,Y])=>+y<y1&&Y.prM<=15&&Y.n>=350),full=mf?[]:Object.entries(B.yr).filter(([y,Y])=>+y<y1&&Y.n>=350);
   const dayL=(f,det)=>days.filter(x=>f(x)!=null).map(x=>({v:f(x),at:x.d,det:det?det(x):fd(x.d)}));
@@ -5317,7 +5317,7 @@ function recItems(B,id,mf){const ck=id+'|'+(mf||0);if(B.items[ck])return B.items
     snowy:()=>B.SN.filter(x=>x.sn&&inM(x.d)).map(x=>({v:x.sn,at:x.d,det:fd(x.d)})),
     drop:()=>B.drop.filter(r=>inM(r.b)).map(r=>({v:r.v,at:r.b,det:new Date(r.a+'T12:00').toLocaleDateString([], {month:'short',day:'numeric'})+' to '+fd(r.b)})),
     storm:()=>B.storm.filter(r=>inM(r.a)||inM(r.b)).map(r=>({v:r.v,at:r.b,det:span(r.a,r.b)})),
-    heat:()=>runL(B.heat,r=>span(r.a,r.b)),coldRun:()=>runL(B.coldRun,r=>span(r.a,r.b)),dry:()=>runL(B.dry,r=>span(r.a,r.b)),nosnow:()=>runL(B.nosnow,r=>r.on?new Date(r.a+'T12:00').toLocaleDateString([], {month:'short',day:'numeric',year:'numeric'})+' to now · ongoing':span(r.a,r.b)),
+    heat:()=>runL(B.heat,r=>span(r.a,r.b)),coldRun:()=>runL(B.coldRun,r=>span(r.a,r.b)),dry:()=>runL(B.dry,r=>span(r.a,r.b)),nosnow:()=>runL(B.nosnow,r=>r.on?new Date(r.a+'T12:00').toLocaleDateString([], {month:'short',day:'numeric',year:'numeric'})+'–now':span(r.a,r.b)),
     wetM:()=>months.filter(M=>M.prM<=3&&M.n>=28).map(M=>({v:M.pr,at:M.k+'-28',det:ml(M.k),pk:'M:'+M.k})),dryM:()=>S.wetM(),
     snowM:()=>months.filter(M=>M.snN>=28&&M.snM<=3).map(M=>({v:Math.round(M.sn*10)/10,at:M.k+'-28',det:ml(M.k),pk:'M:'+M.k})),
     warmM:()=>months.filter(M=>M.tn>=26).map(M=>({v:Math.round(M.ts/M.tn*10)/10,at:M.k+'-28',det:ml(M.k),pk:'M:'+M.k})),coldM:()=>S.warmM(),
@@ -5467,12 +5467,13 @@ function renderRecords(g,sc,t){blurBg(g,regionFor(sc.city));const nm=CITIES[sc.c
     if(Rc.avg!=null){const q=ease((t-1)/.5);g.save();g.globalAlpha=q;g.strokeStyle=T.flat?ADRED:'#ff6b6b';g.lineWidth=3;g.setLineDash([10,8]);for(let c=0;c<cols;c++){const inC=Math.min(per,n-c*per),ax=x00+c*(w+cg)+lw+sx(Rc.avg);g.beginPath();g.moveTo(ax,yR-6);g.lineTo(ax,yR+inC*(rh+gap)-gap+6);g.stroke();g.setLineDash([]);{const lab='AVG '+Rc.avgTxt,lf=26,lw2=measure(g,lab,`800 ${lf}px ${F}`,1.5)+28,lh=40,lx=clamp(ax-lw2/2,x00,x00+W1-lw2),ly=yR-lh-6;g.fillStyle=T.flat?ADRED:'#ff6b6b';rr(g,lx,ly,lw2,lh,6);g.fill();text(g,lab,lx+lw2/2,ly+lh*.7,`800 ${lf}px ${F}`,'#ffffff','center','alphabetic',1.5)}g.setLineDash([10,8])}g.setLineDash([]);g.restore()}
     footN(x00,yR+per*(rh+gap)+18,(Rc.avg!=null?'AVG: 1991–2020 average · ':'')+'NWS station records via ACIS'+(C.via&&CITIES[C.via]?' · snow measured at '+CITIES[C.via][0]:''));
     drawHeader(g,title,sub,t);return}
-  if(set==='top5'){const rows=C.top.rows,cur=C.top.cur,n=rows.length,cols=n>8?2:1,rpc=Math.ceil(n/cols),cg=40,gap=rpc>6?10:16,cgap=cur?34:0,rh=Math.min(130,(bot-y0-gap*(rpc-1)-(cur?cgap+gap:0))/(rpc+(cur?1:0))),_vf=Math.round(Math.min(rh*.5,64)),_df=Math.round(Math.min(rh*.3,40)),_vw=Math.max(measure(g,'00.0"',`800 ${_vf}px ${F}`),...rows.map(r=>measure(g,r.val,`800 ${_vf}px ${F}`)))+50,_dw=Math.max(...rows.map(r=>measure(g,r.det,`600 ${_df}px ${F}`)),cur?measure(g,cur.lab+' · '+cur.det,`600 ${_df}px ${F}`):0),pcw=C.top.pair?Math.max(measure(g,C.top.pair.toUpperCase(),`800 24px ${F}`,1.5),measure(g,'00.00"',`800 ${_vf}px ${F}`))+60:0,w=cols>1?clamp(rh+40+_vw+_dw+90+pcw,780,(Math.min(1760,W-120)-cg)/2):clamp(rh+40+_vw+_dw+150+pcw,900,Math.min(1500,W-160)),x0=(W-(w*cols+cg*(cols-1)))/2,X0=x0,snow=/snow/i.test(REC_DEF[C.top.id].l),col=snow?snowC:acc;
-    /* past 8 rows the list runs in two columns, 1 to 10 on the left */
+  if(set==='top5'){const rows=C.top.rows,cur=C.top.cur,n=rows.length,cols=n>10?2:1,rpc=Math.ceil(n/cols),cg=40,gap=rpc>6?10:16,cgap=cur?34:0,rh=Math.min(cols>1?84:130,(bot-y0-gap*(rpc-1)-(cur?cgap+gap:0))/(rpc+(cur?1:0))),_vf=Math.round(Math.min(rh*.5,64)),_dfk=cols>1||rh<100?.44:.3,_df=Math.round(Math.min(rh*_dfk,40)),_vw=Math.max(measure(g,'00.0"',`800 ${_vf}px ${F}`),...rows.map(r=>measure(g,r.val,`800 ${_vf}px ${F}`)))+50,_dw=Math.max(...rows.map(r=>measure(g,r.det,`600 ${_df}px ${F}`)),cur?measure(g,cur.lab+' · '+cur.det,`600 ${_df}px ${F}`):0),pcw=C.top.pair?Math.max(measure(g,C.top.pair.toUpperCase(),`800 24px ${F}`,1.5),measure(g,'00.00"',`800 ${_vf}px ${F}`))+60:0,w=cols>1?clamp(rh+40+_vw+_dw+90+pcw,780,(Math.min(1760,W-120)-cg)/2):clamp(rh+40+_vw+_dw+150+pcw,900,Math.min(1500,W-160)),x0=(W-(w*cols+cg*(cols-1)))/2,X0=x0,snow=/snow/i.test(REC_DEF[C.top.id].l),col=snow?snowC:acc;
+    /* past 10 rows the list runs in two columns, the first half on the left; the dates share one size, the largest that fits every row */
+    let _dfA=Math.round(Math.min(rh*_dfk,40));{const vfA=Math.round(Math.min(rh*.5,64)),vwA=Math.max(measure(g,'00.0"',`800 ${vfA}px ${F}`),...rows.map(r=>measure(g,r.val,`800 ${vfA}px ${F}`)))+50,room=w-(rh+40)-vwA-(cols>1?100:130)-pcw;while(_dfA>15&&rows.some(r=>measure(g,r.det,`600 ${_dfA}px ${F}`)>room))_dfA--}
     rows.forEach((r,i)=>{const cc=Math.floor(i/rpc),ri=i%rpc,x0=X0+cc*(w+cg),y=y0+ri*(rh+gap),q=ease((t-.35-ri*.07-cc*.12)/.45);if(q<=0)return;g.save();g.globalAlpha=q;g.translate((1-q)*50,0);thCard(g,x0,y,w,rh);
       g.fillStyle=i===0?col:hexAlpha(col,.18);g.fillRect(x0,y,rh,rh);text(g,String(r.rank),x0+rh/2,y+rh/2+rh*.17,`800 ${Math.round(rh*.48)}px ${F}`,i===0?'#ffffff':col,'center');
       const vf=Math.round(Math.min(rh*.5,64)),vx=x0+rh+40;text(g,r.val,vx,y+rh/2+vf*.36,`800 ${vf}px ${F}`,ink,'left');const vw=Math.max(measure(g,'00.0"',`800 ${vf}px ${F}`),measure(g,r.val,`800 ${vf}px ${F}`))+50;
-      let df=Math.round(Math.min(rh*(cols>1?.44:.3),40));while(df>15&&measure(g,r.det,`600 ${df}px ${F}`)>w-(vx-x0)-vw-130-pcw)df--;text(g,r.det,vx+vw,y+rh/2+df*.36,`600 ${df}px ${F}`,sub2,'left');
+      let df=_dfA;while(df>15&&measure(g,r.det,`600 ${df}px ${F}`)>w-(vx-x0)-vw-(cols>1?100:130)-pcw)df--;text(g,r.det,vx+vw,y+rh/2+df*.36,`600 ${df}px ${F}`,sub2,'left');
       if(pcw){g.fillStyle=hexAlpha(col,.1);g.fillRect(x0+w-pcw,y,pcw,rh);text(g,r.pv,x0+w-pcw/2,y+rh/2+vf*.36,`800 ${vf}px ${F}`,ink,'center')}
       if(r.isNew)recNewTag(g,x0+w-pcw-28,y+rh/2-Math.round(rh*.13),F,Math.round(Math.min(22,rh*.17)));g.restore()});
     if(pcw){g.save();g.globalAlpha=ease((t-.3)/.4);text(g,C.top.pair.toUpperCase(),x0+w-pcw/2,y0-12,`800 24px ${F}`,'#ffffff','center','alphabetic',1.5);g.restore()}
