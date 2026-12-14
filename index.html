@@ -263,7 +263,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-14 · 375</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-14 · 376</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -1108,11 +1108,11 @@ function spcInfo(o){const tm=d=>{if(!d)return'';const x=new Date(d),n=new Date()
   return{band:'#3b8cff',dark:false,title:'MESOSCALE DISCUSSION '+(o.num||''),l1:o.concern?tcase(o.concern):'Storm Prediction Center',l2:[o.conf!=null?'Watch chance '+Math.round(o.conf)+'%':'',o.expire?'until '+tm(o.expire):''].filter(Boolean).join(' · ')||'Storm Prediction Center',remark:bits}}
 function ringBox(P,rings){let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;rings.forEach(r=>r.forEach(([lo,la])=>{const x=P.x(lo),y=P.y(la);x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}));return{x0,x1,y0,y1,cx:(x0+x1)/2,cy:(y0+y1)/2}}
 function inRings(rings,lon,lat){let c=false;rings.forEach(r=>{for(let i=0,j=r.length-1;i<r.length;j=i++){const[xi,yi]=r[i],[xj,yj]=r[j];if(((yi>lat)!==(yj>lat))&&(lon<(xj-xi)*(lat-yi)/((yj-yi)||1e-9)+xi))c=!c}});return c}
-function drawSpc(g,sc,P,t){if(isEU(sc.region))return;const items=[];if(sc.watches!==false)items.push(...loadWatches().list);if(sc.mds!==false)items.push(...loadMDs().list);if(!items.length)return;const q=ease((t-.4)/.5);if(q<=0)return;
+function drawSpc(g,sc,P,t){if(isEU(sc.region))return;drawSpc.placed=[];const items=[];if(sc.watches!==false)items.push(...loadWatches().list);if(sc.mds!==false)items.push(...loadMDs().list);if(!items.length)return;const q=ease((t-.4)/.5);if(q<=0)return;
   g.save();g.globalAlpha=q;g.lineJoin='round';items.forEach(o=>{const isW=o.id.startsWith('w:');const col=isW?(o.tor?'#ffe600':'#ff7ab8'):'#3b8cff';const p=new Path2D();o.rings.forEach(r=>polyPath(P,r,p));
     g.strokeStyle='rgba(0,0,0,.75)';g.lineWidth=isW?9:8;g.setLineDash(isW?[]:[18,10]);g.stroke(p);g.strokeStyle=col;g.lineWidth=isW?(o.pds?6:4.5):4;g.stroke(p);g.setLineDash([]);
     const b=ringBox(P,o.rings);if(b.x1<0||b.x0>W||b.y1<0||b.y0>H)return;const lab=isW?(o.pds?'PDS ':'')+(o.tor?'TORNADO WATCH ':'SVR T-STORM WATCH ')+o.num+(o.expire?' · UNTIL '+fmtTime(o.expire).replace(':00',''):''):'MD '+(o.num||'')+(o.conf!=null?' · WATCH '+Math.round(o.conf)+'%':'');
-    const f=`800 ${sc.region==='us'?16:20}px ${FD}`,w=measure(g,lab,f,1)+22,h=sc.region==='us'?26:32;const cx=clamp(Math.max(b.x0,0)+w/2+12,w/2+20,W-w/2-20),cy=clamp(Math.max(b.y0,215)+h/2+12,215,H-130);
+    const f=`800 ${sc.region==='us'?16:20}px ${FD}`,w=measure(g,lab,f,1)+22,h=sc.region==='us'?26:32;const cx=clamp(Math.max(b.x0,0)+w/2+12,w/2+20,W-w/2-20);let cy=clamp(Math.max(b.y0,215)+h/2+12,215,H-130);/* a watch tag and an MD tag at the same corner stack instead of overlapping */const tagHit=()=>(drawSpc.placed||[]).some(q=>Math.abs(q[0]-cx)<(q[2]+w)/2+4&&Math.abs(q[1]-cy)<(q[3]+h)/2+4);for(let k=0;k<8&&tagHit();k++)cy+=h+6;(drawSpc.placed=drawSpc.placed||[]).push([cx,cy,w,h]);
     g.fillStyle=col;rr(g,cx-w/2,cy-h/2,w,h,7);g.fill();g.strokeStyle='rgba(0,0,0,.6)';g.lineWidth=2;g.stroke();text(g,lab,cx,cy+1,f,isW?'#0b1a38':'#ffffff','center','middle',1)});g.restore();
 }
 function drawSpcCard(g,sc,P){if(!sc.spcSel||isEU(sc.region))return;const sel=[...spcMD.list,...spcWatch.list].find(o=>o.id===sc.spcSel);if(!sel)return;const b=ringBox(P,sel.rings);srCard(g,null,P,clamp(performance.now()/1000-spcSelStart),[clamp(b.cx,40,W-40),clamp(b.cy,230,H-140)],spcInfo(sel))}
@@ -2361,7 +2361,7 @@ function alertDetails(a){
   const P=a.params||{},one=k=>P[k]&&P[k][0];const chips=[];
   if(one('tornadoDetection'))chips.push(['TORNADO',one('tornadoDetection')]);
   if(one('maxWindGust'))chips.push(['WIND',String(one('maxWindGust')).replace('MPH',' MPH').replace(/\s+/g,' ')]);
-  if(one('maxHailSize')){const h=(+one('maxHailSize')).toFixed(2);chips.push(['HAIL',`${h}"${HAIL[h]?' '+HAIL[h]:''}`])}
+  if(+one('maxHailSize')>0){/* NWS lists 0.00 on warnings with no hail threat: no chip */const h=(+one('maxHailSize')).toFixed(2);chips.push(['HAIL',`${h}"${HAIL[h]?' '+HAIL[h]:''}`])}
   const dmg=one('tornadoDamageThreat')||one('thunderstormDamageThreat')||one('flashFloodDamageThreat');if(dmg)chips.push(['DAMAGE THREAT',dmg]);
   const areas=(a.area||'').split(';').map(x=>x.trim()).filter(Boolean);const sts=new Set(areas.map(x=>(x.match(/, ([A-Z]{2})$/)||[])[1]).filter(Boolean));
   const names=areas.map(x=>sts.size===1?x.replace(/, [A-Z]{2}$/,''):x);
@@ -2385,7 +2385,7 @@ function drawAlertCard(g,sc,t){
   {const H2=(sc.alertHere||[]).map(findAlert).filter(Boolean);const i=H2.findIndex(x=>x.id===a.id);if(H2.length>1&&i>=0){const oth=[...new Set(H2.filter(x=>x.id!==a.id&&x.event!==a.event).map(x=>x.event))];yy+=36;
       const tag=(i+1)+' OF '+H2.length+' HERE',tf=`800 18px ${FD}`,tw=measure(g,tag,tf,1.5)+20;g.fillStyle='#ffb21e';rr(g,x+28,yy-22,tw,30,7);g.fill();text(g,tag,x+38,yy,tf,'#0b1a38','left','alphabetic',1.5);
       text(g,'CLICK AGAIN FOR THE NEXT',x+28+tw+14,yy,`700 16px ${FD}`,'#8fb0e0','left','alphabetic',1.5);
-      if(oth.length){yy+=34;text(g,'ALSO IN EFFECT',x+28,yy,`700 18px ${FD}`,'#ffb21e','left','alphabetic',2.5);const L2=wrapLines(g,oth.map(e=>e.toUpperCase()).join(' · '),`700 22px ${FD}`,w-56,2);L2.forEach((l,k)=>text(g,l,x+28,yy+28+k*28,`700 22px ${FD}`,'#ffffff','left','alphabetic',1));yy+=L2.length*28}}}
+      if(oth.length){yy+=34;text(g,'ALSO IN EFFECT',x+28,yy,`700 18px ${FD}`,'#ffb21e','left','alphabetic',2.5);const L2=wrapLines(g,oth.map(e=>e.toUpperCase()).join(' · '),`700 22px ${FD}`,w-90,2);/* room for the letter spacing wrapLines doesn't measure */L2.forEach((l,k)=>text(g,l,x+28,yy+28+k*28,`700 22px ${FD}`,'#ffffff','left','alphabetic',1));yy+=L2.length*28}}}
   yy+=20;
   if(D.chips.length){let cx=x+28;yy+=12;D.chips.forEach(([k,v])=>{const lab=k+' ',f1=`700 20px ${FD}`,f2=`800 24px ${FD}`;const wd=measure(g,lab,f1,1.5)+measure(g,String(v).toUpperCase(),f2,1)+28;
       if(cx+wd>x+w-28){cx=x+28;yy+=50}g.fillStyle='rgba(255,255,255,.1)';rr(g,cx,yy,wd,40,8);g.fill();text(g,lab,cx+14,yy+27,f1,'#ffb21e','left','alphabetic',1.5);text(g,String(v).toUpperCase(),cx+14+measure(g,lab,f1,1.5),yy+28,f2,'#ffffff','left','alphabetic',1);cx+=wd+10});yy+=58}
