@@ -263,7 +263,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-13 · 374</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-14 · 375</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -2583,7 +2583,7 @@ function parseMotion(a){const m=a&&a.params&&a.params.eventMotionDescription&&a.
 const cellData={status:'idle',t:0,list:[],at:0};
 function stormCells(){if(cellData.status==='loading'||Date.now()-cellData.t<120e3)return cellData;cellData.status='loading';cellData.t=Date.now();
   fetchJSON(`${IEMB}/geojson/nexrad_attr.geojson`,20000).then(j=>{const now=Date.now(),raw=[];let at=0;(j.features||[]).forEach(f=>{const p=f.properties||{},c=(f.geometry||{}).coordinates||[];const tv=Date.parse(p.valid);if(!isFinite(tv)||now-tv>25*60e3||!isFinite(+c[0]))return;at=Math.max(at,tv);
-      const meso=parseInt(p.meso,10);raw.push({id:p.nexrad+'-'+p.storm_id,lon:+c[0],lat:+c[1],dbz:+p.max_dbz||0,top:+p.top||0,vil:+p.vil||0,posh:+p.posh||0,poh:+p.poh||0,hail:+p.max_size||0,meso:isFinite(meso)?meso:0,tvs:p.tvs&&p.tvs!=='NONE',drct:+p.drct,kt:+p.sknt||0,t:tv})});
+      const meso=parseInt(p.meso,10),dbz=+p.max_dbz||0,strong=dbz>=45;/* the radar's rotation and tornado-signature algorithms fire in light rain when winds aloft are strong (winter showers moving 40-60 mph), so they only count in a real storm core, 45 dBZ or more */raw.push({id:p.nexrad+'-'+p.storm_id,lon:+c[0],lat:+c[1],dbz,top:+p.top||0,vil:+p.vil||0,posh:+p.posh||0,poh:+p.poh||0,hail:+p.max_size||0,meso:strong&&isFinite(meso)?meso:0,tvs:strong&&!!p.tvs&&p.tvs!=='NONE',drct:+p.drct,kt:+p.sknt||0,t:tv})});
     const sev=c=>(c.tvs?1e4:0)+(c.meso>=5?3e3:0)+c.hail*1e3+c.posh*5+c.dbz;raw.sort((a,b)=>sev(b)-sev(a));const out=[];
     raw.forEach(c=>{if(out.some(o=>Math.abs(o.lat-c.lat)<.07&&Math.abs(o.lon-c.lon)<.09))return;out.push(c)});
     cellData.list=out;cellData.at=at;cellData.status='ok';cellData.t=Date.now();queueThumbs()}).catch(()=>{cellData.status='fail';cellData.t=Date.now()-60e3;queueThumbs()});return cellData}
