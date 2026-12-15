@@ -263,7 +263,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-14 · 383</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-15 · 384</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -2065,9 +2065,19 @@ function renderAlmanacFlat(g,sc,t){g.drawImage(contourBg(),0,0,W,H);const k=sc.c
   const past=now.toDateString()!==new Date().toDateString(),N=past?null:almNow(k),O=A.obs;let c1;
   if(past){let hi=O?O.hi:null,lo=O?O.lo:null;if(hi==null&&A.status&&A.status!=='loading'){const Y=almNow(k,now);if(Y.status==='ok'){hi=Y.hi;lo=Y.lo}}c1=[almDayName(now),[['HIGH',hi],['LOW',lo]]]}else if(N&&N.status==='ok')c1=['TODAY SO FAR',[['HIGH',N.hi],['LOW',N.lo]]];else{const tLo=almTodayLo(k,fc);c1=['FORECAST',[['HIGH',fc.hi],['LOW',tLo]]]}
   const cols=[c1,['AVERAGE',[['HIGH',A.nh],['LOW',A.nl]]],['RECORD',[['HIGH'+(A.rhy?' - '+A.rhy:''),A.rh],['LOW'+(A.rly?' - '+A.rly:''),A.rl]]]];
+  /* records: the day's measured high, low, precipitation, and snow against the records for that date (a forecast never counts) */
+  const yr=now.getFullYear(),mDay=c1[0]!=='FORECAST',Np=past?almNow(k,now):N,dO={hi:c1[1][0][1],lo:c1[1][1][1],pr:past?(O&&O.pr!=null?O.pr:Np&&Np.status==='ok'?Np.pr:null):(N&&N.status==='ok'?N.pr:null),sn:past?(O?O.sn:null):null};
+  const RB=mDay?almRecords(A,dO,yr):[],rOf=k2=>RB.find(r=>r.key===k2),RED='#d92332',AMB='#e89a00',mark={};
+  [['hi','lo',0],['lo','hi',1]].forEach(([main,alt,j])=>{const r=rOf(main)||rOf(main==='hi'?'chi':'wlo');if(!r)return;const word=r.key==='chi'?'COLD HIGH':r.key==='wlo'?'WARM LOW':r.lab;mark['0|'+j]={pill:(r.tie?'TIED RECORD ':'RECORD ')+word,col:r.tie?AMB:RED};
+    if(r.key===main)mark['2|'+j]={note:(r.tie?'TIED':'BROKEN')+(!past?' TODAY':almDayName(now)==='YESTERDAY'?' YESTERDAY':''),col:r.tie?AMB:RED}});
   const x0=110,gap=22,cw=(W-220-gap*3)/4,y=196,h=570;
   cols.forEach(([hd,rows],i)=>{const p=ease((t-.3-i*.08)/.45);if(p<=0)return;const x=x0+i*(cw+gap);g.save();g.globalAlpha=p;g.translate(0,30*(1-p));g.fillStyle='#ffffff';g.fillRect(x,y,cw,h);text(g,hd,x+cw/2,y+72,`800 40px ${FF}`,navy,'center');g.fillStyle=shade(BP(),.75);g.fillRect(x+40,y+102,cw-80,2);
-    rows.forEach(([lb,v],j)=>{const yy=y+158+j*215;text(g,lb,x+cw/2,yy,`700 26px ${FF}`,navy,'center');text(g,v==null?'--':String(v),x+cw/2,yy+124,`800 116px ${FF}`,navy,'center')});g.restore()});
+    rows.forEach(([lb,v],j)=>{const yy=y+158+j*215,M=mark[i+'|'+j];
+      if(M&&M.pill){const pf=`800 22px ${FF}`,pw=Math.min(cw-24,measure(g,M.pill,pf,1.5)+30);g.fillStyle=M.col;rr(g,x+cw/2-pw/2,yy-30,pw,40,8);g.fill();text(g,M.pill,x+cw/2,yy-2,pf,'#ffffff','center','alphabetic',1.5);
+        const pul=.6+.4*Math.sin(t*3.5);g.save();g.globalAlpha*=pul;g.strokeStyle=M.col;g.lineWidth=6;g.strokeRect(x+3,y+3,cw-6,h-6);g.restore()}
+      else text(g,lb,x+cw/2,yy,`700 26px ${FF}`,navy,'center');
+      text(g,v==null?'--':String(v),x+cw/2,yy+124,`800 116px ${FF}`,M&&M.pill?M.col:navy,'center');
+      if(M&&M.note)text(g,M.note,x+cw/2,yy+164,`800 20px ${FF}`,M.col,'center','alphabetic',1.5)});g.restore()});
   {const i=3,p=ease((t-.54)/.45),x=x0+i*(cw+gap);g.save();g.globalAlpha=p;g.translate(0,30*(1-p));g.fillStyle='#ffffff';g.fillRect(x,y,cw,h);const ok=S&&S.status==='ok';
     // Snow card from November through March (and October or April once snow has fallen), precipitation the rest of the year; sc.almCard can pin either
     const mo=now.getMonth(),mode=sc.almCard==='snow'||sc.almCard==='rain'?sc.almCard:(mo>=10||mo<=2||((mo===9||mo===3)&&ok&&S.tot>=.1))?'snow':'rain';let rows;
@@ -2077,7 +2087,8 @@ function renderAlmanacFlat(g,sc,t){g.drawImage(contourBg(),0,0,W,H);const k=sc.c
       rows=[rainy?[pastD?'PRECIP':'PRECIP TODAY',prD.toFixed(2)+'"']:['SNOWFALL',today==null||today<=0?'0':today<.05?'T':today.toFixed(1)],[rainy?'SNOW SINCE JULY 1':'SINCE JULY 1',ok?S.tot.toFixed(1):'--'],[rainy?'SNOW DEPARTURE':'SEASON DEPARTURE',ok&&S.norm!=null?((S.tot-S.norm)>=0?'+':'')+(S.tot-S.norm).toFixed(1)+'"':'--']]}
     else{const past2=now.toDateString()!==new Date().toDateString(),N2=past2?null:almNow(k),pt=past2?(A.obs?A.obs.pr:(()=>{const Y=almNow(k,now);return Y.status==='ok'?Y.pr:null})()):(N2&&N2.status==='ok'?N2.pr:null),pe=past2?now:new Date(Date.now()-864e5);let P=almPrecip(k,'ytd',pe);if(P&&P.status==='fail'&&snowSite(k)){const k3=snowSite(k);P=almPrecip(k3,'ytd',pe);if(P.status==='ok'&&CITIES[k3])text(g,'YEAR AT '+CITIES[k3][0].toUpperCase(),x+cw/2,y+50,`700 22px ${FF}`,shade(BP(),.12),'center','alphabetic',1.5)}const pk=P&&P.status==='ok';
       const fp=v=>v==null?'--':v>0&&v<.005?'T':v.toFixed(2)+'"';rows=[[past2?'PRECIP':'PRECIP TODAY',pt==null&&!past2&&N2&&N2.status==='ok'?'0.00"':fp(pt)],['SINCE JAN 1',pk?P.obs.toFixed(2)+'"':'--'],['YEAR DEPARTURE',pk?(P.dep>=0?'+':'')+P.dep.toFixed(2)+'"':'--']]}
-    rows.forEach(([lb,v],j)=>{const yy=y+124+j*162;let lf=28;while(lf>20&&measure(g,lb,`800 ${lf}px ${FF}`)>cw-40)lf-=2;text(g,lb,x+cw/2,yy,`800 ${lf}px ${FF}`,navy,'center');let vf=72;while(vf>44&&measure(g,v,`800 ${vf}px ${FF}`)>cw-40)vf-=4;text(g,v,x+cw/2,yy+84,`800 ${vf}px ${FF}`,navy,'center')});g.restore()}
+    {const lb0=rows[0][0],r=/PRECIP/.test(lb0)?rOf('pr'):/SNOWFALL/.test(lb0)?rOf('sn'):null;if(r)rows[0]=[(r.tie?'TIED RECORD':'RECORD')+(r.key==='sn'?' SNOW':' PRECIP'),rows[0][1],r.tie?AMB:RED]}
+    rows.forEach(([lb,v,rc],j)=>{const yy=y+124+j*162;if(rc){const pf=`800 22px ${FF}`,pw=Math.min(cw-24,measure(g,lb,pf,1.5)+30);g.fillStyle=rc;rr(g,x+cw/2-pw/2,yy-30,pw,40,8);g.fill();text(g,lb,x+cw/2,yy-2,pf,'#ffffff','center','alphabetic',1.5);let vf=72;while(vf>44&&measure(g,v,`800 ${vf}px ${FF}`)>cw-40)vf-=4;text(g,v,x+cw/2,yy+84,`800 ${vf}px ${FF}`,rc,'center');return}let lf=28;while(lf>20&&measure(g,lb,`800 ${lf}px ${FF}`)>cw-40)lf-=2;text(g,lb,x+cw/2,yy,`800 ${lf}px ${FF}`,navy,'center');let vf=72;while(vf>44&&measure(g,v,`800 ${vf}px ${FF}`)>cw-40)vf-=4;text(g,v,x+cw/2,yy+84,`800 ${vf}px ${FF}`,navy,'center')});g.restore()}
   /* sunrise, sunset, and daylight (with the change from the day before) in a white strip under the cards */
   {const p=ease((t-.75)/.45);const S=CITIES[k]?sunTimes(CITIES[k][1],CITIES[k][2],new Date(now.getTime()+12*3600e3)):null;if(p>0&&S){const S0=sunTimes(CITIES[k][1],CITIES[k][2],new Date(now.getTime()-12*3600e3)),sy=y+h+18,sh=104,sw=W-2*x0;g.save();g.globalAlpha=p;g.translate(0,20*(1-p));g.fillStyle='#ffffff';g.fillRect(x0,sy,sw,sh);
     const mins=(S.set-S.rise)/60000,d0=S0?Math.round(mins-(S0.set-S0.rise)/60000):null,dl=Math.floor(mins/60)+'H '+Math.round(mins%60)+'M',chg=d0==null?'':d0===0?'SAME AS YESTERDAY':(d0>0?'+':'−')+Math.abs(d0)+' MIN FROM YESTERDAY';
@@ -3575,7 +3586,7 @@ async function loadAlmanac(k,day){const now=day||new Date(),key=k+'|'+now.toDate
     catch(e2){const b=hash(k+md);Object.assign(A,{status:'sample',src:'Sample values. Live records did not load.',nh:Math.round(52+b*6-(now.getMonth()>9?8:0)),nl:Math.round(34+b*5-(now.getMonth()>9?6:0)),rh:Math.round(74+b*6),rhy:String(1950+Math.floor(b*70)),rl:Math.round(14+b*8),rly:String(1900+Math.floor(b*90))})}}
   queueThumbs();softInspect('almanac');return A}
 /* records tied or broken by a past day's observations (compared with every earlier year on that date) */
-function almRecords(A){const O=A&&A.obs,R=A&&A.rec;if(!O||!R)return[];const out=[];const chk=(key,v,r,hi,lab)=>{if(v==null||!r)return;const d=hi?v-r.v:r.v-v;if(d>1e-6)out.push({key,lab,v,old:r,tie:false});else if(Math.abs(d)<1e-6)out.push({key,lab,v,old:r,tie:true})};
+function almRecords(A,O0,yr){const O=O0||(A&&A.obs),R=A&&A.rec;if(!O||!R)return[];const out=[];const chk=(key,v,r,hi,lab)=>{if(v==null||!r||r.v==null)return;const d=hi?v-r.v:r.v-v;if(d>1e-6)out.push({key,lab,v,old:r,tie:false});else if(Math.abs(d)<1e-6)out.push({key,lab,v,old:r,tie:!(yr&&String(r.y).slice(0,4)===String(yr))})};
   chk('hi',O.hi,R.hi,true,'HIGH');chk('lo',O.lo,R.lo,false,'LOW');if(O.pr!=null&&O.pr>=.01)chk('pr',O.pr,R.pr,true,'RAINFALL');if(O.sn!=null&&O.sn>=.1)chk('sn',O.sn,R.sn,true,'SNOWFALL');chk('wlo',O.lo,R.wlo,true,'WARM LOW');chk('chi',O.hi,R.chi,false,'COLD HIGH');return out}
 function renderAlmanac(g,sc,t){if(flatLook())return renderAlmanacFlat(g,sc,t);
   const k=sc.city;blurBg(g,regionFor(k));const now=almDate(sc),past=almPast(sc);const ak=k+'|'+now.toDateString();let A=almCache[ak];if(A&&past&&A.status!=='loading'&&!A.obs&&Date.now()-(A.t||0)>1800e3){delete almCache[ak];A=null}if(!A)loadAlmanac(k,now);const S=sunTimes(CITIES[k][1],CITIES[k][2],new Date(now.getTime()+12*3600e3));const fc=getDaily(k)[0]||{};
