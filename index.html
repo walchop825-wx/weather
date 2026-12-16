@@ -263,7 +263,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-15 · 390</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-16 · 391</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -2310,7 +2310,7 @@ function cleanFrame(im,thr){if(!thr)return im;const hit=cleanCache.get(im);if(hi
     g.putImageData(id,0,0);cleanCache.set(im,{thr,c});return c}catch(e){return im}}
 const radClean=sc=>sc.radClean==null?15:+sc.radClean;
 function winterFrame(im,rk){const Z=ptGrid(rk);if(Z.status!=='ok'&&!Z.cells)return null;const tag=rk+'|'+Z.v;const hit=winterCache.get(im);if(hit&&hit.tag===tag)return hit.c;
-  try{const w=im.naturalWidth,h=im.naturalHeight,c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.drawImage(im,0,0);const id=g.getImageData(0,0,w,h),d=id.data;const gw=384,gh=216;
+  try{const w=im.naturalWidth||im.width,h=im.naturalHeight||im.height;if(!w||!h)return null;const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.drawImage(im,0,0);const id=g.getImageData(0,0,w,h),d=id.data;const gw=384,gh=216;
     for(let y=0;y<h;y++){const cy=Math.min(gh-1,(y*gh/h)|0);for(let x=0;x<w;x++){const o=(y*w+x)*4;if(d[o+3]<40){d[o+3]=0;continue}const dbz=rgbDbz(d[o],d[o+1],d[o+2]);const pt=PT_NAMES[Z.cells[cy*gw+Math.min(gw-1,(x*gw/w)|0)]];const col=radarColor(Math.max(dbz,10.5),pt);if(!col){d[o+3]=0;continue}d[o]=col[0];d[o+1]=col[1];d[o+2]=col[2];d[o+3]=Math.max(col[3],200)}}
     g.putImageData(id,0,0);winterCache.set(im,{tag,c});return c}catch(e){return null}}
 function radarSim(rk,ptype){
@@ -2785,7 +2785,7 @@ function renderRadarMap(g,sc,t,o){
     if(im&&im.complete&&im.naturalWidth){if(prod!=='satvis')g.globalCompositeOperation='screen';g.globalAlpha*=prod==='satvis'?.9:.95;g.drawImage(im,0,0,W,H)}else if(S.ok===false){g.imageSmoothingEnabled=true;g.drawImage(satSim(rk),0,0,W,H);hud.sim=true}
     hud.tag=hud.sim?'SATELLITE · SIMULATED':'METEOSAT '+SAT_NAME[prod];hud.time=hud.sim?fmtTime(Date.now()):'LATEST';hud.live=!hud.sim}
   else if(prod==='composite'){const R=radarState(sc);const nF=11;const fi=radFi(sc,nF,Math.min(nF-1,Math.floor(((t*1000/420)|0)%(nF+5))));hud.nF=nF;hud.fi=fi;
-    if(R.mode==='live'){const im0=R.st.imgs[fi]||R.st.imgs.slice(0,fi+1).reverse().find(x=>x&&x.complete&&x.naturalWidth);if(im0&&im0.complete&&im0.naturalWidth){const im=sc.radSmooth===false?cleanFrame(im0,radClean(sc)):smoothFrame(cleanFrame(im0,radClean(sc)));const wc=winterOn()&&covered?winterFrame(im,rk):null;g.drawImage(wc||im,0,0,W,H);if(wc)hud.wtype=true}}
+    if(R.mode==='live'){const im0=R.st.imgs[fi]||R.st.imgs.slice(0,fi+1).reverse().find(x=>x&&x.complete&&x.naturalWidth);if(im0&&im0.complete&&im0.naturalWidth){/* winter colors go on before smoothing: smoothing blends colors, and the recoloring reads each pixel's radar color */const cf=cleanFrame(im0,radClean(sc)),wc=winterOn()&&covered?winterFrame(cf,rk):null,base=wc||cf,im=sc.radSmooth===false?base:smoothFrame(base);g.drawImage(im,0,0,W,H);if(wc)hud.wtype=true}}
     else if(R.mode==='sim'&&covered){g.imageSmoothingEnabled=true;g.drawImage(radarSim(rk,winterOn())[fi],0,0,W,H)}
     const d=new Date(Date.now()-(nF-1-fi)*5*60e3);d.setMinutes(Math.floor(d.getMinutes()/5)*5);hud.time=fmtTime(d);
     hud.tag=!covered?'LOWER 48 RADAR ONLY':R.mode==='live'?'NWS NEXRAD':R.mode==='sim'?'SIMULATED':'LOADING';hud.live=R.mode==='live';hud.sim=R.mode!=='live'}
