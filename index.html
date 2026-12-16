@@ -263,7 +263,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-15 · 388</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-15 · 389</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -3443,7 +3443,7 @@ function totRows(sc){const kind=sc.totKind||'rain',days=clamp(+sc.totDays||1,1,7
   let all=(D.pts||[]).slice();if(kind!=='gust'&&per!=='mid'&&(sc.totPns!==false||per==='storm')){const N=pnsReports(base,per==='storm'?2:days),W=per&&per!=='storm'?totWindow(per,days):null,newest=Math.max(0,...(N.pts||[]).filter(r=>r.kind===kind).map(r=>r.issued||0));(N.pts||[]).filter(r=>r.kind===kind&&(!W||(r.at>=W[0]-36e5&&r.at<=W[1]+36e5))&&(per!=='storm'||(r.issued||0)>=newest-864e5)).forEach(r=>{const o={lon:r.lon,lat:r.lat,v:r.v,name:r.name.replace(/^\s*\d+(\.\d+)?\s*[NSEW]{1,3}\s+/i,''),st:r.st,src:'NWS summary',county:r.county,noLL:!isFinite(r.lat)};if(o.noLL){const pl=placeByName(r.name,r.st);if(pl){o.lat=pl.lat;o.lon=pl.lon;o.noLL=false}}
     if(!o.noLL){const d=all.find(q=>isFinite(q.lat)&&(q.lon-o.lon)**2*.55+(q.lat-o.lat)**2<.0002);if(d){if(o.v>d.v)Object.assign(d,o);return}}all.push(o)})}
   const CN=regionCnty(sc.region),near=R.sub&&R.cities&&R.cities.length?R.cities.map(placeOf).filter(Boolean):null,inSub=r=>CN?CN.pt(r.lon,r.lat):!near||near.some(c=>{const dx=(r.lon-c.lon)*Math.cos(c.lat*Math.PI/180),dy=r.lat-c.lat;return dx*dx+dy*dy<.34*.34});
-  let pts=all.filter(r=>{if(r.noLL)return CN&&r.county?CN.name(r.county):!R.sub&&!!r.st&&sts.includes(r.st);const x=P.x(r.lon),y=P.y(r.lat);return x>0&&x<W&&y>0&&y<H&&(!fp||hitG().isPointInPath(fp,x,y))&&inSub(r)});
+  let pts=all.filter(r=>{if(r.noLL)return CN&&r.county?sts.includes(String(r.st||'').toUpperCase())&&CN.name(r.county):!R.sub&&!!r.st&&sts.includes(r.st);const x=P.x(r.lon),y=P.y(r.lat);return x>0&&x<W&&y>0&&y<H&&(!fp||hitG().isPointInPath(fp,x,y))&&inSub(r)});
   const by={};pts.forEach(r=>{const k=totName(r.name).toLowerCase();if(!k)return;if(!by[k]||r.v>by[k].v)by[k]=r});pts=Object.values(by).sort((a,b)=>b.v-a.v);
   const dec=TOT_KIND[kind][2],u=TOT_KIND[kind][1];pts=pts.filter(r=>Math.round(r.v*Math.pow(10,dec))>0);return{status:D.status,rows:pts.map(r=>({name:totName(r.name)+(multi&&r.st?', '+String(r.st).toUpperCase():''),v:r.v,txt:(dec?r.v.toFixed(dec):String(Math.round(r.v)))+u,src:r.src}))}}
 function totSub(sc){const kind=sc.totKind||'rain',days=+sc.totDays||1,nm=(REGIONS[sc.baseRegion||sc.region]||{}).name||'';if(kind==='typed')return nm;if(kind==='rain'){const per=totPeriod(sc);return(per==='storm'?'Storm Total':per==='mid'?'Since Midnight':days>1?days+' Days Ending 7 AM':'24 Hours Ending 7 AM')+(nm?' · '+nm:'')}return(days===1?(kind==='gust'?'Today':'Past 24 Hours'):'Past '+days+' Days')+(nm?' · '+nm:'')}
