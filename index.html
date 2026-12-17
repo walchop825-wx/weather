@@ -263,7 +263,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-16 · 391</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-16 · 392</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -3679,12 +3679,18 @@ function closAutoList(){const st=show.settings;if(st.closAuto===false)return[];c
 function closingsList(){const man=String(show.settings.closings||'').split('\n').map(s=>s.trim()).filter(Boolean).map(s=>{const i=s.indexOf(':');return i>0?[s.slice(0,i).trim(),s.slice(i+1).trim()]:[s,'']});const seen=new Set(man.map(x=>closKey(x[0])));return man.concat(closAutoList().filter(x=>!seen.has(closKey(x[0]))))}
 function closAutoUI(st){const D=closLoad(),S=D.sources||{},nm={wgal:'WGAL',abc27:'abc27',wtae:'WTAE',wbre:'28/22',wfsb:'WFSB',wtnh:'WTNH'};const src=Object.keys(nm).map(k=>S[k]?nm[k]+' '+(S[k].status==='ok'?S[k].count:'error'):'').filter(Boolean).join(', ');
   return`<label class="chk"><input type="checkbox" data-s="closAuto"${st.closAuto!==false?' checked':''}>Add closings automatically from TV stations</label>${st.closAuto!==false?`<label class="f">Area<select data-s="closArea">${opts([['all','Pennsylvania and Connecticut'],['PA','Pennsylvania (WGAL, abc27, WTAE, 28/22)'],['CT','Connecticut (WFSB, WTNH)']],st.closArea||'all')}</select></label><div class="f" style="font-size:12px">Stations<div style="display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;margin-top:4px">${[['wgal','WGAL','PA'],['abc27','abc27','PA'],['wbre','28/22 News','PA'],['wtae','WTAE','PA'],['wfsb','WFSB','CT'],['wtnh','WTNH','CT']].filter(r=>(st.closArea||'all')==='all'||r[2]===st.closArea).map(([k,l])=>{const c=S[k];return`<label class="chk"><input type="checkbox" data-closst="${k}"${(st.closOff||[]).includes(k)?'':' checked'}>${l}${c?` <span style="color:#7f93b8">${c.status==='ok'?c.count:'error'}</span>`:''}</label>`}).join('')}</div></div><label class="chk"><input type="checkbox" data-s="closSchools"${st.closSchools!==false?' checked':''}>Schools only</label><p class="note">${D.status==='ok'?closAutoList().length+' showing from the stations'+(D.at?', checked '+fmtTime(D.at):'')+(src?' ('+src+' listed)':'')+'.':D.status==='fail'?'The closings relay did not load.':'Loading…'} Your GitHub Action copies the station lists every 10 minutes. A school listed by two stations shows once. Anything you type above is added too and wins over a station entry with the same name.</p>`:''}`}
-function renderClosings(g,sc,t){blurBg(g,sc.region||'pa');const L=closingsList();const per=8,pages=Math.max(1,Math.ceil(L.length/per));const pg=Math.floor(Math.max(0,t-.3)/(+sc.pageSecs||5))%pages;const items=L.slice(pg*per,pg*per+per);
+function renderClosings(g,sc,t){blurBg(g,sc.region||'pa');const L=closingsList();
+  /* a list where any name and status can't share one line (long reasons like "Thursday, 12/17, due to water pipe break") uses two-line rows: name, then status */
+  const T0=TH(),FF0=T0.flat?T0.F:FD,w0=W-240,two=L.some(it=>measure(g,String(it[0]).toUpperCase(),`800 34px ${FF0}`,1)+measure(g,String(it[1]).toUpperCase(),`800 30px ${FF0}`,2)+60>w0-60);
+  const per=two?6:8,pages=Math.max(1,Math.ceil(L.length/per));const pg=Math.floor(Math.max(0,t-.3)/(+sc.pageSecs||5))%pages;const items=L.slice(pg*per,pg*per+per);
   if(!L.length){centerMsg(g,'NO CLOSINGS OR DELAYS REPORTED');drawHeader(g,sc.title||DEF_TITLES.closings,sc.sub||autoSub(sc),t);return}
-  const x0=120,y0=flatLook()?hudY()+44:250,rh=78,w=W-240;const lt=pages>1?(t-.3)%(+sc.pageSecs||5):t-.3;
+  const x0=120,y0=flatLook()?hudY()+44:250,rh=two?112:78,w=W-240;const lt=pages>1?(t-.3)%(+sc.pageSecs||5):t-.3;
   items.forEach((it,i)=>{const p=ease((lt-i*.05)/.4);if(p<=0)return;const y=y0+i*rh;g.save();g.globalAlpha=p;const T=TH();if(T.flat){g.translate(40*(1-p),0);thCard(g,x0,y,w,rh-12);g.translate(-40*(1-p),0)}else{g.fillStyle=i%2?'rgba(14,30,66,.9)':'rgba(22,44,92,.92)';rr(g,x0+40*(1-p),y,w,rh-8,8);g.fill()}
-    const FF2=T.flat?T.F:FD,cl=/CLOSED/i.test(it[1]);let nm=it[0].toUpperCase();while(measure(g,nm,`800 34px ${FF2}`,1)>w*.58&&nm.length>6)nm=nm.slice(0,-2)+'…';text(g,nm,x0+30,y+(T.flat?46:48),`800 34px ${FF2}`,T.flat?T.ink:'#ffffff','left','alphabetic',1);
-    text(g,it[1].toUpperCase(),x0+w-30,y+(T.flat?46:48),`800 30px ${FF2}`,T.flat?(cl?ADRED:'#c25e00'):'#ffb21e','right','alphabetic',2);g.restore()});
+    const FF2=T.flat?T.F:FD,cl=/CLOSED/i.test(it[1]),fit=(s0,f,sp,mx)=>{let s1=s0;while(measure(g,s1,f,sp)>mx&&s1.length>6)s1=s1.slice(0,-2).trimEnd()+'…';return s1};
+    const stC=T.flat?(cl?ADRED:'#c25e00'):'#ffb21e',nmC=T.flat?T.ink:'#ffffff';
+    if(two){text(g,fit(it[0].toUpperCase(),`800 34px ${FF2}`,1,w-60),x0+30,y+46,`800 34px ${FF2}`,nmC,'left','alphabetic',1);text(g,fit(it[1].toUpperCase(),`800 28px ${FF2}`,2,w-60),x0+30,y+88,`800 28px ${FF2}`,stC,'left','alphabetic',2)}
+    else{const st=it[1].toUpperCase(),sw=measure(g,st,`800 30px ${FF2}`,2);text(g,fit(it[0].toUpperCase(),`800 34px ${FF2}`,1,w-90-sw),x0+30,y+(T.flat?46:48),`800 34px ${FF2}`,nmC,'left','alphabetic',1);
+      text(g,st,x0+w-30,y+(T.flat?46:48),`800 30px ${FF2}`,stC,'right','alphabetic',2)}g.restore()});
   if(pages>1)text(g,`PAGE ${pg+1} OF ${pages}`,x0+w,y0+per*rh+30,`700 20px ${FD}`,'#9fb4d8','right','alphabetic',2);
   drawHeader(g,sc.title||DEF_TITLES.closings,sc.sub||autoSub(sc),t)}
 
