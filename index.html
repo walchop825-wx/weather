@@ -263,12 +263,28 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-16 · 393</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-18 · 394</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
 <script>
 "use strict";
+/* Network log: failed loads (source, time, message) for Data sources > Connection problems. Consecutive repeats of one problem are counted, not repeated. */
+const NETLOG=[];
+function netSrc(u){try{const x=new URL(u,location.href);/* station and zone IDs dropped, so one source's many requests share a line */return x.hostname.replace(/^www\./,'')+'/'+x.pathname.split('/').filter(p=>p&&!/^[A-Z]{1,4}[A-Z0-9]{1,5}$|^\d+$|^[\d.,-]+$/.test(p)).slice(0,3).join('/')}catch(e){return String(u).slice(0,60)}}
+function netFail(u,msg){const src=netSrc(u),m=String(msg||'failed').replace(/Failed to fetch|NetworkError[^)]*|Load failed/i,'could not connect').slice(0,140),i=NETLOG.findIndex(L=>L.src===src&&L.msg===m);if(i>=0){const L=NETLOG.splice(i,1)[0];L.n++;L.t=Date.now();NETLOG.push(L);return}NETLOG.push({src,msg:m,t:Date.now(),n:1});if(NETLOG.length>60)NETLOG.shift()}
+const tsig=ms=>typeof AbortSignal!=='undefined'&&AbortSignal.timeout?AbortSignal.timeout(ms):undefined;
+/* Iowa State image queue: browsers open only about six connections to one site, and a burst of radar and futurecast frames at start-up used to hold all of them,
+   so data requests (rain totals, storm reports) waited until they timed out. Images from Iowa State now load at most 4 at a time, each gives up after 30 s,
+   and data requests keep the remaining connections. Every image goes through the img.src setter, so no loader needs changing. */
+(function(){const D=Object.getOwnPropertyDescriptor(HTMLImageElement.prototype,'src');if(!D||!D.set||!D.get)return;const Q=[],act=new Set(),MAX=4,TO=30000;
+  const isQ=u=>typeof u==='string'&&/^https:\/\/mesonet\.agron\.iastate\.edu\//.test(u);
+  function start(im,u){act.add(im);let done=false,tm=0;const fin=()=>{if(done)return;done=true;clearTimeout(tm);im.removeEventListener('load',onL);im.removeEventListener('error',onE);act.delete(im);pump()};
+    const onL=()=>fin(),onE=()=>{netFail(u,'image did not load');fin()};im.addEventListener('load',onL);im.addEventListener('error',onE);
+    tm=setTimeout(()=>{netFail(u,'image timed out after 30 s');fin();try{D.set.call(im,'')}catch(e){}},TO);D.set.call(im,u)}
+  function pump(){while(act.size<MAX&&Q.length){const q=Q.shift();if(q.im._qu!==q.u)continue;q.im._qu=null;start(q.im,q.u)}}
+  Object.defineProperty(HTMLImageElement.prototype,'src',{configurable:true,enumerable:D.enumerable,get(){return this._qu||D.get.call(this)},set(u){if(isQ(u)){this._qu=u;Q.push({im:this,u});pump()}else{this._qu=null;D.set.call(this,u)}}});
+  window.imgQueueState=()=>({active:act.size,waiting:Q.filter(q=>q.im._qu===q.u).length})})();
 const W=1920,H=1080;
 const FD='"Barlow Condensed","Arial Narrow",sans-serif', FB='"Barlow",system-ui,sans-serif', FM='"JetBrains Mono",monospace';
 const $=s=>document.querySelector(s);
@@ -755,8 +771,13 @@ function genSample(){
 /* Open-Meteo API key (paid plans): kept on this device only, never in the show file */
 let omKey=(()=>{try{return localStorage.getItem('wgs-om-key')||''}catch(e){return''}})();
 const omURL=u=>{if(!omKey)return u;const m=String(u).match(/^https:\/\/([a-z-]+)\.open-meteo\.com(\/.*)$/);if(!m||/^customer-/.test(m[1]))return u;return`https://customer-${m[1]}.open-meteo.com${m[2]}${m[2].includes('?')?'&':'?'}apikey=${encodeURIComponent(omKey)}`};
-async function fetchJSON(url,ms=9000){const u2=omURL(url);const go=async u=>{const ac=new AbortController();const id=setTimeout(()=>ac.abort(),ms);try{const r=await fetch(u,{signal:ac.signal});if(!r.ok){let why='';try{const j=await r.json();why=j&&j.reason?': '+j.reason:''}catch(e){}throw new Error('HTTP '+r.status+why)}return await r.json()}finally{clearTimeout(id)}};
-  if(u2===url)return go(url).catch(e=>{throw new Error((omKey?'':'Free plan (no key in this browser): ')+(e&&e.message||e))});try{return await go(u2)}catch(e){const m1='Paid key: '+(e instanceof TypeError?'could not connect ('+e.message+')':e.name==='AbortError'?'timed out':String(e&&e.message||e));if(/HTTP 4(01|03|04)/.test(String(e&&e.message))||e instanceof TypeError){try{return await go(url)}catch(e2){throw new Error(m1+'. Then free plan: '+(e2&&e2.message||e2))}}throw new Error(m1)}}
+/* every JSON request goes through here: a dropped connection or a server error (5xx) gets one more try after 2 s (not Open-Meteo, whose daily call budget is tight,
+   and not a timeout, which would double the wait), and a final failure goes into the connection log */
+function fetchJSON(url,ms=9000){const retry=e=>!/open-meteo\.com/.test(url)&&(e instanceof TypeError||/HTTP 5\d\d/.test(String(e&&e.message)));
+  return fetchJSON0(url,ms).catch(e=>retry(e)?new Promise(r=>setTimeout(r,2000)).then(()=>fetchJSON0(url,ms)):Promise.reject(e))
+    .catch(e=>{netFail(url,e&&e.name==="AbortError"?"timed out after "+Math.round(ms/1000)+" s":e&&e.message||e);throw e})}
+async function fetchJSON0(url,ms=9000){const u2=omURL(url);const go=async u=>{const ac=new AbortController();const id=setTimeout(()=>ac.abort(),ms);try{const r=await fetch(u,{signal:ac.signal});if(!r.ok){let why='';try{const j=await r.json();why=j&&j.reason?': '+j.reason:''}catch(e){}throw new Error('HTTP '+r.status+why)}return await r.json()}finally{clearTimeout(id)}};
+  if(u2===url)return go(url).catch(e=>{throw new Error((omKey||!/open-meteo\.com/.test(url)?'':'Free plan (no key in this browser): ')+(e&&e.message||e))});try{return await go(u2)}catch(e){const m1='Paid key: '+(e instanceof TypeError?'could not connect ('+e.message+')':e.name==='AbortError'?'timed out':String(e&&e.message||e));if(/HTTP 4(01|03|04)/.test(String(e&&e.message))||e instanceof TypeError){try{return await go(url)}catch(e2){throw new Error(m1+'. Then free plan: '+(e2&&e2.message||e2))}}throw new Error(m1)}}
 const parseLocal=s=>new Date(s.length===10?s+'T12:00':s);
 /* Open-Meteo: counts every city in a request as one call (free limit 600 a minute, 5,000 an hour, 10,000 a day), so results are cached and spread out */
 const OMC='wgs-om-cache-v2';
@@ -1458,6 +1479,19 @@ function measure(g,s,font,ls=0){s=tr(s);g.font=font;setLS(g,ls);const w=g.measur
 const FLAT_BAR=new Set(['windhist','airdelay','rail','hwycommute','holtravel','travel','extremes','impacts','impact','bottomline','closings','climo','launches','iss','history','marine','uv','solunar','event','garden','snowday','meteo','models','trend','timeline','tides','rivers','totals','cams','towns']);
 /* Flat-look color swap for panels that turn white: 1 main ink, 2 second ink, 3 divider, else a darker accent that reads on white */
 const FLAT_ACC={'#ffb21e':'#c8590c','#7cc4ff':'#1c6fd6','#4fb3ff':'#1c6fd6','#ffe14d':'#a87800','#ff8fd8':'#c0368f','#3fb0ff':'#1c6fd6'};
+/* Flat-look chart colors: the meteogram, model comparison, storm timeline, and snowfall trend were drawn for dark panels; in the flat look they sit on white cards,
+   so each color is mapped once: white text to ink, pale labels to the second ink, faint white lines to faint navy, dark fills to a light tint, bright accents a little darker */
+const fcolC={};
+function fcol(c){if(!flatLook()||typeof c!=='string')return c;const T=TH(),key=T.ink+'|'+c;if(fcolC[key])return fcolC[key];let r,gg,b,a=1,m;
+  if((m=c.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i))){let h=m[1];if(h.length===3)h=h.split('').map(x=>x+x).join('');r=parseInt(h.slice(0,2),16);gg=parseInt(h.slice(2,4),16);b=parseInt(h.slice(4,6),16)}
+  else if((m=c.match(/^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*(?:,\s*([\d.]+))?\)$/i))){r=+m[1];gg=+m[2];b=+m[3];a=m[4]==null?1:+m[4]}else return fcolC[key]=c;
+  const mx=Math.max(r,gg,b),mn=Math.min(r,gg,b),sat=mx?(mx-mn)/mx:0,L=(.2126*r+.7152*gg+.0722*b)/255;let out=c;
+  if(L>.86&&sat<.2)out=a<1?`rgba(15,40,90,${Math.min(.5,a*1.4).toFixed(3)})`:T.ink;
+  else if(L>.5&&sat<.42)out=a<1?`rgba(15,40,90,${Math.min(.45,a).toFixed(3)})`:T.ink2;
+  else if(L<.22)out=a<1?`rgba(15,40,90,${Math.min(.07,a*.12).toFixed(3)})`:'#eef2f8';
+  else if(L>.6){const k=.72;out=`rgba(${Math.round(r*k)},${Math.round(gg*k)},${Math.round(b*k)},${a})`}
+  return fcolC[key]=out}
+const chartCard=(g,x,y,w,h,r)=>flatLook()?thCard(g,x,y,w,h):glass(g,x,y,w,h,r);
 function fc(c,k){if(!flatLook())return c;const T=TH();return k===1?T.ink:k===2?T.ink2:k===3?'rgba(15,40,90,.13)':FLAT_ACC[c]||c}
 /* top of the boxes in a map's top-right corner: below the full-width title bar in the flat look */
 const flatBarOn=()=>flatLook()&&show.settings.flatBarMaps!==false&&show.settings.flatBarMaps!=='off';
@@ -1914,7 +1948,7 @@ function renderHourlyFlat(g,sc,t){g.drawImage(contourBg(),0,0,W,H);const h=getHo
     g.save();g.shadowColor='rgba(0,10,40,.35)';g.shadowBlur=24;g.shadowOffsetY=8;g.fillStyle='#ffffff';g.fillRect(x,y,cw,hh+ph+bnd+lowH);g.restore();
     const now=c===0;g.fillStyle=AD?lvlCol(AL):now?navy:'#ffffff';g.fillRect(x,y,cw,hh);const top=now?'NOW':hrLbl(d),sub=(now||hr===0)?DOW[d.getDay()]:'';
     if(sub)text(g,sub,x+cw/2,y+30,`700 22px ${FF}`,now||AD?'#dfe8ff':navy,'center');let tf=44;while(tf>24&&measure(g,top,`800 ${tf}px ${FF}`)>cw-16)tf-=2;text(g,top,x+cw/2,y+hh-(sub?20:32),`800 ${tf}px ${FF}`,now||AD?'#ffffff':navy,'center');
-    const code=h.code?h.code[idx]:2,kind=+code===1?'msun':iconKind(code);drawSky(g,kind==='rain'&&[80,81,82].includes(+code)?'showers':kind,x,y+hh,cw,ph,t,c,skyLvl({code,snow:0}),null);if(night)skyNight(g,kind,x,y+hh,cw,ph,t,c*7+3,+d);
+    const code=h.code?h.code[idx]:2,kind=+code===1?'msun':iconKind(code);drawSky.noSun=!!night;drawSky(g,kind==='rain'&&[80,81,82].includes(+code)?'showers':kind,x,y+hh,cw,ph,t,c,skyLvl({code,snow:0}),null);drawSky.noSun=false;if(night)skyNight(g,kind,x,y+hh,cw,ph,t,c*7+3,+d);
     g.fillStyle=navy;g.fillRect(x,y+hh+ph,cw,bnd);const pop=h.pop?h.pop[idx]:null;text(g,pop==null?'--':Math.round(pop/10)*10+'%',x+cw/2,y+hh+ph+29,`700 26px ${FF}`,'#ffffff','center');
     const ly=y+hh+ph+bnd,tv=h.temp[idx];let desc=night&&+code<=1?'Clear':+code===0?'Sunny':+code===1?'Mostly Sunny':flatDesc({code});let df=26;while(df>16&&measure(g,desc,`600 ${df}px ${FF}`)>cw-16)df--;
     text(g,desc,x+cw/2,ly+44,`600 ${df}px ${FF}`,navy,'center');text(g,(tv==null?'--':Math.round(tv))+'°',x+cw/2+8,ly+150,`800 92px ${FF}`,navy,'center');
@@ -1926,7 +1960,7 @@ function TH(){if(flatLook()){const n=shade(BP(),-.35);return{flat:true,ink:n,ink
 function thCard(g,x,y,w,h){if(flatLook()){g.save();g.shadowColor='rgba(0,10,40,.35)';g.shadowBlur=24;g.shadowOffsetY=8;g.fillStyle='#ffffff';g.fillRect(x,y,w,h);g.restore()}else glass(g,x,y,w,h,12)}
 function thBg(g,sc){if(flatLook())g.drawImage(contourBg(),0,0,W,H);else blurBg(g,regionFor(sc.city||'harrisburg'))}
 /* Weather picture: moving sky in the flat look; the traditional icon on a dark panel in the studio look */
-function thSky(g,kind,code,x,y,w,h,t,i,lvl,temp,night){if(flatLook()){drawSky(g,kind,x,y,w,h,t,i,lvl,temp);if(night)skyNight(g,kind,x,y,w,h,t,i*7+3);return}
+function thSky(g,kind,code,x,y,w,h,t,i,lvl,temp,night){if(flatLook()){drawSky.noSun=!!night;drawSky(g,kind,x,y,w,h,t,i,lvl,temp);drawSky.noSun=false;if(night)skyNight(g,kind,x,y,w,h,t,i*7+3);return}
   g.save();g.fillStyle='rgba(4,12,32,.55)';g.fillRect(x,y,w,h);g.restore();drawIcon(g,code,x+w/2,y+h/2,Math.min(w*.62,h*.78),!!night)}
 function thTitle(g,title,sub,t){if(flatLook())flatTitleBar(g,title,sub,t);else drawHeader(g,title,sub,t)}
 function flatHourCard(g,x,y,cw,dims,o,t,c){const T=TH();const{hh,ph,bnd,lowH}=dims,navy=T.ink,blue=T.ink2;
@@ -1939,13 +1973,15 @@ function flatHourCard(g,x,y,cw,dims,o,t,c){const T=TH();const{hh,ph,bnd,lowH}=di
   if(o.ws!=null)text(g,(o.wd!=null?compass(o.wd)+' ':'')+Math.round(o.ws)+' mph',x+cw/2,ly+lowH-26,`600 28px ${T.F}`,blue,'center')}
 /* Day planner: morning, afternoon, evening, and overnight for today (tomorrow once the evening is over) */
 function plannerSlots(){const T=TH();const n=new Date(),d=new Date(n);d.setHours(0,0,0,0);if(n.getHours()>=21)d.setDate(d.getDate()+1);const at=(h,add=0)=>{const x=new Date(d);x.setDate(x.getDate()+add);x.setHours(h,0,0,0);return x};
-  return[['MORNING',at(8),'8 AM',false],['AFTERNOON',at(14),'2 PM',false],['EVENING',at(19),'7 PM',true],['OVERNIGHT',at(2,1),'2 AM',true]]}
+  /* slots roll forward: one more than an hour past drops off and the next day's takes its place, so a 4 PM planner never shows this morning (whose hours are gone) */
+  const dn=x=>DAYN[x.getDay()].slice(0,3).toUpperCase(),all=[['MORNING',at(8),8,false],['AFTERNOON',at(14),14,false],['EVENING',at(19),19,true],['OVERNIGHT',at(2,1),2,true],['MORNING',at(8,1),8,false],['AFTERNOON',at(14,1),14,false],['EVENING',at(19,1),19,true]];
+  const fh=h=>(h%12||12)+(h<12?' AM':' PM');return all.filter(x=>+x[1]>=+n-36e5).slice(0,4).map(([lab,dt,h,night])=>[lab,dt,(dt.toDateString()!==d.toDateString()&&h>=6?dn(dt)+' ':'')+fh(h),night])}
 function renderPlanner(g,sc,t){const T=TH();thBg(g,sc);const k=sc.city||'harrisburg',h=getHourly(k),E=evLoad(k);const S=plannerSlots();
   const at=dt=>{if(h&&h.time){let bi=-1,bd=1e12;h.time.forEach((tm,i)=>{const d=Math.abs(tm-dt);if(d<bd){bd=d;bi=i}});if(bi>=0&&bd<=5400e3)return{code:h.code?h.code[bi]:2,temp:h.temp[bi],pop:h.pop?h.pop[bi]:null,ws:h.wind?h.wind[bi]:null,wd:h.wdir?h.wdir[bi]:null}}
     const v=evAt(E,dt);return v?{code:v.code,temp:v.t,pop:v.pop,ws:v.ws,wd:v.wd}:null};
   const x0=110,gap=22,cw=(W-220-gap*3)/4,y0=196,dims={hh:100,ph:270,bnd:46,lowH:250};
   S.forEach(([lab,dt,tl,night],c)=>{const p=ease((t-.3-c*.08)/.45);if(p<=0)return;const v=at(dt);g.save();g.globalAlpha=p;
-    if(v)flatHourCard(g,x0+c*(cw+gap),y0+40*(1-p),cw,dims,Object.assign({label:lab,sub:tl,night,hi:false},v),t,c);else{g.fillStyle='#ffffff';g.fillRect(x0+c*(cw+gap),y0,cw,666);text(g,'Loading',x0+c*(cw+gap)+cw/2,y0+330,`600 30px ${T.F}`,T.ink,'center')}g.restore()});
+    if(v)flatHourCard(g,x0+c*(cw+gap),y0+40*(1-p),cw,dims,Object.assign({label:lab,sub:tl,night,hi:false},v),t,c);else{const cx=x0+c*(cw+gap);thCard(g,cx,y0,cw,666);text(g,lab,cx+cw/2,y0+70,`800 34px ${T.F}`,T.ink,'center');text(g,h&&h.time?'NO FORECAST FOR THIS HOUR':'LOADING FORECAST',cx+cw/2,y0+340,`700 22px ${T.F}`,T.sub||T.ink,'center','alphabetic',1.5)}g.restore()});
   const d0=S[0][1];thTitle(g,sc.title||(d0.toDateString()===new Date().toDateString()?"Today's Planner":"Tomorrow's Planner"),sc.sub||(CITIES[k]?CITIES[k][0]:''),t)}
 /* Impact headlines: up to 4 cards for the most notable weather in the next 6 days, each with that day's sky; or your own lines */
 function impactItems(sc){const T=TH();const k=sc.city||'harrisburg',D=(getDaily(k)||[]).slice(0,6),own=String(sc.lines||'').split('\n').map(x=>x.trim()).filter(Boolean);
@@ -2162,7 +2198,7 @@ function nowcast(k){const pl=CITIES[k];if(!pl||pl[2]>=-30)return null;let N=nowc
 function renderConditionsFlat(g,sc,t){g.drawImage(contourBg(),0,0,W,H);const k=sc.city,c=getCur(k),d=(getDaily(k)||[])[0],navy=shade(BP(),-.35),blue=shade(BP(),.12);
   if(!c){nsMsg(g,'Loading current conditions');flatTitleBar(g,sc.title||'Right Now',sc.sub||(CITIES[k]?CITIES[k][0]:''),t);return}
   const x=90,y=196,w=W-180,h=470,p=ease((t-.25)/.45);g.save();g.globalAlpha=p;g.translate(0,30*(1-p));thCard(g,x,y,w,h);
-  const px=x+24,py=y+24,pw=w*.48,ph=h-48,kind=+c.code===1?'msun':iconKind(c.code);drawSky(g,kind,px,py,pw,ph,t,0,skyLvl({code:c.code,snow:0}),null);if(!c.day)skyNight(g,kind,px,py,pw,ph,t,5);
+  const px=x+24,py=y+24,pw=w*.48,ph=h-48,kind=+c.code===1?'msun':iconKind(c.code);drawSky.noSun=!c.day;drawSky(g,kind,px,py,pw,ph,t,0,skyLvl({code:c.code,snow:0}),null);drawSky.noSun=false;if(!c.day)skyNight(g,kind,px,py,pw,ph,t,5);
   const tx=px+pw+60;let desc=(!c.day&&+c.code<=1?'Clear':+c.code===0?'Sunny':+c.code===1?'Mostly Sunny':String(WMO[c.code]||'')).toUpperCase();let df=64;while(df>30&&measure(g,desc,`800 ${df}px ${FF}`)>x+w-tx-40)df-=2;
   text(g,desc,tx,y+120,`800 ${df}px ${FF}`,navy,'left');text(g,c.t+'°',tx-8,y+h-110,`800 230px ${FF}`,navy,'left');
   if(d)text(g,`High ${d.hi??'--'}°   Low ${d.lo??'--'}°`,tx,y+h-44,`600 36px ${FF}`,blue,'left');g.restore();
@@ -2193,37 +2229,37 @@ function niceTicks(min,max,n=5){const span=max-min||1;const step0=span/n;const m
 function renderModels(g,sc,t){
   blurBg(g,regionFor(sc.city));const v=sc.v;const hours=sc.hours;const accum=v!=='temp';
   const ser=MODELS.filter(m=>sc.show.includes(m.id)).map(m=>{const s=modelSeries(sc.city,m.id,v==='temp'?'temp':v==='snow'?'snow':'precip',hours);if(!s)return null;let acc=0;const vals=s.val.map(x=>{if(x==null)return null;if(!accum)return x;acc+=x;return acc});return{m,time:s.time,vals}}).filter(Boolean);
-  const px=90,py=250,pw=1270,ph=640;glass(g,px,py,pw,ph,16);
+  const px=90,py=250,pw=1270,ph=640;chartCard(g,px,py,pw,ph,16);
   const unit=v==='temp'?'°F':'"';const ylab=v==='temp'?'TEMPERATURE':v==='snow'?'ACCUMULATED SNOW':'ACCUMULATED PRECIP';
-  text(g,ylab+(v==='temp'?' (°F)':' (INCHES)'),px+40,py+56,`700 30px ${FD}`,'#9fb4d8','left','alphabetic',3);
+  text(g,ylab+(v==='temp'?' (°F)':' (INCHES)'),px+40,py+56,`700 30px ${FD}`,fcol('#9fb4d8'),'left','alphabetic',3);
   const all=ser.flatMap(s=>s.vals.filter(x=>x!=null));
-  if(!ser.length||!all.length){text(g,'MODEL DATA NOT AVAILABLE',px+pw/2,py+ph/2,`700 48px ${FD}`,'#9fb4d8','center');}
+  if(!ser.length||!all.length){text(g,'MODEL DATA NOT AVAILABLE',px+pw/2,py+ph/2,`700 48px ${FD}`,fcol('#9fb4d8'),'center');}
   else{
     let mn=Math.min(...all),mx=Math.max(...all);if(accum){mn=0;mx=Math.max(mx,v==='snow'?2:.25)}else{mn-=2;mx+=2}
     const ticks=niceTicks(mn,mx,5);mn=ticks[0];mx=ticks[ticks.length-1];
     const cx=px+110,cy=py+90,cw=pw-160,chh=ph-170;const X=i=>cx+i/(hours-1)*cw,Y=val=>cy+chh-(val-mn)/(mx-mn)*chh;
-    g.lineWidth=1;ticks.forEach(tk=>{const y=Y(tk);g.strokeStyle='rgba(160,190,240,.14)';g.beginPath();g.moveTo(cx,y);g.lineTo(cx+cw,y);g.stroke();text(g,(v==='temp'?Math.round(tk):tk)+(v==='temp'?'°':'"'),cx-18,y+9,`600 26px ${FD}`,'#9fb4d8','right')});
-    if(!accum&&mn<32&&mx>32){g.save();g.strokeStyle='rgba(120,200,255,.7)';g.setLineDash([10,8]);g.lineWidth=2;g.beginPath();g.moveTo(cx,Y(32));g.lineTo(cx+cw,Y(32));g.stroke();g.restore();text(g,'32°',cx+cw+8,Y(32)+8,`700 22px ${FD}`,'#7cc4ff','left')}
-    const t0=ser[0].time;t0.forEach((d,i)=>{if(d.getHours()===0&&i>0){g.strokeStyle='rgba(255,255,255,.18)';g.beginPath();g.moveTo(X(i),cy);g.lineTo(X(i),cy+chh);g.stroke()}
-      if(d.getHours()%12===0&&i>=Math.ceil(hours/16)||i===0){const h=d.getHours();const lbl=i===0?'NOW':`${DOW[d.getDay()]} ${h===0?'12A':h===12?'12P':(h%12)+(h<12?'A':'P')}`;text(g,lbl,X(i),cy+chh+40,`600 24px ${FD}`,'#c8d4e8','center','alphabetic',1)}});
+    g.lineWidth=1;ticks.forEach(tk=>{const y=Y(tk);g.strokeStyle=fcol('rgba(160,190,240,.14)');g.beginPath();g.moveTo(cx,y);g.lineTo(cx+cw,y);g.stroke();text(g,(v==='temp'?Math.round(tk):tk)+(v==='temp'?'°':'"'),cx-18,y+9,`600 26px ${FD}`,fcol('#9fb4d8'),'right')});
+    if(!accum&&mn<32&&mx>32){g.save();g.strokeStyle=fcol('rgba(120,200,255,.7)');g.setLineDash([10,8]);g.lineWidth=2;g.beginPath();g.moveTo(cx,Y(32));g.lineTo(cx+cw,Y(32));g.stroke();g.restore();text(g,'32°',cx+cw+8,Y(32)+8,`700 22px ${FD}`,fcol('#7cc4ff'),'left')}
+    const t0=ser[0].time;t0.forEach((d,i)=>{if(d.getHours()===0&&i>0){g.strokeStyle=fcol('rgba(255,255,255,.18)');g.beginPath();g.moveTo(X(i),cy);g.lineTo(X(i),cy+chh);g.stroke()}
+      if(d.getHours()%12===0&&i>=Math.ceil(hours/16)||i===0){const h=d.getHours();const lbl=i===0?'NOW':`${DOW[d.getDay()]} ${h===0?'12A':h===12?'12P':(h%12)+(h<12?'A':'P')}`;text(g,lbl,X(i),cy+chh+40,`600 24px ${FD}`,fcol('#c8d4e8'),'center','alphabetic',1)}});
     const rev=ease((t-.4)/1.6);g.save();g.beginPath();g.rect(cx-10,cy-20,(cw+20)*rev,chh+40);g.clip();
     const n=t0.length;const avg=[],lo=[],hi=[];for(let i=0;i<n;i++){const xs=ser.map(s=>s.vals[i]).filter(x=>x!=null);if(xs.length){avg.push(xs.reduce((a,b)=>a+b,0)/xs.length);lo.push(Math.min(...xs));hi.push(Math.max(...xs))}else{avg.push(null);lo.push(null);hi.push(null)}}
-    g.fillStyle='rgba(255,255,255,.09)';g.beginPath();let st=false;for(let i=0;i<n;i++){if(hi[i]==null)continue;st?g.lineTo(X(i),Y(hi[i])):(g.moveTo(X(i),Y(hi[i])),st=true)}for(let i=n-1;i>=0;i--){if(lo[i]!=null)g.lineTo(X(i),Y(lo[i]))}g.closePath();g.fill();
+    g.fillStyle=fcol('rgba(255,255,255,.09)');g.beginPath();let st=false;for(let i=0;i<n;i++){if(hi[i]==null)continue;st?g.lineTo(X(i),Y(hi[i])):(g.moveTo(X(i),Y(hi[i])),st=true)}for(let i=n-1;i>=0;i--){if(lo[i]!=null)g.lineTo(X(i),Y(lo[i]))}g.closePath();g.fill();
     ser.forEach(s=>{g.strokeStyle=s.m.c;g.lineWidth=4;g.lineJoin='round';g.beginPath();let on=false;s.vals.forEach((val,i)=>{if(val==null){on=false;return}on?g.lineTo(X(i),Y(val)):(g.moveTo(X(i),Y(val)),on=true)});g.stroke()});
-    if(ser.length>1){g.save();g.strokeStyle='#ffffff';g.lineWidth=7;g.shadowColor='rgba(0,0,0,.6)';g.shadowBlur=10;g.setLineDash([2,12]);g.lineCap='round';g.beginPath();let on=false;avg.forEach((val,i)=>{if(val==null){on=false;return}on?g.lineTo(X(i),Y(val)):(g.moveTo(X(i),Y(val)),on=true)});g.stroke();g.restore()}
+    if(ser.length>1){g.save();g.strokeStyle=fcol('#ffffff');g.lineWidth=7;g.shadowColor=fcol('rgba(0,0,0,.6)');g.shadowBlur=10;g.setLineDash([2,12]);g.lineCap='round';g.beginPath();let on=false;avg.forEach((val,i)=>{if(val==null){on=false;return}on?g.lineTo(X(i),Y(val)):(g.moveTo(X(i),Y(val)),on=true)});g.stroke();g.restore()}
     g.restore();
   }
-  const sx=1400,sy=250,sw=430;glass(g,sx,sy,sw,640,16);
+  const sx=1400,sy=250,sw=430;chartCard(g,sx,sy,sw,640,16);
   /* on the temperature view the side panel shows snow when any model brings some, otherwise each model's precipitation */
   const sv=v==='precip'?'precip':v==='snow'?'snow':MODELS.filter(m=>sc.show.includes(m.id)).some(m=>{const s=modelSeries(sc.city,m.id,'snow',hours);return s&&s.val.reduce((a,x)=>a+(x||0),0)>=.05})?'snow':'precip';
-  text(g,v==='temp'?(sv==='snow'?'SNOW':'PRECIP')+' · NEXT '+hours+' HR':'TOTAL · NEXT '+hours+' HR',sx+30,sy+56,`700 30px ${FD}`,'#9fb4d8','left','alphabetic',3);
+  text(g,v==='temp'?(sv==='snow'?'SNOW':'PRECIP')+' · NEXT '+hours+' HR':'TOTAL · NEXT '+hours+' HR',sx+30,sy+56,`700 30px ${FD}`,fcol('#9fb4d8'),'left','alphabetic',3);
   const rows=MODELS.filter(m=>sc.show.includes(m.id)).map(m=>{const s=modelSeries(sc.city,m.id,sv,hours);let tot=null,partial=false;if(s){tot=0;let n2=0;s.val.forEach(x=>{if(x!=null){tot+=x;n2++}});if(!n2)tot=null;partial=n2<s.val.length}return{m,tot,partial}});
-  const vals=rows.filter(r=>r.tot!=null&&!r.partial).map(r=>r.tot);if(vals.length>1)rows.push({m:{n:'BLEND',c:'#ffffff'},tot:vals.reduce((a,b)=>a+b,0)/vals.length});
+  const vals=rows.filter(r=>r.tot!=null&&!r.partial).map(r=>r.tot);if(vals.length>1)rows.push({m:{n:'BLEND',c:fcol('#ffffff')},tot:vals.reduce((a,b)=>a+b,0)/vals.length});
   const mxv=Math.max(sv==='precip'?.5:1,...rows.map(r=>r.tot||0));
   const kk=Math.min(1,(640-120)/(Math.max(1,rows.length)*104));rows.forEach((r,i)=>{const y=sy+100+i*104*kk;const q=ease((t-.6-i*.1)/.5);text(g,r.m.n.toUpperCase(),sx+30,y+38*kk,`800 ${Math.round(36*Math.max(kk,.75))}px ${FD}`,r.m.c,'left','alphabetic',2);
-    const val=r.tot==null?'N/A':(sv==='precip'?r.tot.toFixed(2):r.tot.toFixed(1))+'"'+(r.partial?'+':'');text(g,val,sx+sw-30,y+38*kk,`800 ${Math.round(40*Math.max(kk,.75))}px ${FD}`,'#ffffff','right');
-    g.fillStyle='rgba(255,255,255,.08)';rr(g,sx+30,y+54*kk,sw-60,12,6);g.fill();if(r.tot!=null){g.fillStyle=r.m.c;rr(g,sx+30,y+54*kk,Math.max(12,(sw-60)*r.tot/mxv*q),12,6);g.fill()}
-    if(r.partial&&kk>.85)text(g,'RUN ENDS SOONER',sx+30,y+90,`600 20px ${FD}`,'#9fb4d8','left','alphabetic',2)});if(rows.some(r=>r.partial)&&kk<=.85)text(g,'+ RUN ENDS SOONER',sx+30,sy+665,`600 18px ${FD}`,'#9fb4d8','left','alphabetic',2);
+    const val=r.tot==null?'N/A':(sv==='precip'?r.tot.toFixed(2):r.tot.toFixed(1))+'"'+(r.partial?'+':'');text(g,val,sx+sw-30,y+38*kk,`800 ${Math.round(40*Math.max(kk,.75))}px ${FD}`,fcol('#ffffff'),'right');
+    g.fillStyle=fcol('rgba(255,255,255,.08)');rr(g,sx+30,y+54*kk,sw-60,12,6);g.fill();if(r.tot!=null){g.fillStyle=r.m.c;rr(g,sx+30,y+54*kk,Math.max(12,(sw-60)*r.tot/mxv*q),12,6);g.fill()}
+    if(r.partial&&kk>.85)text(g,'RUN ENDS SOONER',sx+30,y+90,`600 20px ${FD}`,fcol('#9fb4d8'),'left','alphabetic',2)});if(rows.some(r=>r.partial)&&kk<=.85)text(g,'+ RUN ENDS SOONER',sx+30,sy+665,`600 18px ${FD}`,fcol('#9fb4d8'),'left','alphabetic',2);
   drawHeader(g,sc.title||DEF_TITLES.models,sc.sub||CITIES[sc.city][0]+' · '+(v==='temp'?'Temperature':v==='snow'?'Snowfall':'Precipitation'),t);
 }
 const guideCache={};
@@ -2505,10 +2541,10 @@ function dpRender(r,prod){const G=dpGeom(),N=G.N,c=document.createElement('canva
   g.putImageData(id,0,0);return{c,lat:r.lat,lon:r.lon,time:r.time,elev:r.elev,present,raw:prod==='sitecc'?r:null}}
 function dpLoad(site,prod){const key=site+'|'+prod,D=dpC[key]||(dpC[key]={frames:[],files:{},status:'loading',at:0,busy:false});if(D.busy||Date.now()-D.at<(D.status==='ok'?110e3:45e3))return D;D.busy=true;D.at=Date.now();
   (async()=>{try{const code=L3P(prod).code,p2=n=>String(n).padStart(2,'0'),day=d=>`${d.getUTCFullYear()}_${p2(d.getUTCMonth()+1)}_${p2(d.getUTCDate())}`,now=new Date();let keys=[];
-      const days=now.getUTCHours()<1?[new Date(now-864e5),now]:[now];for(const d of days){const x=await fetch(L3B+'?list-type=2&prefix='+site+'_'+code+'_'+day(d)).then(r=>r.text());keys=keys.concat([...x.matchAll(/<Key>([^<]+)<\/Key>/g)].map(m=>m[1]))}
+      const days=now.getUTCHours()<1?[new Date(now-864e5),now]:[now];for(const d of days){const x=await fetch(L3B+'?list-type=2&prefix='+site+'_'+code+'_'+day(d),{signal:tsig(20000)}).then(r=>r.text());keys=keys.concat([...x.matchAll(/<Key>([^<]+)<\/Key>/g)].map(m=>m[1]))}
       const tOf=k=>{const m=k.match(/(\d{4})_(\d\d)_(\d\d)_(\d\d)_(\d\d)_(\d\d)$/);return m?Date.UTC(+m[1],m[2]-1,+m[3],+m[4],+m[5],+m[6]):0};keys=keys.filter(k=>Date.now()-tOf(k)<55*60e3).sort().slice(-6);
       if(!keys.length){D.status=D.frames.length?'ok':'none';return}
-      for(const k of keys)if(!D.files[k]){const b=await fetch(L3B+k).then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()});D.files[k]=dpRender(parseL3(b),prod)}
+      for(const k of keys)if(!D.files[k]){const b=await fetch(L3B+k,{signal:tsig(30000)}).then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()});D.files[k]=dpRender(parseL3(b),prod)}
       for(const k in D.files)if(!keys.includes(k))delete D.files[k];D.frames=keys.map(k=>D.files[k]);D.status='ok';queueThumbs()}catch(e){if(!D.frames.length)D.status='fail'}finally{D.busy=false}})();return D}
 async function loadSiteScans(site,prod){
   const key=site+'|'+prod;const C=siteCodes(site,prod)||[];const S=siteScans[key]||(siteScans[key]={list:null,status:'loading',code:C[0],at:0});if(!C.length){S.status='none';return}
@@ -2936,8 +2972,8 @@ function renderWinter(g,sc,t,o){
   const Lg=winterLegends[L[0]];const items=Lg&&Lg.status==='ok'?(Lg.map[L[1]]||[]):[];
   if(items.length){const q=ease((t-.5)/.6);const rh=46,lw=L[0]==='wssi'?260:300,lh=70+items.length*rh;let lx=70,ly=290;{const sp=legendSpot(sc,lw,lh);if(sp){lx=sp[0]+(sp[0]>W/2?480-lw:0);ly=sp[1]}}g.save();g.globalAlpha=q;glass(g,lx,ly,lw,lh,12);text(g,L[0]==='wssi'?'IMPACT':'CHANCE',lx+24,ly+44,`800 28px ${FD}`,'#ffb21e','left','alphabetic',3);
     items.forEach((it,i)=>{const y=ly+60+i*rh;try{g.drawImage(it.im,lx+24,y+6,42,30)}catch(e){}let lab=L[0]==='wssi'?(/winter weather/i.test(it.label)?'LIMITED':it.label.replace(/\s*impacts?$/i,'')).toUpperCase():it.label.toUpperCase();while(measure(g,lab,`700 24px ${FD}`,1)>lw-100&&lab.length>4)lab=lab.slice(0,-2)+'…';text(g,lab,lx+80,y+30,`700 24px ${FD}`,'#ffffff','left','alphabetic',1)});g.restore()}
-  let msg=null;if(isEU(rk)||rk==='ak'||rk==='hi')msg='NWS WINTER MAPS COVER THE LOWER 48 ONLY';else if(S.ok===false)msg='NWS WINTER DATA COULD NOT LOAD';else if(S.ok&&S.empty)msg=L[0]==='wssi'?'NO WINTER IMPACTS EXPECTED':'LESS THAN 5% CHANCE ANYWHERE ON THIS MAP';
-  if(msg){const f=`800 34px ${FD}`;const w=measure(g,msg,f,2)+60;glass(g,(W-w)/2,H/2-40,w,80,12);text(g,msg,W/2,H/2+12,f,'#ffffff','center','alphabetic',2)}
+  let msg=null;if(isEU(rk)||rk==='ak'||rk==='hi')msg='NWS WINTER MAPS COVER THE LOWER 48 ONLY';else if(S.ok===false)msg='NWS WINTER DATA COULD NOT LOAD';else if(S.ok&&S.empty)msg=L[0]==='wssi'?'NO WINTER IMPACTS EXPECTED':'LESS THAN 5% CHANCE ANYWHERE ON THIS MAP';else if(S.ok==null)msg='LOADING NWS WINTER MAP';
+  if(msg)centerMsg(g,msg);
   const bx=W-430,by=hudY();glass(g,bx,by,360,110,12);text(g,'NWS WPC',bx+30,by+40,`700 20px ${FD}`,'#3ddc8c','left','alphabetic',2.5);text(g,L[3]?'DAY '+L[3]:'DAYS 1–3',bx+30,by+88,`800 44px ${FD}`,'#ffffff');
   drawHeader(g,sc.title||L[2],sc.sub||winterDays(L[3]),t);
 }
@@ -3122,6 +3158,11 @@ const EXTRA_PLACES=[['Berlin',41.621,-72.746,'CT'],['Burlington',41.769,-72.965,
 function nearestPlace(lon,lat){let best=null,bd=1e9;const chk=p=>{const d=(p.lon-lon)**2*.55+(p.lat-lat)**2;if(d<bd){bd=d;best=p}};for(const k of [...CITY_KEYS,...TOWN_KEYS]){const p=placeOf(k);if(p)chk(p)}EXTRA_PLACES.forEach(([n,la,lo,st])=>chk({n,lat:la,lon:lo,st}));return best?{n:best.n,st:best.st,near:bd>.008}:null}
 function idwCity(lon,lat,fn){let ws=0,vs=0;for(const k of CITY_KEYS){const v=fn(k);if(v==null)continue;const d2=(CITIES[k][2]-lon)**2*.55+(CITIES[k][1]-lat)**2+.003;const w=1/(d2*d2);ws+=w;vs+=w*v}return ws?vs/ws:null}
 
+/* Show tab: the last connection problems, newest first, so "it isn't updating" can be traced to a source */
+function netLogSec(){const L=NETLOG.slice().reverse().slice(0,12),q=window.imgQueueState?imgQueueState():null;
+  return`<div class="sec"><h3>Connection problems</h3>${L.length?`<table style="width:100%;font-size:12px;border-collapse:collapse">${L.map(e=>`<tr><td style="white-space:nowrap;padding:2px 6px 2px 0;opacity:.7">${fmtTime(e.t)}</td><td style="padding:2px 6px;word-break:break-all">${esc(e.src)}</td><td style="padding:2px 0">${esc(e.msg)}${e.n>1?' ×'+e.n:''}</td></tr>`).join('')}</table>`:'<p class="note">No connection problems since the studio opened.</p>'}
+  ${q?`<p class="note">Iowa State images: ${q.active} loading, ${q.waiting} waiting. They load 4 at a time so data requests are never stuck behind them.</p>`:''}<button class="btn" id="netlog-clear">Clear the list</button></div>`}
+document.addEventListener('click',e=>{if(e.target&&e.target.id==='netlog-clear'){NETLOG.length=0;renderInspector()}});
 function softInspect(type){const a=document.activeElement;if(a&&a.closest&&a.closest('#insp, .inspector')&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return;if(scene()&&scene().type===type)renderInspector()}
 const isoDay=d=>{const x=new Date(d);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
 const hourKey=d=>isoDay(d)+'T'+String(new Date(d).getHours()).padStart(2,'0');
@@ -3206,27 +3247,27 @@ function renderTimeline(g,sc,t){
   blurBg(g,sc.region);const hours=sc.hours||48;const ks=mapCities(sc).slice(0,8);
   if(!ks.length){centerMsg(g,'PICK SOME CITIES IN THE SCENE PANEL');drawHeader(g,sc.title||DEF_TITLES.timeline,sc.sub||autoSub(sc),t);return}
   const x0=440,x1=W-100,y0=300,rowH=Math.min(84,(H-y0-262)/ks.length);const hw=(x1-x0)/hours;const q0=ease((t-.2)/.5);
-  g.save();g.globalAlpha=q0;glass(g,60,y0-80,W-120,ks.length*rowH+130,14);
+  g.save();g.globalAlpha=q0;chartCard(g,60,y0-80,W-120,ks.length*rowH+130,14);
   for(let i=0;i<=hours;i++){const d=modelTime(i);const x=x0+i*hw,hh=d.getHours();
-    if(hh===0){g.fillStyle='rgba(255,255,255,.28)';g.fillRect(x,y0-46,2,ks.length*rowH+46);text(g,DOW[d.getDay()],x+8,y0-24,`800 24px ${FD}`,'#ffb21e','left','alphabetic',2)}
-    else if(hh%6===0&&i>0&&i<hours){g.fillStyle='rgba(255,255,255,.08)';g.fillRect(x,y0-8,1,ks.length*rowH+8);text(g,hrLbl(d),x,y0-24,`600 18px ${FD}`,'#9fb4d8','center','alphabetic',1)}}
-  text(g,'NOW',x0,y0-52,`800 18px ${FD}`,'#ffffff','center','alphabetic',2);
+    if(hh===0){g.fillStyle=fcol('rgba(255,255,255,.28)');g.fillRect(x,y0-46,2,ks.length*rowH+46);text(g,DOW[d.getDay()],x+8,y0-24,`800 24px ${FD}`,fcol('#ffb21e'),'left','alphabetic',2)}
+    else if(hh%6===0&&i>0&&i<hours){g.fillStyle=fcol('rgba(255,255,255,.08)');g.fillRect(x,y0-8,1,ks.length*rowH+8);text(g,hrLbl(d),x,y0-24,`600 18px ${FD}`,fcol('#9fb4d8'),'center','alphabetic',1)}}
+  text(g,'NOW',x0,y0-52,`800 18px ${FD}`,fcol('#ffffff'),'center','alphabetic',2);
   g.restore();
   let any=false;
   ks.forEach((k,r)=>{const y=y0+r*rowH;const hrs=[];for(let i=0;i<hours;i++){const p=consAt(k,'precip',i),s=consAt(k,'snow',i);hrs.push({p,s,ty:ptypeOf(p,s)})}
     const q=ease((t-.5-r*.08)/.9);if(q<=0)return;g.save();g.globalAlpha=Math.min(1,q*1.5);
-    g.fillStyle='rgba(255,255,255,.05)';rr(g,x0,y+10,x1-x0,rowH-24,6);g.fill();
+    g.fillStyle=fcol('rgba(255,255,255,.05)');rr(g,x0,y+10,x1-x0,rowH-24,6);g.fill();
     const lim=Math.floor(hours*q);let st=-1,en=-1,gap=0,tot={rain:0,mix:0,snow:0},sn=0,liq=0;
     for(let i=0;i<hours;i++){const h=hrs[i];if(!h.ty){if(st>=0)gap++;continue}
       if(i<lim){const c=radarColor(rateDbz(h.p)+(h.ty==='snow'?6:0),h.ty)||radarColor(12,h.ty);g.fillStyle=`rgba(${c[0]},${c[1]},${c[2]},${Math.max(.75,c[3]/255)})`;g.fillRect(x0+i*hw,y+10,hw+.6,rowH-24)}
       if(st<0||gap<=4){if(st<0)st=i;en=i;gap=0;tot[h.ty]+=h.p;sn+=h.s||0;liq+=h.p}}
-    text(g,CITIES[k][0].toUpperCase(),90,y+rowH/2-2,`800 30px ${FD}`,'#ffffff','left','alphabetic',1);
-    let line='DRY',col='#9fb4d8';if(st>=0){any=true;const ty=Object.entries(tot).sort((a,b)=>b[1]-a[1])[0][0];col=ty==='snow'?'#9cc9ff':ty==='mix'?'#ff9fd6':'#7fe08f';const a=modelTime(st),b=modelTime(en+1);
+    text(g,CITIES[k][0].toUpperCase(),90,y+rowH/2-2,`800 30px ${FD}`,fcol('#ffffff'),'left','alphabetic',1);
+    let line='DRY',col=fcol('#9fb4d8');if(st>=0){any=true;const ty=Object.entries(tot).sort((a,b)=>b[1]-a[1])[0][0];col=ty==='snow'?fcol('#9cc9ff'):ty==='mix'?fcol('#ff9fd6'):fcol('#7fe08f');const a=modelTime(st),b=modelTime(en+1);
       line=`${ty.toUpperCase()} ${DOW[a.getDay()]} ${hrLbl(a)} – ${DOW[b.getDay()]} ${hrLbl(b)}`;
       const amt=ty==='snow'&&sn>=.1?(sn<1?'<1"':Math.round(sn)+'"'):liq>=.01?fmtRain(liq):'';if(amt)line+=' · '+amt}
     text(g,line,90,y+rowH/2+24,`700 18px ${FD}`,col,'left','alphabetic',1);g.restore()});
-  const ly=y0+ks.length*rowH+18;let lx=x0;[['RAIN','rain'],['MIX','mix'],['SNOW','snow']].forEach(([l,p])=>{const c=radarColor(p==='rain'?30:28,p);g.fillStyle=`rgb(${c[0]},${c[1]},${c[2]})`;rr(g,lx,ly,34,20,4);g.fill();text(g,l,lx+44,ly+18,`700 20px ${FD}`,'#ffffff','left','alphabetic',2);lx+=150});
-  text(g,data.source==='nws'?'NWS FORECAST':'GFS · ECMWF · ICON BLEND',lx+20,ly+18,`700 18px ${FD}`,'#9fb4d8','left','alphabetic',2);
+  const ly=y0+ks.length*rowH+18;let lx=x0;[['RAIN','rain'],['MIX','mix'],['SNOW','snow']].forEach(([l,p])=>{const c=radarColor(p==='rain'?30:28,p);g.fillStyle=`rgb(${c[0]},${c[1]},${c[2]})`;rr(g,lx,ly,34,20,4);g.fill();text(g,l,lx+44,ly+18,`700 20px ${FD}`,fcol('#ffffff'),'left','alphabetic',2);lx+=150});
+  text(g,data.source==='nws'?'NWS FORECAST':'GFS · ECMWF · ICON BLEND',lx+20,ly+18,`700 18px ${FD}`,fcol('#9fb4d8'),'left','alphabetic',2);
   if(!any&&t>1.2)centerMsg(g,'NO RAIN OR SNOW IN THE NEXT '+hours+' HOURS');
   drawHeader(g,sc.title||DEF_TITLES.timeline,sc.sub||autoSub(sc),t);
 }
@@ -3261,53 +3302,53 @@ function renderMeteo(g,sc,t){
   if(!h||n<12){centerMsg(g,'HOURLY DATA IS NOT AVAILABLE');drawHeader(g,title,sub,t);return}
   const A=(k)=>h[k]?h[k].slice(i0,i0+n):null,T=A('temp'),F=sc.mgFeels!==false?A('feels'):null,D=sc.mgDew!==false?A('dew'):null,P=A('pop'),Q=A('precip'),WS=A('wind'),WG=A('gust'),WD=A('wdir'),CO=A('code'),TM=h.time.slice(i0,i0+n);
   const bx=70,by=flatLook()?hudY()+30:236,bw=W-140,bh=H-by-150-(tickOn()?64:0),X0=bx+96,X1=bx+bw-40,xs=i=>X0+(X1-X0)*i/(n-1),dx=(X1-X0)/(n-1);
-  const q=ease((t-.3)/.5);if(q<=0){drawHeader(g,title,sub,t);return}g.save();g.globalAlpha=q;glass(g,bx,by,bw,bh,14);g.restore();
+  const q=ease((t-.3)/.5);if(q<=0){drawHeader(g,title,sub,t);return}g.save();g.globalAlpha=q;chartCard(g,bx,by,bw,bh,14);g.restore();
   const iconH=104,gapR=18,rest=bh-iconH-28-gapR*2,rT=[by+iconH,by+iconH+rest*.48],rP=[rT[1]+gapR+24,rT[1]+gapR+24+rest*.24],rW=[rP[1]+gapR+24,by+bh-50];
   const C=CITIES[sc.city];
   // nighttime shading and day lines
   g.save();g.globalAlpha=q;
-  if(sc.mgNight!==false&&C){g.fillStyle='rgba(0,8,30,.32)';const d0=new Date(TM[0]);d0.setHours(0,0,0,0);for(let d=new Date(d0.getTime()-864e5);d<=TM[n-1];d=new Date(d.getTime()+864e5)){const s1=sunTimes(C[1],C[2],d),s2=sunTimes(C[1],C[2],new Date(d.getTime()+864e5));if(!s1||!s2)continue;const ix=ms=>(ms-TM[0])/3600e3;const a=clamp(ix(s1.set.getTime()),0,n-1),b=clamp(ix(s2.rise.getTime()),0,n-1);if(b>a)g.fillRect(xs(a),by+iconH-6,xs(b)-xs(a),bh-iconH-10)}}
-  {const hs=n>96?12:n>48?6:3,fmtH=hr=>hr===12?'NOON':(hr%12)+(hr<12?' AM':' PM');g.strokeStyle='rgba(255,255,255,.07)';g.lineWidth=1.5;for(let i=1;i<n;i++){const hr=TM[i].getHours();if(hr%hs||hr===0)continue;g.beginPath();g.moveTo(xs(i),by+iconH-6);g.lineTo(xs(i),by+bh-40);g.stroke();if(xs(i)-xs(0)>50&&X1-xs(i)>30)text(g,fmtH(hr),xs(i),by+bh-14,`700 18px ${FD}`,'#b8c8e6','center','alphabetic',1)}
-   for(let i=1;i<n;i++)if(TM[i].getHours()===0&&X1-xs(i)>40)text(g,'12 AM',xs(i),by+bh-14,`800 18px ${FD}`,'#ffffff','center','alphabetic',1)}
-  g.strokeStyle='rgba(255,255,255,.22)';g.lineWidth=2;for(let i=1;i<n;i++)if(TM[i].getHours()===0){g.beginPath();g.moveTo(xs(i),by+14);g.lineTo(xs(i),by+bh-14);g.stroke()}
+  if(sc.mgNight!==false&&C){g.fillStyle=fcol('rgba(0,8,30,.32)');const d0=new Date(TM[0]);d0.setHours(0,0,0,0);for(let d=new Date(d0.getTime()-864e5);d<=TM[n-1];d=new Date(d.getTime()+864e5)){const s1=sunTimes(C[1],C[2],d),s2=sunTimes(C[1],C[2],new Date(d.getTime()+864e5));if(!s1||!s2)continue;const ix=ms=>(ms-TM[0])/3600e3;const a=clamp(ix(s1.set.getTime()),0,n-1),b=clamp(ix(s2.rise.getTime()),0,n-1);if(b>a)g.fillRect(xs(a),by+iconH-6,xs(b)-xs(a),bh-iconH-10)}}
+  {const hs=n>96?12:n>48?6:3,fmtH=hr=>hr===12?'NOON':(hr%12)+(hr<12?' AM':' PM');g.strokeStyle=fcol('rgba(255,255,255,.07)');g.lineWidth=1.5;for(let i=1;i<n;i++){const hr=TM[i].getHours();if(hr%hs||hr===0)continue;g.beginPath();g.moveTo(xs(i),by+iconH-6);g.lineTo(xs(i),by+bh-40);g.stroke();if(xs(i)-xs(0)>50&&X1-xs(i)>30)text(g,fmtH(hr),xs(i),by+bh-14,`700 18px ${FD}`,fcol('#b8c8e6'),'center','alphabetic',1)}
+   for(let i=1;i<n;i++)if(TM[i].getHours()===0&&X1-xs(i)>40)text(g,'12 AM',xs(i),by+bh-14,`800 18px ${FD}`,fcol('#ffffff'),'center','alphabetic',1)}
+  g.strokeStyle=fcol('rgba(255,255,255,.22)');g.lineWidth=2;for(let i=1;i<n;i++)if(TM[i].getHours()===0){g.beginPath();g.moveTo(xs(i),by+14);g.lineTo(xs(i),by+bh-14);g.stroke()}
   // day names along the top
   const days=[];let st=0;for(let i=1;i<=n;i++)if(i===n||TM[i].getHours()===0){days.push([st,i-1]);st=i}
-  days.forEach(([a,b])=>{if(b-a<5)return;const d=TM[a],lab=isoDay(d)===isoDay(new Date())?'TODAY':DAYN[d.getDay()].toUpperCase();text(g,lab,(xs(a)+xs(b))/2,by+30,`800 22px ${FD}`,'#ffffff','center','alphabetic',3)});
+  days.forEach(([a,b])=>{if(b-a<5)return;const d=TM[a],lab=isoDay(d)===isoDay(new Date())?'TODAY':DAYN[d.getDay()].toUpperCase();text(g,lab,(xs(a)+xs(b))/2,by+30,`800 22px ${FD}`,fcol('#ffffff'),'center','alphabetic',3)});
   g.restore();
   // reveal left to right
   const rv=ease((t-.6)/1.8);if(rv<=0){drawHeader(g,title,sub,t);return}
   g.save();g.beginPath();g.rect(bx,by,(X0-bx)+(X1-X0+60)*rv,bh);g.clip();
   // icons
-  const every=n>96?6:3;for(let i=0;i<n;i+=every){const hr=TM[i].getHours();if(CO&&CO[i]!=null)drawIcon(g,CO[i],xs(i),by+72,Math.min(52,dx*every*.9),hr<6||hr>=18)}
+  const every=n>96?6:3;/* weather icons are drawn for a dark background: in the flat look they sit on a navy strip */if(flatLook()){g.fillStyle=TH().ink;g.fillRect(bx,by+40,bw||W,64)}for(let i=0;i<n;i+=every){const hr=TM[i].getHours();if(CO&&CO[i]!=null)drawIcon(g,CO[i],xs(i),by+72,Math.min(52,dx*every*.9),hr<6||hr>=18)}
   // temperature
   const tv=[...T,...(F||[]),...(D||[])].filter(v=>v!=null);let lo=Math.floor((Math.min(...tv)-3)/5)*5,hi=Math.ceil((Math.max(...tv)+5+(Math.max(...tv)-Math.min(...tv))*.22)/5)*5;if(hi-lo<20){const m=(hi+lo)/2;lo=Math.floor((m-10)/5)*5;hi=lo+20}
   const ty=v=>rT[1]-(rT[1]-rT[0])*(v-lo)/(hi-lo),stepT=hi-lo>60?20:10;
-  g.strokeStyle='rgba(255,255,255,.12)';g.lineWidth=1.5;for(let v=Math.ceil(lo/stepT)*stepT;v<=hi;v+=stepT){g.beginPath();g.moveTo(X0,ty(v));g.lineTo(X1,ty(v));g.stroke();text(g,v+'°',X0-14,ty(v)+8,`700 22px ${FD}`,v===32?'#9fd3ff':'#b8c8e6','right')}
-  if(lo<32&&hi>32){g.save();g.strokeStyle='rgba(120,190,255,.7)';g.setLineDash([10,8]);g.lineWidth=2;g.beginPath();g.moveTo(X0,ty(32));g.lineTo(X1,ty(32));g.stroke();g.restore()}
+  g.strokeStyle=fcol('rgba(255,255,255,.12)');g.lineWidth=1.5;for(let v=Math.ceil(lo/stepT)*stepT;v<=hi;v+=stepT){g.beginPath();g.moveTo(X0,ty(v));g.lineTo(X1,ty(v));g.stroke();text(g,v+'°',X0-14,ty(v)+8,`700 22px ${FD}`,v===32?fcol('#9fd3ff'):fcol('#b8c8e6'),'right')}
+  if(lo<32&&hi>32){g.save();g.strokeStyle=fcol('rgba(120,190,255,.7)');g.setLineDash([10,8]);g.lineWidth=2;g.beginPath();g.moveTo(X0,ty(32));g.lineTo(X1,ty(32));g.stroke();g.restore()}
   const line=(arr,y)=>{g.beginPath();let on=false;arr.forEach((v,i)=>{if(v==null){on=false;return}const X=xs(i),Y=y(v);on?g.lineTo(X,Y):g.moveTo(X,Y);on=true})};
-  if(D){g.save();g.strokeStyle='#5fe0a0';g.lineWidth=3;g.setLineDash([3,7]);g.lineCap='round';line(D,ty);g.stroke();g.restore()}
-  if(F){g.save();g.strokeStyle='rgba(220,230,255,.75)';g.lineWidth=3;g.setLineDash([14,9]);line(F,ty);g.stroke();g.restore()}
+  if(D){g.save();g.strokeStyle=fcol('#5fe0a0');g.lineWidth=3;g.setLineDash([3,7]);g.lineCap='round';line(D,ty);g.stroke();g.restore()}
+  if(F){g.save();g.strokeStyle=fcol('rgba(220,230,255,.75)');g.lineWidth=3;g.setLineDash([14,9]);line(F,ty);g.stroke();g.restore()}
   const gr=g.createLinearGradient(0,ty(hi),0,ty(lo));for(let k=0;k<=10;k++){const v=lo+(hi-lo)*k/10;gr.addColorStop(1-k/10,rgb(tempRGB(v)))}
   g.save();line(T,ty);g.lineTo(xs(n-1),rT[1]);g.lineTo(xs(0),rT[1]);g.closePath();g.globalAlpha=.16;g.fillStyle=gr;g.fill();g.restore();
-  g.save();g.strokeStyle='rgba(0,0,0,.45)';g.lineWidth=9;g.lineJoin='round';line(T,ty);g.stroke();g.strokeStyle=gr;g.lineWidth=5.5;g.stroke();g.restore();
+  g.save();g.strokeStyle=fcol('rgba(0,0,0,.45)');g.lineWidth=9;g.lineJoin='round';line(T,ty);g.stroke();g.strokeStyle=gr;g.lineWidth=5.5;g.stroke();g.restore();
   days.forEach(([a,b])=>{if(b-a<6)return;let ih=a,il=a;for(let i=a;i<=b;i++){if(T[i]>T[ih])ih=i;if(T[i]<T[il])il=i}
-    [[ih,true],[il,false]].forEach(([i,up])=>{if(T[i]==null||i===0&&!up&&a===0&&false)return;const X=clamp(xs(i),X0+30,X1-30),Y=ty(T[i]);g.fillStyle='#ffffff';g.beginPath();g.arc(xs(i),Y,6,0,7);g.fill();const L=Math.round(T[i])+'°',w=measure(g,L,`800 24px ${FD}`)+18,yy=up?Y-44:Y+14;g.fillStyle=up?'rgba(200,40,30,.92)':'rgba(30,90,200,.92)';rr(g,X-w/2,yy,w,30,7);g.fill();text(g,L,X,yy+24,`800 24px ${FD}`,'#ffffff','center')})});
+    [[ih,true],[il,false]].forEach(([i,up])=>{if(T[i]==null||i===0&&!up&&a===0&&false)return;const X=clamp(xs(i),X0+30,X1-30),Y=ty(T[i]);g.fillStyle=fcol('#ffffff');g.beginPath();g.arc(xs(i),Y,6,0,7);g.fill();const L=Math.round(T[i])+'°',w=measure(g,L,`800 24px ${FD}`)+18,yy=up?Y-44:Y+14;g.fillStyle=up?fcol('rgba(200,40,30,.92)'):fcol('rgba(30,90,200,.92)');rr(g,X-w/2,yy,w,30,7);g.fill();text(g,L,X,yy+24,`800 24px ${FD}`,fcol('#ffffff'),'center')})});
   // precipitation
-  g.strokeStyle='rgba(255,255,255,.12)';g.lineWidth=1.5;[0,50,100].forEach(v=>{const y=rP[1]-(rP[1]-rP[0])*v/100;g.beginPath();g.moveTo(X0,y);g.lineTo(X1,y);g.stroke();text(g,v+'%',X0-14,y+8,`700 20px ${FD}`,'#b8c8e6','right')});
-  if(P)P.forEach((v,i)=>{if(!v)return;const bh2=(rP[1]-rP[0])*v/100,c=CO&&CO[i]!=null&&((CO[i]>=71&&CO[i]<=77)||CO[i]===85||CO[i]===86)?'#cfe6ff':CO&&(CO[i]===56||CO[i]===57||CO[i]===66||CO[i]===67)?'#ff8fd8':'#3f9dff';g.fillStyle=c;g.globalAlpha=.4+.5*v/100;g.fillRect(xs(i)-dx*.42,rP[1]-bh2,Math.max(2,dx*.84),bh2)});g.globalAlpha=1;
-  if(Q)days.forEach(([a,b])=>{if(b-a<5)return;let s=0;for(let i=a;i<=b;i++)s+=Q[i]||0;if(s<.005)return;const L=s.toFixed(2)+'"';text(g,L,(xs(a)+xs(b))/2,rP[0]+2,`800 22px ${FD}`,'#9fd0ff','center','alphabetic',1)});
+  g.strokeStyle=fcol('rgba(255,255,255,.12)');g.lineWidth=1.5;[0,50,100].forEach(v=>{const y=rP[1]-(rP[1]-rP[0])*v/100;g.beginPath();g.moveTo(X0,y);g.lineTo(X1,y);g.stroke();text(g,v+'%',X0-14,y+8,`700 20px ${FD}`,fcol('#b8c8e6'),'right')});
+  if(P)P.forEach((v,i)=>{if(!v)return;const bh2=(rP[1]-rP[0])*v/100,c=CO&&CO[i]!=null&&((CO[i]>=71&&CO[i]<=77)||CO[i]===85||CO[i]===86)?(flatLook()?'#7f8fe8':'#cfe6ff'):CO&&(CO[i]===56||CO[i]===57||CO[i]===66||CO[i]===67)?fcol('#ff8fd8'):fcol('#3f9dff');g.fillStyle=c;g.globalAlpha=.4+.5*v/100;g.fillRect(xs(i)-dx*.42,rP[1]-bh2,Math.max(2,dx*.84),bh2)});g.globalAlpha=1;
+  if(Q)days.forEach(([a,b])=>{if(b-a<5)return;let s=0;for(let i=a;i<=b;i++)s+=Q[i]||0;if(s<.005)return;const L=s.toFixed(2)+'"';text(g,L,(xs(a)+xs(b))/2,rP[0]+2,`800 22px ${FD}`,fcol('#9fd0ff'),'center','alphabetic',1)});
   // wind
   const wv=[...(WG||[]),...(WS||[])].filter(v=>v!=null),wm=Math.max(20,Math.ceil(Math.max(...wv)/10)*10),wy=v=>rW[1]-(rW[1]-rW[0])*v/wm;
-  g.strokeStyle='rgba(255,255,255,.12)';g.lineWidth=1.5;[0,wm/2,wm].forEach(v=>{g.beginPath();g.moveTo(X0,wy(v));g.lineTo(X1,wy(v));g.stroke();text(g,Math.round(v)+'',X0-14,wy(v)+8,`700 20px ${FD}`,'#b8c8e6','right')});
-  if(WG){g.save();line(WG,wy);g.lineTo(xs(n-1),rW[1]);g.lineTo(xs(0),rW[1]);g.closePath();g.fillStyle='rgba(255,170,60,.28)';g.fill();g.strokeStyle='rgba(255,180,80,.8)';g.lineWidth=2;line(WG,wy);g.stroke();g.restore()}
-  if(WS){g.save();g.strokeStyle='#ffffff';g.lineWidth=4;g.lineJoin='round';line(WS,wy);g.stroke();g.restore()}
-  if(WD&&WS)for(let i=every*2;i<n-2;i+=every*2){const wd=WD[i];if(wd==null)continue;g.save();g.translate(xs(i),rW[0]+6);g.rotate((wd+180)*Math.PI/180);g.fillStyle='#ffffff';g.strokeStyle='rgba(0,0,0,.5)';g.lineWidth=2;g.beginPath();g.moveTo(0,-11);g.lineTo(7,8);g.lineTo(0,3);g.lineTo(-7,8);g.closePath();g.stroke();g.fill();g.restore()}
+  g.strokeStyle=fcol('rgba(255,255,255,.12)');g.lineWidth=1.5;[0,wm/2,wm].forEach(v=>{g.beginPath();g.moveTo(X0,wy(v));g.lineTo(X1,wy(v));g.stroke();text(g,Math.round(v)+'',X0-14,wy(v)+8,`700 20px ${FD}`,fcol('#b8c8e6'),'right')});
+  if(WG){g.save();line(WG,wy);g.lineTo(xs(n-1),rW[1]);g.lineTo(xs(0),rW[1]);g.closePath();g.fillStyle=fcol('rgba(255,170,60,.28)');g.fill();g.strokeStyle=fcol('rgba(255,180,80,.8)');g.lineWidth=2;line(WG,wy);g.stroke();g.restore()}
+  if(WS){g.save();g.strokeStyle=fcol('#ffffff');g.lineWidth=4;g.lineJoin='round';line(WS,wy);g.stroke();g.restore()}
+  if(WD&&WS)for(let i=every*2;i<n-2;i+=every*2){const wd=WD[i];if(wd==null)continue;g.save();g.translate(xs(i),rW[0]+6);g.rotate((wd+180)*Math.PI/180);g.fillStyle=fcol('#ffffff');g.strokeStyle=fcol('rgba(0,0,0,.5)');g.lineWidth=2;g.beginPath();g.moveTo(0,-11);g.lineTo(7,8);g.lineTo(0,3);g.lineTo(-7,8);g.closePath();g.stroke();g.fill();g.restore()}
   g.restore();
   // now marker and row labels
-  g.save();g.globalAlpha=q;g.fillStyle='#ffb21e';g.fillRect(xs(0)-2,by+iconH-6,4,bh-iconH-40);{const nl='NOW',nw=measure(g,nl,`800 18px ${FD}`,1)+16;rr(g,xs(0)-2,by+bh-34,nw,26,6);g.fill();text(g,nl,xs(0)+6,by+bh-15,`800 18px ${FD}`,'#0b1530','left','alphabetic',1)}
-  const lab=(s,x,y,c)=>{text(g,s,x,y,`800 17px ${FD}`,c||'#dfe8f7','left','alphabetic',2);return x+measure(g,s,`800 17px ${FD}`,2)+26};
-  let lx=lab('TEMPERATURE °F',X0+10,rT[0]+20);if(F)lx=lab('- - FEELS LIKE',lx,rT[0]+20,'#dce6ff');if(D)lab('··· DEW POINT',lx,rT[0]+20,'#5fe0a0');
-  lab('PRECIP CHANCE'+(Q?' · DAILY TOTAL':''),X0+10,rP[0]-8,'#9fd0ff');lab('WIND MPH',X0+10,rW[0]-8);if(WG)lab('GUSTS',X0+10+measure(g,'WIND MPH',`800 17px ${FD}`,2)+26,rW[0]-8,'#ffb45a');
+  g.save();g.globalAlpha=q;g.fillStyle=fcol('#ffb21e');g.fillRect(xs(0)-2,by+iconH-6,4,bh-iconH-40);{const nl='NOW',nw=measure(g,nl,`800 18px ${FD}`,1)+16;rr(g,xs(0)-2,by+bh-34,nw,26,6);g.fill();text(g,nl,xs(0)+6,by+bh-15,`800 18px ${FD}`,fcol('#0b1530'),'left','alphabetic',1)}
+  const lab=(s,x,y,c)=>{text(g,s,x,y,`800 17px ${FD}`,c||fcol('#dfe8f7'),'left','alphabetic',2);return x+measure(g,s,`800 17px ${FD}`,2)+26};
+  let lx=lab('TEMPERATURE °F',X0+10,rT[0]+20);if(F)lx=lab('- - FEELS LIKE',lx,rT[0]+20,fcol('#dce6ff'));if(D)lab('··· DEW POINT',lx,rT[0]+20,fcol('#5fe0a0'));
+  lab('PRECIP CHANCE'+(Q?' · DAILY TOTAL':''),X0+10,rP[0]-8,fcol('#9fd0ff'));lab('WIND MPH',X0+10,rW[0]-8);if(WG)lab('GUSTS',X0+10+measure(g,'WIND MPH',`800 17px ${FD}`,2)+26,rW[0]-8,fcol('#ffb45a'));
   g.restore();
   drawHeader(g,title,sub,t);
 }
@@ -4413,17 +4454,17 @@ function trLoad(sc){const k=sc.city,v=sc.tVar==='rain'?'rain':'snow',Wn=trWindow
 function trVerdict(T,v){const avg=r=>{const xs=TR_MODELS.map(m=>T.vals[m.n]&&T.vals[m.n][r.getTime()]).filter(x=>x!=null);return xs.length?xs.reduce((a,b)=>a+b,0)/xs.length:null};const R=T.runs,last=avg(R[R.length-1])??avg(R[R.length-2]),prev=[R[R.length-3],R[R.length-4]].map(avg).filter(x=>x!=null);if(last==null||!prev.length)return null;const p=prev.reduce((a,b)=>a+b,0)/prev.length,d=last-p,th=v==='snow'?Math.max(.75,p*.2):Math.max(.15,p*.2);return{last,p,d,dir:Math.abs(d)<th?'steady':d>0?'up':'down'}}
 function renderTrend(g,sc,t){blurBg(g,regionFor(sc.city));const v=sc.tVar==='rain'?'rain':'snow',T=trLoad(sc),Wn=trWindow(sc),fmt=x=>x==null?'--':v==='snow'?(x<.05?'0"':x<1?x.toFixed(1)+'"':Math.round(x*10)/10+'"'):x.toFixed(2)+'"';
   const cx=90,cy=280,cw=1200,chh=600,runs=T.runs,mx=(()=>{const m0=Math.max(v==='snow'?2:.5,...TR_MODELS.flatMap(m=>Object.values(T.vals[m.n]||{})))*1.1;const st=[.1,.25,.5,1,2,2.5,5,10].find(x=>x*4>=m0)||10;return st*4})();const q=ease((t-.3)/.5);
-  if(q>0){g.save();g.globalAlpha=q;glass(g,cx,cy,cw,chh,16);const px=cx+90,pw=cw-130,py=cy+70,ph=chh-190;
-    for(let i=0;i<=4;i++){const y=py+ph-i/4*ph;g.strokeStyle='rgba(255,255,255,.1)';g.lineWidth=1;g.beginPath();g.moveTo(px,y);g.lineTo(px+pw,y);g.stroke();text(g,fmt(mx*i/4),px-14,y+7,`700 20px ${FD}`,'#9fb4d8','right')}
-    const gw=pw/runs.length;runs.forEach((r,i)=>{const gx=px+i*gw;TR_MODELS.forEach((m,j)=>{const val=T.vals[m.n]&&T.vals[m.n][r.getTime()];const bw=gw*.32,bx=gx+gw*.16+j*(bw+gw*.04);if(val==null){text(g,'—',bx+bw/2,py+ph-8,`700 22px ${FD}`,'#6f7f99','center');return}const a=ease((t-.6-i*.08)/.5),h=Math.max(3,val/mx*ph*a);const gr=g.createLinearGradient(0,py+ph-h,0,py+ph);gr.addColorStop(0,m.c);gr.addColorStop(1,hexA(m.c,.55));g.fillStyle=gr;rr(g,bx,py+ph-h,bw,h,6);g.fill();if(a>.9)text(g,fmt(val),bx+bw/2,py+ph-h-10,`800 24px ${FD}`,'#ffffff','center')});
-      const lab=i===runs.length-1?'LATEST':(runs.length-1-i)+(runs.length-1-i===1?' DAY AGO':' DAYS AGO');text(g,lab,gx+gw/2,py+ph+38,`800 20px ${FD}`,i===runs.length-1?'#ffb21e':'#dfe8f7','center','alphabetic',1.5);const ld=new Date(r.getTime()+5*3600e3);text(g,DOW[ld.getDay()]+' '+(ld.getMonth()+1)+'/'+ld.getDate(),gx+gw/2,py+ph+64,`600 18px ${FD}`,'#9fb4d8','center','alphabetic',1)});
-    TR_MODELS.forEach((m,j)=>{const lx=cx+cw-330+j*160;g.fillStyle=m.c;rr(g,lx,cy+30,26,18,4);g.fill();text(g,m.n,lx+36,cy+47,`800 20px ${FD}`,'#ffffff','left','alphabetic',1.5)});text(g,(v==='snow'?'SNOW':'RAIN')+' TOTAL FORECAST BY EACH MODEL RUN',cx+30,cy+47,`800 20px ${FD}`,BA(),'left','alphabetic',2);g.restore()}
-  const V=T.status==='ok'?trVerdict(T,v):null,rq=ease((t-.9)/.5);if(rq>0){const rx=1340,rw=490;g.save();g.globalAlpha=rq;glass(g,rx,280,rw,600,16);text(g,'THE TREND',rx+30,330,`800 22px ${FD}`,BA(),'left','alphabetic',3);
-    if(V){const col=V.dir==='up'?(v==='snow'?'#8fc6ff':'#3ddc6b'):V.dir==='down'?'#ffb21e':'#dfe8f7';const ay=440;g.save();g.translate(rx+rw/2,ay);g.rotate(V.dir==='up'?-Math.PI/4:V.dir==='down'?Math.PI/4:0);g.fillStyle=col;g.beginPath();g.moveTo(-60,-16);g.lineTo(20,-16);g.lineTo(20,-40);g.lineTo(70,0);g.lineTo(20,40);g.lineTo(20,16);g.lineTo(-60,16);g.closePath();g.fill();g.restore();
-      text(g,V.dir==='up'?'TRENDING UP':V.dir==='down'?'TRENDING DOWN':'HOLDING STEADY',rx+rw/2,560,`800 50px ${FD}`,col,'center','alphabetic',1);text(g,'LATEST AVERAGE',rx+30,640,`700 20px ${FD}`,'#9fb4d8','left','alphabetic',2);text(g,fmt(V.last),rx+rw-30,642,`800 34px ${FD}`,'#ffffff','right');
-      text(g,'2 TO 3 DAYS AGO',rx+30,700,`700 20px ${FD}`,'#9fb4d8','left','alphabetic',2);text(g,fmt(V.p),rx+rw-30,702,`800 34px ${FD}`,'#ffffff','right');text(g,'CHANGE',rx+30,760,`700 20px ${FD}`,'#9fb4d8','left','alphabetic',2);text(g,(V.d>=0?'+':'−')+fmt(Math.abs(V.d)),rx+rw-30,762,`800 34px ${FD}`,col,'right')}
-    else text(g,T.status==='loading'?'LOADING MODEL RUNS':T.status==='fail'?'MODEL RUNS COULD NOT LOAD':'NOT ENOUGH RUNS YET',rx+rw/2,560,`800 28px ${FD}`,'#ffffff','center','alphabetic',2);
-    const d0=new Date(T.ws||Wn.s),d1=new Date(Wn.e.getTime()-1);text(g,('Window: '+DAYN[d0.getDay()]+(d0.getHours()?' '+fmtTime(d0).replace(':00',''):'')+' to '+DAYN[d1.getDay()]).toUpperCase(),rx+30,850,`700 17px ${FD}`,'#9fb4d8','left','alphabetic',1.5);g.restore()}
+  if(q>0){g.save();g.globalAlpha=q;chartCard(g,cx,cy,cw,chh,16);const px=cx+90,pw=cw-130,py=cy+70,ph=chh-190;
+    for(let i=0;i<=4;i++){const y=py+ph-i/4*ph;g.strokeStyle=fcol('rgba(255,255,255,.1)');g.lineWidth=1;g.beginPath();g.moveTo(px,y);g.lineTo(px+pw,y);g.stroke();text(g,fmt(mx*i/4),px-14,y+7,`700 20px ${FD}`,fcol('#9fb4d8'),'right')}
+    const gw=pw/runs.length;runs.forEach((r,i)=>{const gx=px+i*gw;TR_MODELS.forEach((m,j)=>{const val=T.vals[m.n]&&T.vals[m.n][r.getTime()];const bw=gw*.32,bx=gx+gw*.16+j*(bw+gw*.04);if(val==null){text(g,'—',bx+bw/2,py+ph-8,`700 22px ${FD}`,fcol('#6f7f99'),'center');return}const a=ease((t-.6-i*.08)/.5),h=Math.max(3,val/mx*ph*a);const gr=g.createLinearGradient(0,py+ph-h,0,py+ph);gr.addColorStop(0,m.c);gr.addColorStop(1,hexA(m.c,.55));g.fillStyle=gr;rr(g,bx,py+ph-h,bw,h,6);g.fill();if(a>.9)text(g,fmt(val),bx+bw/2,py+ph-h-10,`800 24px ${FD}`,fcol('#ffffff'),'center')});
+      const lab=i===runs.length-1?'LATEST':(runs.length-1-i)+(runs.length-1-i===1?' DAY AGO':' DAYS AGO');text(g,lab,gx+gw/2,py+ph+38,`800 20px ${FD}`,i===runs.length-1?fcol('#ffb21e'):fcol('#dfe8f7'),'center','alphabetic',1.5);const ld=new Date(r.getTime()+5*3600e3);text(g,DOW[ld.getDay()]+' '+(ld.getMonth()+1)+'/'+ld.getDate(),gx+gw/2,py+ph+64,`600 18px ${FD}`,fcol('#9fb4d8'),'center','alphabetic',1)});
+    TR_MODELS.forEach((m,j)=>{const lx=cx+cw-330+j*160;g.fillStyle=m.c;rr(g,lx,cy+30,26,18,4);g.fill();text(g,m.n,lx+36,cy+47,`800 20px ${FD}`,fcol('#ffffff'),'left','alphabetic',1.5)});text(g,(v==='snow'?'SNOW':'RAIN')+' TOTAL FORECAST BY EACH MODEL RUN',cx+30,cy+47,`800 20px ${FD}`,BA(),'left','alphabetic',2);g.restore()}
+  const V=T.status==='ok'?trVerdict(T,v):null,rq=ease((t-.9)/.5);if(rq>0){const rx=1340,rw=490;g.save();g.globalAlpha=rq;chartCard(g,rx,280,rw,600,16);text(g,'THE TREND',rx+30,330,`800 22px ${FD}`,BA(),'left','alphabetic',3);
+    if(V){const col=V.dir==='up'?(v==='snow'?fcol('#8fc6ff'):fcol('#3ddc6b')):V.dir==='down'?fcol('#ffb21e'):fcol('#dfe8f7');const ay=440;g.save();g.translate(rx+rw/2,ay);g.rotate(V.dir==='up'?-Math.PI/4:V.dir==='down'?Math.PI/4:0);g.fillStyle=col;g.beginPath();g.moveTo(-60,-16);g.lineTo(20,-16);g.lineTo(20,-40);g.lineTo(70,0);g.lineTo(20,40);g.lineTo(20,16);g.lineTo(-60,16);g.closePath();g.fill();g.restore();
+      text(g,V.dir==='up'?'TRENDING UP':V.dir==='down'?'TRENDING DOWN':'HOLDING STEADY',rx+rw/2,560,`800 50px ${FD}`,col,'center','alphabetic',1);text(g,'LATEST AVERAGE',rx+30,640,`700 20px ${FD}`,fcol('#9fb4d8'),'left','alphabetic',2);text(g,fmt(V.last),rx+rw-30,642,`800 34px ${FD}`,fcol('#ffffff'),'right');
+      text(g,'2 TO 3 DAYS AGO',rx+30,700,`700 20px ${FD}`,fcol('#9fb4d8'),'left','alphabetic',2);text(g,fmt(V.p),rx+rw-30,702,`800 34px ${FD}`,fcol('#ffffff'),'right');text(g,'CHANGE',rx+30,760,`700 20px ${FD}`,fcol('#9fb4d8'),'left','alphabetic',2);text(g,(V.d>=0?'+':'−')+fmt(Math.abs(V.d)),rx+rw-30,762,`800 34px ${FD}`,col,'right')}
+    else text(g,T.status==='loading'?'LOADING MODEL RUNS':T.status==='fail'?'MODEL RUNS COULD NOT LOAD':'NOT ENOUGH RUNS YET',rx+rw/2,560,`800 28px ${FD}`,fcol('#ffffff'),'center','alphabetic',2);
+    const d0=new Date(T.ws||Wn.s),d1=new Date(Wn.e.getTime()-1);text(g,('Window: '+DAYN[d0.getDay()]+(d0.getHours()?' '+fmtTime(d0).replace(':00',''):'')+' to '+DAYN[d1.getDay()]).toUpperCase(),rx+30,850,`700 17px ${FD}`,fcol('#9fb4d8'),'left','alphabetic',1.5);g.restore()}
   drawHeader(g,sc.title||(v==='snow'?'Snowfall Trend':'Rainfall Trend'),sc.sub||autoSub(sc),t)}
 /* ---------- Forecast confidence for the 7-Day (GFS + ECMWF ensembles) ---------- */
 const confCache={};
@@ -4856,7 +4897,7 @@ function parseVortex(txt,ref){const out=[];String(txt).split(/(?=UR(?:NT|PN|PA)1
 function reconLoad(basin,date){const key=basin+'|'+(date||'live');let R=reconCache[key];if(R&&(R.status==='loading'||Date.now()-R.t<(date?3600e3:(R.status==='ok'?300e3:120e3))))return R;const old=R;
   R=reconCache[key]={status:'loading',t:Date.now(),obs:old?old.obs:[],fixes:old?old.fixes:[],v:old?old.v:0};const P2=RECON_PIL[basin]||RECON_PIL.atl;
   let q='';if(date){const e=new Date(date+'T00:00:00Z');e.setUTCDate(e.getUTCDate()+2);q=`&sdate=${date}&edate=${e.toISOString().slice(0,10)}`}
-  const get=(pil,n)=>fetch(`https://mesonet.agron.iastate.edu/cgi-bin/afos/retrieve.py?pil=${pil}&fmt=text&limit=${n}${q}`).then(r=>{if(!r.ok)throw new Error(r.status);return r.text()});
+  const get=(pil,n)=>fetch(`https://mesonet.agron.iastate.edu/cgi-bin/afos/retrieve.py?pil=${pil}&fmt=text&limit=${n}${q}`,{signal:tsig(25000)}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.text()}).catch(e=>{netFail('https://mesonet.agron.iastate.edu/cgi-bin/afos/retrieve.py?pil='+pil,e&&e.name==='TimeoutError'?'timed out after 25 s':e&&e.message||e);throw e});
   Promise.all([get(P2[0],date?240:90),get(P2[1],date?40:20).catch(()=>'')]).then(([ht,vt])=>{const obs=parseHdob(ht).sort((x,y)=>x.t-y.t);const ref=obs.length?obs[obs.length-1].t:Date.now();
     const seen=new Set();R.obs=obs.filter(o=>{const k=o.mission+o.t;if(seen.has(k))return false;seen.add(k);return true});R.fixes=parseVortex(vt,ref);R.status='ok';R.t=Date.now();R.v++;queueThumbs();const sc=scene();if(sc&&sc.type==='nwsmap')renderInspector()})
    .catch(()=>{R.status='fail';R.t=Date.now();queueThumbs();const sc=scene();if(sc&&sc.type==='nwsmap')renderInspector()});return R}
@@ -5696,7 +5737,7 @@ function renderLaunches(g,sc,t){blurBg(g,'us');const R=nsRxLoad('launches.json',
 const issS={status:'idle',t:0,tle:null,passes:{}};
 function issLib(){if(window.satellite)return Promise.resolve(window.satellite);if(issLib.p)return issLib.p;issLib.p=new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/satellite.js@5.0.0/dist/satellite.min.js';s.onload=()=>res(window.satellite);s.onerror=()=>{issLib.p=null;rej(new Error('lib'))};document.head.appendChild(s)});return issLib.p}
 function issLoad(k){const P=issS.passes[k];if(issS.status==='loading'||(P&&Date.now()-P.t<3*3600e3))return issS;issS.status='loading';issS.t=Date.now();
-  Promise.all([issLib(),issS.tle&&Date.now()-issS.tleAt<12*3600e3?issS.tle:fetch('https://celestrak.org/NORAD/elements/gp.php?CATNR=25544&FORMAT=TLE').then(r=>r.text())]).then(([S,tle])=>{issS.tle=tle;issS.tleAt=issS.tleAt&&issS.tle===tle?issS.tleAt:Date.now();
+  Promise.all([issLib(),issS.tle&&Date.now()-issS.tleAt<12*3600e3?issS.tle:fetch('https://celestrak.org/NORAD/elements/gp.php?CATNR=25544&FORMAT=TLE',{signal:tsig(20000)}).then(r=>r.text())]).then(([S,tle])=>{issS.tle=tle;issS.tleAt=issS.tleAt&&issS.tle===tle?issS.tleAt:Date.now();
     const ln=tle.trim().split(/\r?\n/).map(x=>x.trim());const rec=S.twoline2satrec(ln[1],ln[2]);const C=CITIES[k];issS.passes[k]={t:Date.now(),list:issPasses(S,rec,C[1],C[2])};issS.status='ok';queueThumbs()}).catch(()=>{issS.status='fail';queueThumbs()});return issS}
 function issPasses(S,rec,lat,lon){const obs={latitude:lat*AST.r,longitude:lon*AST.r,height:.2},out=[];let cur=null;const t0=Date.now(),step=20e3;
   for(let ms=t0;ms<t0+10*864e5;ms+=step){const d=new Date(ms),pv=S.propagate(rec,d);if(!pv||!pv.position)continue;const gm=S.gstime(d),la=S.ecfToLookAngles(obs,S.eciToEcf(pv.position,gm)),el=la.elevation/AST.r;
@@ -5756,7 +5797,7 @@ const faaName=k=>AIR_NAMES[k]||String((faa.d&&((faa.d.airports[k]&&faa.d.airport
 const FAA_COL=['#2fa968','#f2c230','#ff8a1e','#e0333a'];
 function renderAirDelay(g,sc,t){blurBg(g,sc.region||'ne');faaLoad();const rows=faaRows(sc),n=rows.length;
   const cols=n>6?2:1,per=Math.ceil(n/cols)||1,top=222,bot=H-(tickOn()?64:0)-(show.settings.showBug!==false?150:60),gap=16,cw=cols===2?(W-200-30)/2:Math.min(1400,W-200),rh=Math.min(136,(bot-top-(per-1)*gap)/per),x0=(W-(cols*cw+(cols-1)*30))/2;
-  if(faa.status!=='ok'&&!n)text(g,faa.status==='fail'?'FAA delay information is not available right now':'Loading FAA delay information',W/2,H/2,`700 38px ${FD}`,'#cfe0ff','center');
+  if(faa.status!=='ok'&&!n)centerMsg(g,faa.status==='fail'?'FAA DELAY INFORMATION IS NOT AVAILABLE RIGHT NOW':'LOADING FAA DELAY INFORMATION');
   else if(!n)text(g,'NO DELAYS REPORTED NATIONWIDE',W/2,H/2,`800 52px ${FD}`,'#ffffff','center','alphabetic',2);
   /* every row's reason line uses one size: the largest that fits each row beside its status box (rows that can't fit at 21 move it below and don't count) */
   /* one layout for every row: if any reason won't fit beside its status box, every row puts the box up by the name and the reason full width below */
@@ -5982,7 +6023,7 @@ function euInspector(sc){const v=euCountriesInView(sc);const types=[...new Set(O
   ${v.length?`<div style="display:grid;gap:6px">${v.sort((a,b)=>euMax(b[1])-euMax(a[1])).map(([iso,l])=>`<div data-eusel="${iso}" tabindex="0" role="button" style="display:grid;grid-template-columns:12px 1fr;gap:8px;font-size:12px;cursor:pointer;padding:4px;border-radius:6px;${sc.euSel===iso?'background:#1d2842;':''}"><i style="width:12px;height:12px;border-radius:3px;margin-top:2px;background:${AW_LV[euMax(l)][1]}"></i><div><b>${esc(MA_NAME[iso]||iso)}</b> · ${esc(AW_LV[euMax(l)][0].toLowerCase())}<div class="note">${esc([...new Set(l.map(w=>AW_TYPES[w.type]||w.event))].join(', '))}</div></div></div>`).join('')}</div>`:'<p class="note">No warnings in this view.</p>'}
   ${sc.euSel?`<label class="chk"><input type="checkbox" id="i-card" data-k="showCard"${sc.showCard!==false?' checked':''}>Show the warning card on air</label><button data-euclear>Clear selection</button>`:''}</div>`}
 const INSP_TABS=[['scene','Scene'],['map','Map'],['alerts','Alerts'],['show','Show']];
-const TAB_OF={'Alert days':'show','Alert hours':'show','Channel mode':'show','On the channel':'scene','Branding':'show','Phone remote':'show','Auto refresh':'show','Lower third':'show','Show file':'show','Map':'map','Cities':'map','Map labels':'map','Storm reports':'scene','Damage survey':'scene','Weather map':'scene','Event forecast':'scene','Drought monitor':'scene','Fronts and pressure':'map','Point forecast':'map','Fly-in':'map','Camera moves':'map','Storm tracks':'map','Watches and warnings':'alerts','European warnings':'alerts','Breaking alerts':'alerts','Show settings':'show','Data sources':'show','Sound':'show','My forecast':'show','Getting started':'show'};
+const TAB_OF={'Alert days':'show','Alert hours':'show','Channel mode':'show','On the channel':'scene','Branding':'show','Phone remote':'show','Auto refresh':'show','Lower third':'show','Show file':'show','Map':'map','Cities':'map','Map labels':'map','Storm reports':'scene','Damage survey':'scene','Weather map':'scene','Event forecast':'scene','Drought monitor':'scene','Fronts and pressure':'map','Point forecast':'map','Fly-in':'map','Camera moves':'map','Storm tracks':'map','Watches and warnings':'alerts','European warnings':'alerts','Breaking alerts':'alerts','Show settings':'show','Data sources':'show','Connection problems':'show','Sound':'show','My forecast':'show','Getting started':'show'};
 let inspTab=(()=>{try{return localStorage.getItem('wgs-tab')||'scene'}catch(e){return'scene'}})();
 function tabify(el){const panels={};INSP_TABS.forEach(([k])=>{const d=document.createElement('div');d.className='tabp';d.dataset.tab=k;panels[k]=d});
   [...el.querySelectorAll('.sec')].filter(x=>!x.parentElement.closest('.sec')&&!x.closest('[hidden]')).forEach(sec=>{const h3=sec.querySelector('h3');const k=TAB_OF[h3?h3.textContent.trim():'']||'scene';panels[k].appendChild(sec)});
@@ -6229,7 +6270,7 @@ function renderInspector(){syncClrTrack();
     <label class="chk"><input type="checkbox" id="i-showa" data-k="showAlerts"${sc.showAlerts!==false?' checked':''}>Biggest alerts nationwide</label>
     <p class="note">Ranks ${NAT_CITIES.length} major cities. Alerts are ranked by severity, then by how many are in effect.</p></div>`;
   const srcNote=(s,lab)=>s==='ok'?'':s==='loading'?`<p class="note">Loading ${lab}.</p>`:s==='fail'?`<p class="note">${lab} could not load in this view, so the Open-Meteo data is shown instead.</p>`:'';
-  {const ac=alertCtx();h+=alertDaysSec(ac);h+=alertHoursSec(ac)}h+=channelSec(st);h+=soundSec(st);h+=myFcSec(st);
+  {const ac=alertCtx();h+=alertDaysSec(ac);h+=alertHoursSec(ac)}h+=channelSec(st);h+=soundSec(st);h+=myFcSec(st);h+=netLogSec();
   h+=`<div class="sec"><h3>Data sources</h3>
     <label class="f">Current conditions<select id="s-cur" data-s="currentSource">${opts([['openmeteo','Open-Meteo model estimate'],['nws','NWS station observations']],st.currentSource||'openmeteo')}</select></label>
     ${st.currentSource==='nws'&&nws.obsStatus==='ok'?`<p class="note">Station readings for ${Object.keys(nws.obs).length} of ${CITY_KEYS.length} cities. Cities without a nearby station, or with a reading older than 3 hours, use Open-Meteo.</p>`:st.currentSource==='nws'?srcNote(nws.obsStatus,'NWS observations'):''}
@@ -6827,7 +6868,7 @@ setInterval(()=>{if(!$('#statusPop').hidden)renderStatus()},3000);
 
 /* update notice */
 function curBuild(){const b=$('#buildTag');return b?b.textContent.trim():''}
-async function checkUpdate(){if(!/^https?:/.test(location.protocol)||/claude\.ai|claudeusercontent/.test(location.host))return;try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(/id="buildTag"[^>]*>([^<]+)</);if(m&&m[1].trim()!==curBuild()&&!sessionStorage.getItem('wgs-later-'+m[1].trim())){$('#updBar').hidden=false;$('#updBar').dataset.b=m[1].trim()}}catch(e){}}
+async function checkUpdate(){if(!/^https?:/.test(location.protocol)||/claude\.ai|claudeusercontent/.test(location.host))return;try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store',signal:tsig(20000)});if(!r.ok)return;const t=await r.text();const m=t.match(/id="buildTag"[^>]*>([^<]+)</);if(m&&m[1].trim()!==curBuild()&&!sessionStorage.getItem('wgs-later-'+m[1].trim())){$('#updBar').hidden=false;$('#updBar').dataset.b=m[1].trim()}}catch(e){}}
 $('#bReload').addEventListener('click',()=>location.reload());$('#bUpdLater').addEventListener('click',()=>{try{sessionStorage.setItem('wgs-later-'+$('#updBar').dataset.b,'1')}catch(e){}$('#updBar').hidden=true});
 setInterval(checkUpdate,180000);setTimeout(checkUpdate,20000);
 setTimeout(()=>{const st=show.settings;if(st.chOn&&st.chAuto&&!playing&&show.scenes.length&&!REMOTE_ID){if(!chanPlayable(scene()))goTo(chanNext(cur));startPlay();toast('Channel mode is on air.')}},4000);
@@ -6943,9 +6984,9 @@ function drawPhotoSky(g,e,x,y,w,h,t,i,sun=0){const src=e.v||e.i,sw=e.v?e.v.video
   else{/* clouds move right to left: the photo scrolls left without end over a seamless copy of itself (photoTile() blends its right edge into its left),
        tiles snapped to whole pixels and overlapped by one so no gap ever shows */
     const T=photoTile(e),tw=T.width*sc,off=((t*h*.04+i*tw*.37)%tw+tw)%tw,tiles=[];for(let k=0;k*tw<w+tw;k++){const px=x-off+k*tw;if(px>x+w)break;tiles.push(px);g.drawImage(T,px,y-oy,tw+1,dh+1)}e.last={tiles,x,y,tw,dh,oy};/* sub-pixel positions so the drift is smooth (whole-pixel steps judder at this slow speed); each tile is drawn 1 px wider, so the overlap hides the seam */
-    if(sun){/* the sun on mostly sunny and partly cloudy: it stays put and the clouds drift in front of it. A faint glow lights the nearby clouds; the sun itself shows only where the photo is blue sky (skyMask()), so a passing cloud hides it */
+    if(sun&&!drawSky.noSun){/* the sun on mostly sunny and partly cloudy (skipped when skyNight() is about to repaint the panel as night, drawSky.noSun): it stays put and the clouds drift in front of it. A faint glow lights the nearby clouds; the sun itself shows only where the photo is blue sky (skyMask()), so a passing cloud hides it */
       const R=Math.min(w,h)*sun,sx=x+w*.3,sy=y+h*.2;g.save();g.globalCompositeOperation='screen';let p=g.createRadialGradient(sx,sy,0,sx,sy,R*.7);p.addColorStop(0,'rgba(255,248,228,.28)');p.addColorStop(1,'rgba(255,248,228,0)');g.fillStyle=p;g.fillRect(x,y,w,h);g.restore();
-      const C=sunBuf(w,h),q=C.getContext('2d');q.setTransform(1,0,0,1,0,0);q.globalCompositeOperation='source-over';q.clearRect(0,0,C.width,C.height);photoSun(q,0,0,w,h,t,i,sun);const M=skyMask(e);if(M){/* all mask tiles go into one buffer first: destination-in clears everything outside what it draws, so drawing tiles one by one would wipe the sun from all but the last */const B=sunBuf(w,h,1),bq=B.getContext('2d');bq.clearRect(0,0,B.width,B.height);tiles.forEach(px=>bq.drawImage(M,px-x,-oy,tw+1,dh+1));q.globalCompositeOperation='destination-in';q.drawImage(B,0,0)}else q.clearRect(0,0,C.width,C.height);
+      const C=sunBuf(w,h),q=C.getContext('2d');q.setTransform(1,0,0,1,0,0);q.globalCompositeOperation='source-over';q.clearRect(0,0,C.width,C.height);photoSun(q,0,0,w,h,t,i,sun);const M=skyMask(e);if(M){/* all mask tiles go into one buffer first: destination-in clears everything outside what it draws, so drawing tiles one by one would wipe the sun from all but the last */const B=sunBuf(w,h,1),bq=B.getContext('2d');bq.clearRect(0,0,B.width,B.height);tiles.forEach(px=>bq.drawImage(maskAt(e,M,tw,dh),px-x,-oy));q.globalCompositeOperation='destination-in';q.drawImage(B,0,0)}else q.clearRect(0,0,C.width,C.height);
       g.save();g.globalCompositeOperation='screen';g.drawImage(C,0,0,Math.ceil(w),Math.ceil(h),x,y,Math.ceil(w),Math.ceil(h));g.restore()}}
   g.restore();return true}
 /* twinkling stars over the still clear-night photo: fixed spots per panel, each brightening and fading at its own pace, the brightest with a soft glint */
@@ -6956,12 +6997,15 @@ function twinkle(g,x,y,w,h,t,i,per=2600){const n=Math.round(w*h/per);let r=Math.
 /* stars on a mostly cloudy night: a light scatter that holds still and shows only through the gaps (skyMask() of the photo as last drawn), so drifting clouds cover and uncover them */
 function gapStars(g,e,x,y,w,h,t,i){const L=e.last,M=L&&skyMask(e);if(!M)return;const C=sunBuf(w,h),q=C.getContext('2d');q.setTransform(1,0,0,1,0,0);q.globalCompositeOperation='source-over';q.clearRect(0,0,C.width,C.height);
   twinkle(q,0,0,w,h,t,i+.5,4200);let r=Math.abs(Math.floor(i*977))+3;const rnd=()=>((r=(r*16807)%2147483647)/2147483647);q.fillStyle='rgba(235,240,255,.8)';for(let k=0,n=Math.round(w*h/1500);k<n;k++){q.globalAlpha=.35+rnd()*.45;q.fillRect(rnd()*w,rnd()*h*.85,1,1)}q.globalAlpha=1;
-  const B=sunBuf(w,h,1),bq=B.getContext('2d');bq.clearRect(0,0,B.width,B.height);L.tiles.forEach(px=>bq.drawImage(M,px-L.x,-L.oy,L.tw+1,L.dh+1));q.globalCompositeOperation='destination-in';q.drawImage(B,0,0);
+  const B=sunBuf(w,h,1),bq=B.getContext('2d');bq.clearRect(0,0,B.width,B.height);L.tiles.forEach(px=>bq.drawImage(maskAt(e,M,L.tw,L.dh),px-L.x,-L.oy));q.globalCompositeOperation='destination-in';q.drawImage(B,0,0);
   g.drawImage(C,0,0,Math.ceil(w),Math.ceil(h),x,y,Math.ceil(w),Math.ceil(h))}
 /* where a sky photo is open blue sky (1) or cloud (0): blue clearly stronger than red; white and gray cloud read as 0. Same size as photoTile(), softened a little */
+/* the sky mask scaled once to a panel's tile size and kept, instead of scaling the full-size mask on every frame (twice per panel: sun and stars) */
+function maskAt(e,M,tw,dh){const k=tw.toFixed(1)+'|'+dh.toFixed(1),C=e._ms||(e._ms={});let c=C[k];if(!c){const ks=Object.keys(C);if(ks.length>8)delete C[ks[0]];c=C[k]=document.createElement('canvas');c.width=Math.ceil(tw)+1;c.height=Math.ceil(dh)+1;c.getContext('2d').drawImage(M,0,0,tw+1,dh+1)}return c}
 function skyMask(e){if(e.mask!==undefined)return e.mask;const T=photoTile(e),c=document.createElement('canvas');c.width=T.width;c.height=T.height;const q=c.getContext('2d');q.drawImage(T,0,0);let D;try{D=q.getImageData(0,0,c.width,c.height)}catch(_){return e.mask=null}/* a photo the page can't read (opened from a file) gets no sun */const d=D.data;
   for(let j=0;j<d.length;j+=4){const v=Math.max(0,Math.min(1,(d[j+2]-d[j]-32)/26));d[j]=d[j+1]=d[j+2]=255;d[j+3]=Math.round(255*v)}q.putImageData(D,0,0);const wd=document.createElement('canvas');wd.width=c.width*3;wd.height=c.height;const wq=wd.getContext('2d');[0,1,2].forEach(k=>wq.drawImage(c,k*c.width,0));const o=document.createElement('canvas');o.width=c.width;o.height=c.height;const oq=o.getContext('2d');oq.filter='blur(10px)';oq.drawImage(wd,-c.width,0);/* blurred with copies on both sides, so the tile's left and right edges don't fade and leave a line where tiles meet */return e.mask=o}
-function sunBuf(w,h,n=0){const W2=Math.ceil(w),H2=Math.ceil(h),K='c'+n;let C=sunBuf[K];if(!C||C.width<W2||C.height<H2){const o=C;C=sunBuf[K]=document.createElement('canvas');C.width=Math.max(W2,o?o.width:0);C.height=Math.max(H2,o?o.height:0)}return C}
+/* scratch canvases sized exactly to the panel: one grown to full screen by a big sky made every small panel composite the whole buffer each frame */
+function sunBuf(w,h,n=0){const W2=Math.ceil(w),H2=Math.ceil(h),M=sunBuf.m||(sunBuf.m=new Map()),K=n+'|'+W2+'x'+H2;let C=M.get(K);if(!C){if(M.size>24)M.delete(M.keys().next().value);C=document.createElement('canvas');C.width=W2;C.height=H2;M.set(K,C)}return C}
 const sndDB=()=>new Promise((ok,no)=>{const q=indexedDB.open('wgs-media',1);q.onupgradeneeded=()=>q.result.createObjectStore('audio');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
 async function sndGet(slot){try{const db=await sndDB();return await new Promise(ok=>{const q=db.transaction('audio').objectStore('audio').get(slot);q.onsuccess=()=>ok(q.result||null);q.onerror=()=>ok(null)})}catch(e){return null}}
 async function sndPut(slot,v){const db=await sndDB();await new Promise(ok=>{const tx=db.transaction('audio','readwrite');v?tx.objectStore('audio').put(v,slot):tx.objectStore('audio').delete(slot);tx.oncomplete=ok;tx.onerror=ok})}
@@ -7009,7 +7053,7 @@ const REMOTE_ID=(()=>{try{return new URLSearchParams(location.search).get('remot
 const NTFY='https://ntfy.sh/';let remoteES=null,remoteLast='',remoteTopic=null;
 const newRemoteCode=()=>{const a='abcdefghjkmnpqrstuvwxyz23456789';let c='';const r=crypto.getRandomValues(new Uint8Array(14));r.forEach(x=>c+=a[x%a.length]);return c};
 const remoteLink=c=>location.origin+location.pathname+'?remote='+c;
-function remoteSend(obj){if(!remoteTopic)return;fetch(NTFY+remoteTopic,{method:'POST',body:JSON.stringify(obj)}).catch(()=>{})}
+function remoteSend(obj){if(!remoteTopic)return;fetch(NTFY+remoteTopic,{method:'POST',body:JSON.stringify(obj),signal:tsig(15000)}).catch(()=>{})}
 function remoteState(){const sc=scene();return{t:'state',cur,n:show.scenes.length,titles:show.scenes.slice(0,40).map(x=>(x.offAir?'(hidden) ':'')+String(sceneTitle(x)).slice(0,30)),playing:!!playing,radar:sc&&sc.type==='radar'&&radarCtl.nF>1?{paused:radarCtl.paused&&radarCtl.id===sc.id}:null}}
 function remoteStart(){const R=show.settings.remote||{};const want=R.on&&R.code?'wgs-'+R.code:null;if(want===remoteTopic)return;if(remoteES){try{remoteES.close()}catch(e){}remoteES=null}remoteTopic=want;remoteLast='';if(!want)return;
   try{remoteES=new EventSource(NTFY+want+'/sse');const seen=new Set();remoteES.onmessage=e=>{let m,mid;try{const o=JSON.parse(e.data);mid=o.id||e.lastEventId;m=JSON.parse(o.message)}catch(x){return}if(!m||m.from!=='remote')return;if(m.n){if(seen.has(m.n))return;seen.add(m.n)}else if(mid){if(seen.has(mid))return;seen.add(mid)}if(m.ts&&Math.abs(Date.now()-m.ts)>90000)return;
@@ -7026,7 +7070,7 @@ function runRemote(code){const topic='wgs-'+code;document.title='Weather Remote'
   <div class="rw"><h1><span class="dot" id="rDot"></span>Weather Remote</h1><div class="now"><small>On air</small><b id="rNow">Waiting for the studio…</b><small id="rNext" style="margin-top:8px"></small></div>
   <div class="row"><button id="rPrev">Back</button><button id="rNextB" class="big">Next</button></div><div class="row2"><button id="rPlay">Play show</button><button id="rRadar" hidden>Pause radar</button></div>
   <div class="list" id="rList"></div><p class="msg">Keep the studio open on your computer with Phone remote turned on. Commands travel through ntfy.sh, a free public relay.</p></div>`;
-  const send=o=>fetch(NTFY+topic,{method:'POST',body:JSON.stringify(Object.assign({from:'remote',ts:Date.now(),n:Math.random().toString(36).slice(2)},o))}).catch(()=>{});let S=null;const $r=id=>document.getElementById(id);
+  const send=o=>fetch(NTFY+topic,{method:'POST',signal:tsig(15000),body:JSON.stringify(Object.assign({from:'remote',ts:Date.now(),n:Math.random().toString(36).slice(2)},o))}).catch(()=>{});let S=null;const $r=id=>document.getElementById(id);
   const draw=()=>{if(!S)return;$r('rDot').classList.add('on');$r('rNow').textContent=(S.cur+1)+'. '+(S.titles[S.cur]||'');$r('rNext').textContent=S.cur+1<S.n?'Next: '+(S.titles[S.cur+1]||''):'Last scene';$r('rPlay').textContent=S.playing?'Stop show':'Play show';
     $r('rRadar').hidden=!S.radar;if(S.radar)$r('rRadar').textContent=S.radar.paused?'Play radar':'Pause radar';$r('rList').innerHTML=S.titles.map((t,i)=>`<button data-i="${i}" class="${i===S.cur?'cur':''}">${i+1}. ${t.replace(/[<&>]/g,'')}</button>`).join('');
     $r('rList').querySelectorAll('button').forEach(b=>b.onclick=()=>send({t:'cmd',c:'go',i:+b.dataset.i}))};
