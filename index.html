@@ -263,7 +263,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-18 · 399</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-18 · 400</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -973,9 +973,10 @@ async function nwsForecast(k){try{try{await nwsForecast1(k)}catch(e){await new P
 async function nwsForecast1(k){
   const ck='wgs-pt-'+k;let url=null;try{const c=await cacheGet(ck);if(typeof c==='string')url=c}catch(e){}
   if(!url){const j=await fetchJSON(`https://api.weather.gov/points/${CITIES[k][1].toFixed(4)},${CITIES[k][2].toFixed(4)}`,10000);url=j.properties.forecast;cacheSet(ck,url)}
-  const per=(await fetchJSON(url,12000)).properties.periods;const by={};
+  /* ?units=us: NWS's servers can keep handing out a gridpoint forecast hours old (still starting This Afternoon at night, a day short, so the last day fell back to old Open-Meteo numbers); the same request with a query string comes back current */
+  const per=(await fetchJSON(url+'?units=us',12000)).properties.periods;const by={};
   /* NWS hour by hour (about 6.5 days): splits each night at midnight like a TV 7-day, so a day's chance covers that calendar day, evening rain is named on that day and rain after midnight goes to the next morning */
-  try{const hp=(await fetchJSON(url+'/hourly',12000)).properties.periods;nws.hr[k]={time:hp.map(p=>Date.parse(p.startTime)/1000),pop:hp.map(p=>(p.probabilityOfPrecipitation&&p.probabilityOfPrecipitation.value)||0),wx:hp.map(p=>p.shortForecast||'')}}catch(e){}
+  try{const hp=(await fetchJSON(url+'/hourly?units=us',12000)).properties.periods;nws.hr[k]={time:hp.map(p=>Date.parse(p.startTime)/1000),pop:hp.map(p=>(p.probabilityOfPrecipitation&&p.probabilityOfPrecipitation.value)||0),wx:hp.map(p=>p.shortForecast||'')}}catch(e){}
   const H=nws.hr[k],hrPop=dt=>{if(!H)return null;const d0=new Date(dt);d0.setHours(0,0,0,0);const a=d0.getTime()/1000,b=a+86400,nowS=Date.now()/1000-3600;let m=null,n=0;H.time.forEach((t,i)=>{if(t<a||t>=b||t<nowS)return;n++;m=Math.max(m||0,H.pop[i])});return n>=(a<nowS?1:20)?m:null};
   per.forEach(p=>{const d=p.startTime.slice(0,10);(by[d]||(by[d]={}))[p.isDaytime?'day':'night']=p});
   const om=data.daily[k]||[];
