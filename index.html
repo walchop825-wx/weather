@@ -263,7 +263,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-18 · 404</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-18 · 405</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -1903,7 +1903,9 @@ function stormLvl(k,date,X){if(!X||X.storm<2)return null;if(nwsThunder(k,date)==
 function dayTiming(P){const on=Object.entries(P).filter(([,v])=>v>=2).map(([k])=>k);if(!on.length)return null;if(on.length>=3)return'';const s=on.join(',');return s==='am'?'AM':s==='pm'?'PM':s==='eve'?'Night':s==='night'?'Early':s==='am,pm'?'':s==='pm,eve'?'Late':s==='am,night'?'AM':s==='eve,night'?'Night':''}
 /* Normal high and low for a date (1991-2020 average, 7 days centered on it) from the station's full record */
 const nrmCache={};
-function clNormal(k,date){const R=holRawLoad(k);if(R.status!=='ok')return null;const key=k+'|'+date.getMonth()+'-'+date.getDate();if(nrmCache[key])return nrmCache[key];let sh=0,sl=0,nh=0,nl=0;
+/* a city whose station has no 1991-2020 record (Hazleton's airport has none in ACIS) takes the nearest NWS climate site's normal, marked via */
+function clNormal(k,date){const n=clNormal0(k,date);if(n)return n;const R=holRaw[k];if(R&&(R.status==='ok'||R.status==='fail')){const k2=snowSite(k);if(k2&&k2!==k){const n2=clNormal0(k2,date);if(n2)return Object.assign({},n2,{via:CITIES[k2][0]})}}return null}
+function clNormal0(k,date){const R=holRawLoad(k);if(R.status!=='ok')return null;const key=k+'|'+date.getMonth()+'-'+date.getDate();if(nrmCache[key])return nrmCache[key];let sh=0,sl=0,nh=0,nl=0;
   for(let y=1991;y<=2020;y++)for(let o=-3;o<=3;o++){const d=new Date(y,date.getMonth(),date.getDate()+o),r=R.by[clIso(d)];if(!r)continue;const hi=clNum(r[1]),lo=clNum(r[2]);if(hi!=null){sh+=hi;nh++}if(lo!=null){sl+=lo;nl++}}
   return nrmCache[key]=nh&&nl?{hi:Math.round(sh/nh),lo:Math.round(sl/nl)}:null}
 /* Short station-style wording: "Mix Sun/Clouds", "Drizzle/Mix", "Showers" */
@@ -1914,7 +1916,7 @@ function shortDesc(k,day){const c=+day.code,X=day.myCode?null:dayDetail(k,day.da
 /* Forecast wording like "Mild & Breezy, PM Storms" or "Partly Cloudy, Chilly" */
 function smartDesc(k,day){const base=flatDesc(day);if(day.myDesc)return base;const X=dayDetail(k,day.date),N=clNormal(k,day.date);let tw=null,ww=null,wx=base;
   if(N&&day.hi!=null){const dv=day.hi-N.hi;tw=dv<=-15?'Cold':dv<=-6?'Chilly':dv>=15?'Warm':dv>=7?'Mild':null;if(day.hi>=90)tw='Hot';if(day.hi<=20)tw='Frigid'}
-  if(X){ww=X.gust>=40?'Windy':X.gust>=28?'Breezy':null;const tm=day.myCode?null:dayTiming(X.parts);if(tm!==null){const SL=stormLvl(k,day.date,X),kind=SL==='storms'?'Storms':X.snow>X.rain?(X.snow>=6?'Snow':'Snow Showers'):X.rain+X.storm>=8?'Rain':'Showers';if(SL==='few'){const kw=tm===''?kind:tm==='Late'?kind+' Late':tm==='Night'?'Night '+kind:tm==='Early'?'Early '+kind:tm+' '+kind;wx=kw+', Possible Thunder'}else wx=tm===''?kind:tm==='Late'?kind+' Late':tm==='Night'?'Night '+kind:tm==='Early'?'Early '+kind:tm+' '+kind}}
+  if(X){ww=X.gust>=40?'Windy':X.gust>=28?'Breezy':null;const tm=day.myCode?null:dayTiming(X.parts);if(tm!==null){const SL=stormLvl(k,day.date,X),mix=SL!=='storms'&&/rain|drizzle/i.test(day.text||'')&&/snow|flurr/i.test(day.text||''),kind=SL==='storms'?'Storms':mix?'Rain/Snow':X.snow>X.rain?(X.snow>=6?'Snow':'Snow Showers'):X.rain+X.storm>=8?'Rain':'Showers';if(SL==='few'){const kw=tm===''?kind:tm==='Late'?kind+' Late':tm==='Night'?'Night '+kind:tm==='Early'?'Early '+kind:tm+' '+kind;wx=kw+', Possible Thunder'}else wx=tm===''?kind:tm==='Late'?kind+' Late':tm==='Night'?'Night '+kind:tm==='Early'?'Early '+kind:tm+' '+kind}}
   if(day.popN!=null&&day.popN>=40&&day.popN-(day.pop||0)>=20&&!/Night|Late/.test(wx)){const nt=String(day.nightText||'').toLowerCase(),w2=/snow|flurr/.test(nt)?'Snow':/thunder|storm/.test(nt)?'Storms':/shower/.test(nt)?'Showers':'Rain';return wx+', '+w2+' at Night'}
   if(X&&X.fall){return(ww?ww+', ':'')+wx+', Turning Colder'}
   const one=ww==='Windy'?'Windy':tw||ww;if(!one)return wx;if(/Sunny|Clear|Cloudy/.test(wx))return wx+', '+one;return one+', '+wx}
@@ -2135,7 +2137,7 @@ function renderHolFc(g,sc,t){const T=TH();thBg(g,sc);const k=sc.city||'harrisbur
       else{g.fillStyle=flatLook()?'#e9eef7':'rgba(255,255,255,.06)';g.fillRect(sx,sy+36,sw,kh);text(g,'--',sx+sw/2,sy+sh-16,`800 44px ${T.F}`,blue,'center')}});
     g.restore()});
   /* bottom strip: the normal for the main day, and for Christmas the historical chance of a white Christmas */
-  const q=ease((t-.7)/.4);if(q>0){const md=dates[Math.max(0,main)],N=clNormal(k,md),parts=[];if(N)parts.push('NORMAL '+N.hi+'° / '+N.lo+'°');if(id==='xmas'){const Wc=wcCity(k);if(Wc.status==='ok')parts.push('WHITE CHRISTMAS CHANCE '+Math.round(Wc.v)+'%'+(Wc.via?' AT '+Wc.via.toUpperCase():''))}
+  const q=ease((t-.7)/.4);if(q>0){const md=dates[Math.max(0,main)],N=clNormal(k,md),parts=[];if(N)parts.push('NORMAL '+N.hi+'° / '+N.lo+'°'+(N.via?' AT '+N.via.toUpperCase():''));if(id==='xmas'){const Wc=wcCity(k);if(Wc.status==='ok')parts.push('WHITE CHRISTMAS CHANCE '+Math.round(Wc.v)+'%'+(Wc.via?' AT '+Wc.via.toUpperCase():Wc.area?' NEARBY':''))}
     if(parts.length){g.save();g.globalAlpha*=q;const by=y0+ch+20;thCard(g,120,by,W-240,64);text(g,parts.join('   ·   '),W/2,by+43,`800 28px ${T.F}`,navy,'center','alphabetic',1.5);if(id==='xmas'&&parts.length>1)text(g,'1991–2020',W-150,by+42,`600 20px ${T.F}`,blue,'right');g.restore()}}
   thTitle(g,sc.title||S.name+' Forecast',sc.sub||C[0],t)}
 /* Almanac in the flat look: four white columns, like the station packages */
@@ -4723,7 +4725,8 @@ function wcAt(D,lon,lat){let ws=0,vs=0,near=1e9;const c=Math.cos(lat*Math.PI/180
 function wcView(base,keys){const D=wcLoad(base);if(D.status!=='ok')return{status:D.status,lat:[],city:{},v:0};const key=base+'|'+keys.join(',');let C=wcCityC[key];if(!C||C.v!==D.v){const city={};keys.forEach(k=>{const pl=placeOf(k);if(!pl)return;const v=wcAt(D,pl.lon,pl.lat);if(v!=null)city[k]=v});C=wcCityC[key]={v:D.v,city}}return{status:'ok',lat:D.lat,city:C.city,v:D.v,partial:D.partial}}
 /* one city's chance from its own station (ACIS snow depth in the full daily record), else the nearest NWS climate site's */
 function wcCity(k){const f=k2=>{const R=holRawLoad(k2);if(R.status!=='ok')return{status:R.status};let n=0,y=0;for(let yr=1991;yr<=2020;yr++){const r=R.by[yr+'-12-25'];const x=r&&r[5];if(x==null||x==='M'||x==='')continue;n++;if(x!=='T'&&parseFloat(x)>=1)y++}return n>=20?{status:'ok',v:y/n*100,n}:{status:'none'}};
-  const a=f(k);if(a.status!=='none')return a;const k2=snowSite(k);if(!k2)return a;const b=f(k2);return b.status==='ok'?Object.assign(b,{via:CITIES[k2][0]}):b}
+  const a=f(k);if(a.status==='ok'||a.status==='loading')return a;const k2=snowSite(k);if(k2){const b=f(k2);if(b.status==='ok')return Object.assign(b,{via:CITIES[k2][0]});if(b.status==='loading')return b}
+  /* neither station has 20 Christmases of snow depth (Hazleton, Scranton): the stations within about 30 miles, from the map's data for the city's region */const pl=placeOf(k);if(!pl)return a;const D=wcLoad(regionFor(k));if(D.status!=='ok')return{status:D.status};const v=wcAt(D,pl.lon,pl.lat);return v==null?{status:'none'}:{status:'ok',v,area:true}}
 function wxLoad(kind,base,keys){const key=kind+'|'+base+'|'+keys.join(',');let D=wxCache[key];if(D&&(D.status==='loading'||Date.now()-D.t<(D.status==='ok'?1200000:120000)))return D;const old=D;D=wxCache[key]={status:'loading',t:Date.now(),lat:old?old.lat:[],city:old?old.city:{}};
   const P=proj(base),nx=12,ny=7,pts=[];for(let j=0;j<ny;j++)for(let i=0;i<nx;i++)pts.push({lon:P.west+(i+.5)/nx*(P.east-P.west),lat:P.south+(j+.5)/ny*(P.north-P.south)});keys.forEach(k=>{const pl=placeOf(k);if(pl)pts.push({lon:pl.lon,lat:pl.lat,k})});
   const la=pts.map(p=>p.lat.toFixed(2)).join(','),lo=pts.map(p=>p.lon.toFixed(2)).join(',');
