@@ -263,7 +263,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-18 · 397</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-18 · 398</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -2159,7 +2159,7 @@ function renderForecastFlat(g,sc,t){g.drawImage(contourBg(),0,0,W,H);const d=f7D
     {const HOL=HL[i];if(HOL&&HOL.icon){/* the holiday's icon as a badge in the picture's lower right corner */const bq=ease((t-.9-i*.07)/.35);if(bq>0){const r=Math.round(Math.min(cw,ph)*(three?.19:.22));g.save();g.globalAlpha*=bq;drawHolBadge(g,HOL.icon,x+cw-r-12,y+hh+ph-r-12,r*(.75+.25*bq));g.restore()}}}
     if(band){g.fillStyle=navy;g.fillRect(x,y+hh+ph,cw,bnd);text(g,(day.snow>=.1?snowLbl(day)+' SNOW':Math.round((day.pop??0)/10)*10+'%'),x+cw/2,y+hh+ph+29,`700 26px ${FF}`,'#ffffff','center')}
     const ly=y+hh+ph+bnd;if(three){const lg2=g.createLinearGradient(0,ly,0,ly+lowH);lg2.addColorStop(0,'#ffffff');lg2.addColorStop(1,'#dff1fb');g.fillStyle=lg2;g.fillRect(x,ly,cw,lowH)}
-    const fw=sc.flatWords||(sc.flatSmart===false?'plain':'full'),desc=day.myDesc?flatDesc(day):fw==='short'?shortDesc(sc.city,day):sc.mode!=='custom'&&fw==='full'?smartDesc(sc.city,day):flatDesc(day);let df=three?34:28,lines=[desc];while(df>18){g.font=`600 ${df}px ${FF}`;lines=wrapLines(g,desc,`600 ${df}px ${FF}`,cw-24,2);if(lines.every(l=>measure(g,l,`600 ${df}px ${FF}`)<=cw-24)&&!/…$/.test(lines[lines.length-1]))break;df-=2}
+    const fw=sc.flatWords||(sc.flatSmart===false?'plain':'full'),desc=day.myDesc?flatDesc(day):fw==='short'?shortDesc(sc.city,day):sc.mode!=='custom'&&fw==='full'?smartDesc(sc.city,day):flatDesc(day);let df=three?34:28,lines=[desc];while(df>18){g.font=`600 ${df}px ${FF}`;lines=wrapLines(g,glueWords(desc),`600 ${df}px ${FF}`,cw-24,2);if(lines.every(l=>measure(g,l,`600 ${df}px ${FF}`)<=cw-24)&&!/…$/.test(lines[lines.length-1]))break;df-=2}
     const dy0=three?ly+48:ly+(lines.length>1?44:58);lines.forEach((l,j)=>text(g,l,x+cw/2,dy0+j*(df+6),`600 ${df}px ${FF}`,navy,'center'));
     const hiY=three?ly+150:ly+188;const cu=ease((t-.5-i*.07)/.7),cnt=v=>v==null?'--':String(Math.round(v*cu+(v-12)*(1-cu)));text(g,cnt(day.hi)+(day.hi!=null?deg:''),x+cw/2+(deg?10:0),hiY,`800 ${three?110:104}px ${FF}`,navy,'center');text(g,cnt(day.lo)+(day.lo!=null?deg:''),x+cw/2+(deg?5:0),hiY+(three?62:68),`600 ${three?52:50}px ${FF}`,blue,'center');
     g.restore()});
@@ -2420,6 +2420,8 @@ function alertDetails(a){
   const names=areas.map(x=>sts.size===1?x.replace(/, [A-Z]{2}$/,''):x);
   return{rows,chips,areas:names};
 }
+/* timing and sky words stay with the word after them when wording wraps (Warm, / AM Rain, not Warm, AM / Rain): wrapLines() splits only at plain spaces */
+const glueWords=s=>String(s).replace(/\b(AM|PM|Late|Early|Mostly|Partly|Slight|Light|Heavy|Few|Scattered|Isolated) /g,'$1\u00a0');
 function wrapLines(g,s,font,w,max){g.font=font;const words=String(s).split(' ');const lines=[];let cur='';
   for(const wd of words){const t=cur?cur+' '+wd:wd;if(g.measureText(t).width>w&&cur){lines.push(cur);cur=wd;if(lines.length===max)break}else cur=t}
   if(lines.length<max&&cur)lines.push(cur);if(lines.length===max&&words.join(' ').length>lines.join(' ').length){let l=lines[max-1];while(g.measureText(l+'…').width>w&&l.length)l=l.slice(0,-1);lines[max-1]=l+'…'}return lines}
@@ -6958,8 +6960,8 @@ const SKY_SLOTS=[['sun','Sunny'],['msun','Mostly sunny'],['partly','Partly cloud
 const SKYP={el:{},names:{},def:{}};
 /* built-in sky photos (public domain and CC0 photos from Wikimedia Commons, credits in skies/credits.json), served with the page from skies/ */
 /* extra built-in photos for the same sky, so a row of mostly sunny days doesn't repeat one picture; each panel picks one by its place in the row */
-const SKY_VAR={msun:['msun','msun2','msun3'],partly:['partly','partly2']};
-SKY_SLOTS.map(([k])=>k).concat(['msun2','msun3','partly2']).forEach(k=>{const im=new Image();im.onload=()=>{SKYP.def[k]={i:im,fix:k==='fog',still:k==='nclear'}};im.src='skies/'+k+'.jpg?v='+encodeURIComponent((document.getElementById('buildTag')||{}).textContent||'').replace(/%20|%C2%B7/g,'')});
+const SKY_VAR={msun:['msun','msun2','msun3'],partly:['partly','partly2'],rain:['rain','rain2','rain3']};
+SKY_SLOTS.map(([k])=>k).concat(['msun2','msun3','partly2','rain2','rain3']).forEach(k=>{const im=new Image();im.onload=()=>{SKYP.def[k]={i:im,fix:k==='fog',still:k==='nclear'}};im.src='skies/'+k+'.jpg?v='+encodeURIComponent((document.getElementById('buildTag')||{}).textContent||'').replace(/%20|%C2%B7/g,'')});
 const skyDB=()=>new Promise((ok,no)=>{const q=indexedDB.open('wgs-sky',1);q.onupgradeneeded=()=>q.result.createObjectStore('files');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
 async function skyGet(k){try{const db=await skyDB();return await new Promise(ok=>{const q=db.transaction('files').objectStore('files').get(k);q.onsuccess=()=>ok(q.result||null);q.onerror=()=>ok(null)})}catch(e){return null}}
 async function skyPut(k,v){const db=await skyDB();await new Promise(ok=>{const tx=db.transaction('files','readwrite');v?tx.objectStore('files').put(v,k):tx.objectStore('files').delete(k);tx.oncomplete=ok;tx.onerror=ok})}

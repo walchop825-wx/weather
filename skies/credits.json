@@ -94,5 +94,19 @@
   "author": "Raysonho @ Open Grid Scheduler / Grid Engine",
   "license": "CC0",
   "url": "https://commons.wikimedia.org/wiki/File:BlueSkyWhiteClouds2.jpg"
+ },
+ "rain2": {
+  "title": "File:20151123Hockenheim1.jpg",
+  "author": "AnRo0002",
+  "license": "CC0",
+  "url": "https://commons.wikimedia.org/wiki/File:20151123Hockenheim1.jpg",
+  "note": "cropped to sky above the poles and trees, grayed and matched to rain.jpg"
+ },
+ "rain3": {
+  "title": "File:Lake McDonald (5387250181).jpg",
+  "author": "GlacierNPS",
+  "license": "Public domain",
+  "url": "https://commons.wikimedia.org/wiki/File:Lake_McDonald_(5387250181).jpg",
+  "note": "cropped to the cloud deck above the peaks, grayed and matched to rain.jpg"
  }
 }
