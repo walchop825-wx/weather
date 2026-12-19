@@ -263,7 +263,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-18 · 408</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-18 · 409</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -2004,7 +2004,7 @@ function impactItems(sc){const T=TH();const k=sc.city||'harrisburg',f7=show.scen
     else if([56,57,66,67,79].includes(c)){sc2=70;wx='Icy Mix';det.push('Slick spots possible')}
     else if(c>=95&&d.pop>=40){sc2=60;wx=when('Storms');det.push(d.pop+'% chance of storms')}
     else if(d.pop>=60){sc2=30+d.pop/5;wx=when(snowC?'Snow':'Rain');det.push(Math.round(d.pop/10)*10+'% chance of '+(snowC?'snow':'rain'))}
-    let wind='';if(X&&X.gust>=35){wind=X.gust>=45?'Windy':'Breezy';sc2+=X.gust/2;det.push('Gusts to '+Math.round(X.gust)+' mph')}
+    let wind='';if(X&&X.gust>=35){wind=X.gust>=40?'Windy':'Breezy';/* 40 mph gusts, the 7-day's Windy */sc2+=X.gust/2;det.push('Gusts to '+Math.round(X.gust)+' mph')}
     let tw='';if(N&&d.hi!=null){const dv=d.hi-N.hi;if(Math.abs(dv)>=12){tw=dv>0?(d.hi>=90?'Hot':'Unusually Warm'):(d.hi<=25?'Bitter Cold':'Much Colder');sc2+=Math.abs(dv);det.push('High '+d.hi+'°, '+Math.abs(dv)+'° '+(dv>0?'above':'below')+' normal')}}
     if(AI)sc2+=AI.lvl>=2?30:15;
     const tAdj=tw==='Unusually Warm'?'Warm':tw==='Much Colder'?'Cold':tw,wx2=wx&&tAdj&&!/Snow|Icy/.test(wx)?tAdj+' '+wx:wx;if(tw&&wx){const ti=det.findIndex(x=>/normal$/.test(x));if(ti>1){const [tt]=det.splice(ti,1);det.splice(1,0,tt)}}
