@@ -263,7 +263,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-18 · 407</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-18 · 408</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -1952,15 +1952,16 @@ function skyNight(g,kind,px,py,pw,ph,t,seed=11,ms){{const PN=!iconSkyOn()&&skyPh
 function renderHourlyFlat(g,sc,t){g.drawImage(contourBg(),0,0,W,H);const h=getHourly(sc.city),navy=shade(BP(),-.35),blue=shade(BP(),.12);
   if(!h){nsMsg(g,'Hourly forecast is not available');flatTitleBar(g,sc.title||'Hour By Hour',sc.sub||(CITIES[sc.city]?CITIES[sc.city][0]:''),t);return}
   const step=+sc.step||2,n=+sc.flatN||8,i0=hourStart(h),x0=90,gap=12,cw=(W-180-gap*(n-1))/n,y0=196,hh=96,ph=250,bnd=40,lowH=250;
-  for(let c=0;c<n;c++){const idx=i0+c*step,d=h.time[idx];if(!d)break;const p=ease((t-.3-c*.06)/.45);if(p<=0)continue;const x=x0+c*(cw+gap),y=y0+40*(1-p),hr=d.getHours(),night=hr<6||hr>=18,AL=slotLevel(d,sc.city,step),AD=AL>0;g.save();g.globalAlpha=p;
+  for(let c=0;c<n;c++){const idx=i0+c*step,d=h.time[idx];if(!d)break;const p=ease((t-.3-c*.06)/.45);if(p<=0)continue;const x=x0+c*(cw+gap),y=y0+40*(1-p),hr=d.getHours(),CC=CITIES[sc.city],ST=CC?sunTimes(CC[1],CC[2],d):null,night=ST?(+d<+ST.rise||+d>+ST.set):(hr<6||hr>=18),AL=slotLevel(d,sc.city,step),AD=AL>0;g.save();g.globalAlpha=p;
+    const NOW=c===0?getCur(sc.city):null;
     g.save();g.shadowColor='rgba(0,10,40,.35)';g.shadowBlur=24;g.shadowOffsetY=8;g.fillStyle='#ffffff';g.fillRect(x,y,cw,hh+ph+bnd+lowH);g.restore();
     const now=c===0;g.fillStyle=AD?lvlCol(AL):now?navy:'#ffffff';g.fillRect(x,y,cw,hh);const top=now?'NOW':hrLbl(d),sub=(now||hr===0)?DOW[d.getDay()]:'';
     if(sub)text(g,sub,x+cw/2,y+30,`700 22px ${FF}`,now||AD?'#dfe8ff':navy,'center');let tf=44;while(tf>24&&measure(g,top,`800 ${tf}px ${FF}`)>cw-16)tf-=2;text(g,top,x+cw/2,y+hh-(sub?20:32),`800 ${tf}px ${FF}`,now||AD?'#ffffff':navy,'center');
-    const code=h.code?h.code[idx]:2,kind=+code===1?'msun':iconKind(code);drawSky.noSun=!!night;drawSky(g,kind==='rain'&&[80,81,82].includes(+code)?'showers':kind,x,y+hh,cw,ph,t,c,skyLvl({code,snow:0}),null);drawSky.noSun=false;if(night)skyNight(g,kind,x,y+hh,cw,ph,t,c*7+3,+d);
+    const code=NOW&&NOW.code!=null?NOW.code:h.code?h.code[idx]:2,kind=+code===1?'msun':iconKind(code);drawSky.noSun=!!night;drawSky(g,kind==='rain'&&[80,81,82].includes(+code)?'showers':kind,x,y+hh,cw,ph,t,c,skyLvl({code,snow:0}),null);drawSky.noSun=false;if(night)skyNight(g,kind,x,y+hh,cw,ph,t,c*7+3,+d);
     g.fillStyle=navy;g.fillRect(x,y+hh+ph,cw,bnd);const pop=h.pop?h.pop[idx]:null;text(g,pop==null?'--':Math.round(pop/10)*10+'%',x+cw/2,y+hh+ph+29,`700 26px ${FF}`,'#ffffff','center');
-    const ly=y+hh+ph+bnd,tv=h.temp[idx];let desc=night&&+code<=1?'Clear':+code===0?'Sunny':+code===1?'Mostly Sunny':flatDesc({code});let df=26;while(df>16&&measure(g,desc,`600 ${df}px ${FF}`)>cw-16)df--;
+    const ly=y+hh+ph+bnd,tv=NOW&&NOW.t!=null?NOW.t:h.temp[idx];let desc=night&&+code<=1?'Clear':+code===0?'Sunny':+code===1?'Mostly Sunny':flatDesc({code});let df=26;while(df>16&&measure(g,desc,`600 ${df}px ${FF}`)>cw-16)df--;
     text(g,desc,x+cw/2,ly+44,`600 ${df}px ${FF}`,navy,'center');text(g,(tv==null?'--':Math.round(tv))+'°',x+cw/2+8,ly+150,`800 92px ${FF}`,navy,'center');
-    const ws=h.wind?h.wind[idx]:null,wd=h.wdir?h.wdir[idx]:null;if(ws!=null)text(g,(wd!=null?compass(wd)+' ':'')+Math.round(ws)+' mph',x+cw/2,ly+212,`600 26px ${FF}`,blue,'center');g.restore()}
+    const ws=NOW&&NOW.wind!=null?NOW.wind:h.wind?h.wind[idx]:null,wd=NOW&&NOW.wdir!=null?NOW.wdir:h.wdir?h.wdir[idx]:null;if(ws!=null)text(g,(wd!=null?compass(wd)+' ':'')+Math.round(ws)+' mph',x+cw/2,ly+212,`600 26px ${FF}`,blue,'center');g.restore()}
   flatTitleBar(g,sc.title||'Hour By Hour',sc.sub||(CITIES[sc.city]?CITIES[sc.city][0]:''),t)}
 /* Hour card shared by the planner: label tab, moving sky (night darkened), rain-chance band, words, temperature, wind */
 /* Theme for scenes that work in both looks: flat = white cards and navy type on the contour background; studio = glass cards and white type on the usual background */
@@ -1992,9 +1993,10 @@ function renderPlanner(g,sc,t){const T=TH();thBg(g,sc);const k=sc.city||'harrisb
     if(v)flatHourCard(g,x0+c*(cw+gap),y0+40*(1-p),cw,dims,Object.assign({label:lab,sub:tl,night,hi:false},v),t,c);else{const cx=x0+c*(cw+gap);thCard(g,cx,y0,cw,666);text(g,lab,cx+cw/2,y0+70,`800 34px ${T.F}`,T.ink,'center');text(g,h&&h.time?'NO FORECAST FOR THIS HOUR':'LOADING FORECAST',cx+cw/2,y0+340,`700 22px ${T.F}`,T.sub||T.ink,'center','alphabetic',1.5)}g.restore()});
   const d0=S[0][1];thTitle(g,sc.title||(d0.toDateString()===new Date().toDateString()?"Today's Planner":"Tomorrow's Planner"),sc.sub||(CITIES[k]?CITIES[k][0]:''),t)}
 /* Impact headlines: up to 4 cards for the most notable weather in the next 6 days, each with that day's sky; or your own lines */
-function impactItems(sc){const T=TH();const k=sc.city||'harrisburg',D=(getDaily(k)||[]).slice(0,6),own=String(sc.lines||'').split('\n').map(x=>x.trim()).filter(Boolean);
+/* the days the 7-day shows: from 6 PM (the rundown's 7-day shift time) today is over, so the window starts tomorrow and runs seven days, and Christmas Eve is not cut off */
+function impactItems(sc){const T=TH();const k=sc.city||'harrisburg',f7=show.scenes.find(s=>s.type==='forecast7'&&s.city===k),sa=f7&&f7.shiftAt!=null?f7.shiftAt:18,D0=getDaily(k)||[],skip=sa!=='off'&&new Date().getHours()>=+sa&&D0[0]&&D0[0].date&&isToday(D0[0].date)?1:0,D=D0.slice(skip,skip+7),own=String(sc.lines||'').split('\n').map(x=>x.trim()).filter(Boolean);
   if(own.length)return own.slice(0,4).map((l,i)=>{const[a,b]=l.split('|');const day=D[Math.min(i,D.length-1)]||{code:2};return{head:a.trim(),detail:(b||'').trim(),day,score:1}});
-  const dn=(d,i)=>i===0?'Today':i===1?'Tomorrow':DAYN[d.date.getDay()];const out=[];
+  const dn=(d,i)=>isToday(d.date)?'Today':Math.round((new Date(d.date).setHours(0,0,0,0)-new Date().setHours(0,0,0,0))/864e5)===1?'Tomorrow':DAYN[d.date.getDay()];const out=[];
   D.forEach((d,i)=>{const X=dayDetail(k,d.date),N=clNormal(k,d.date),c=+d.code,nm=dn(d,i),AI=dayAlertInfo(d.date,k);let sc2=0,wx='',det=[];
     // what falls from the sky leads the headline; wind and temperature join it
     const snowC=c>=71&&c<=86,tm=X?dayTiming(X.parts):null,when=w=>tm==='AM'?'Morning '+w:tm==='PM'?'Afternoon '+w:tm==='Late'||tm==='Night'?w+' Late':tm==='Early'?'Early '+w:w;
@@ -2005,7 +2007,8 @@ function impactItems(sc){const T=TH();const k=sc.city||'harrisburg',D=(getDaily(
     let wind='';if(X&&X.gust>=35){wind=X.gust>=45?'Windy':'Breezy';sc2+=X.gust/2;det.push('Gusts to '+Math.round(X.gust)+' mph')}
     let tw='';if(N&&d.hi!=null){const dv=d.hi-N.hi;if(Math.abs(dv)>=12){tw=dv>0?(d.hi>=90?'Hot':'Unusually Warm'):(d.hi<=25?'Bitter Cold':'Much Colder');sc2+=Math.abs(dv);det.push('High '+d.hi+'°, '+Math.abs(dv)+'° '+(dv>0?'above':'below')+' normal')}}
     if(AI)sc2+=AI.lvl>=2?30:15;
-    const head=nm+': '+(wx?(wind?wx+' & '+(wind==='Windy'?'Wind':'Breezy'):wx):wind&&tw?tw+' & '+wind:wind||tw||'');
+    const tAdj=tw==='Unusually Warm'?'Warm':tw==='Much Colder'?'Cold':tw,wx2=wx&&tAdj&&!/Snow|Icy/.test(wx)?tAdj+' '+wx:wx;if(tw&&wx){const ti=det.findIndex(x=>/normal$/.test(x));if(ti>1){const [tt]=det.splice(ti,1);det.splice(1,0,tt)}}
+    const head=nm+': '+(wx2?(wind?wx2+' & '+(wind==='Windy'?'Wind':'Breezy'):wx2):wind&&tw?tw+' & '+wind:wind||tw||'');
     if(AI&&head.length<=nm.length+2){out.push({head:nm+': '+flatDesc(d),detail:'High '+(d.hi??'--')+'°, low '+(d.lo??'--')+'°',day:d,score:sc2});return}
     if(sc2>0&&head.length>nm.length+2)out.push({head,detail:det.slice(0,2).join(' · '),day:d,score:sc2})});
   out.sort((a,b)=>b.score-a.score);const top=out.slice(0,4).sort((a,b)=>a.day.date-b.day.date);
@@ -2123,12 +2126,12 @@ function renderHolFc(g,sc,t){const T=TH();thBg(g,sc);const k=sc.city||'harrisbur
     text(g,nm,x+28,y+62,`800 ${nf}px ${T.F}`,ink,'left');text(g,dl,x+cw-28,y+58,`700 26px ${T.F}`,ink,'right','alphabetic',1);
     const day=D.find(o=>o.date&&o.date.toDateString()===dd.date.toDateString());const px=x+24,py=y+112,pw=n>1?360:470,ph=290;
     if(!day){g.fillStyle=flatLook()?'#e9eef7':'rgba(255,255,255,.06)';g.fillRect(px,py,cw-48,ch-136);const reach=new Date(dd.date.getTime()-7*864e5);text(g,'FORECAST COMING',x+cw/2,y+ch/2+10,`800 40px ${T.F}`,navy,'center','alphabetic',2);text(g,!D.length?'Loading the forecast':reach>t0?'The 7-day reaches this date about '+reach.toLocaleDateString([], {month:'short',day:'numeric'}):'Not in the forecast data yet',x+cw/2,y+ch/2+56,`600 26px ${T.F}`,blue,'center');g.restore();return}
-    const pc=dayPicCode(k,day),kind=+pc===1?'msun':iconKind(pc);thSky(g,kind,pc,px,py,pw,ph,t,i,skyLvl(day,k),skyTemp(day),false);
+    const pc=dayPicCode(k,day),kind=showerKind(sc,Object.assign({},day,{code:pc}),+pc===1?'msun':iconKind(pc));thSky(g,kind,pc,px,py,pw,ph,t,i,skyLvl(day,k),skyTemp(day),false);
     if(HO&&HO.icon){const r=Math.round(Math.min(pw,ph)*.2);drawHolBadge(g,HO.icon,px+pw-r-14,py+ph-r-14,r)}
     const tx=px+pw+34,tw=x+cw-24-tx;text(g,'HIGH',tx,py+30,`700 24px ${T.F}`,blue,'left','alphabetic',2);const hiS=(day.hi??'--')+'°',loS=(day.lo??'--')+'°';let hf=124;while(hf>80&&measure(g,hiS,`800 ${hf}px ${T.F}`)+28+measure(g,loS,`800 ${Math.round(hf*.62)}px ${T.F}`)>tw)hf-=4;const lx=Math.max(tx+tw*.56,tx-6+measure(g,hiS,`800 ${hf}px ${T.F}`)+28);
     text(g,'LOW',lx,py+30,`700 24px ${T.F}`,blue,'left','alphabetic',2);text(g,hiS,tx-6,py+148,`800 ${hf}px ${T.F}`,navy,'left');text(g,loS,lx,py+148,`800 ${Math.round(hf*.62)}px ${T.F}`,blue,'left');
     const desc=smartDesc(k,day);let df=32;let L=wrapLines(g,glueWords(desc),`700 ${df}px ${T.F}`,tw,3);while(df>22&&(L.length>2||L.some(l=>measure(g,l,`700 ${df}px ${T.F}`)>tw))){df-=2;L=wrapLines(g,glueWords(desc),`700 ${df}px ${T.F}`,tw,3)}L.slice(0,2).forEach((l,j)=>text(g,l.replace(/\u00a0/g,' '),tx,py+(L.length>1?182:200)+j*(df+4),`700 ${df}px ${T.F}`,navy,'left'));
-    const pr=(day.pop??0)+'% CHANCE'+(day.snow>=.5?' · '+snowLbl(day)+' SNOW':'');g.fillStyle=T.band;g.fillRect(tx,py+ph-46,tw,46);text(g,pr,tx+tw/2,py+ph-14,`800 24px ${T.F}`,'#ffffff','center','alphabetic',1);
+    const pr=Math.round((day.pop??0)/10)*10+'% CHANCE'+(day.snow>=.5?' · '+snowLbl(day)+' SNOW':'');g.fillStyle=T.band;g.fillRect(tx,py+ph-46,tw,46);text(g,pr,tx+tw/2,py+ph-14,`800 24px ${T.F}`,'#ffffff','center','alphabetic',1);
     /* three key times */
     const sy=py+ph+22,sh=ch-(sy-y)-22,sg=16,sw=(cw-48-sg*2)/3;dd.slots.forEach((hr,j)=>{const dt=new Date(dd.date);dt.setHours(hr,0,0,0);const v=at(+dt),sx=px+j*(sw+sg),S2=sunTimes(C[1],C[2],dt),night=S2?(+dt<S2.rise||+dt>S2.set):(hr<7||hr>=17);
       g.fillStyle=T.band;g.fillRect(sx,sy,sw,36);text(g,hfcHr(hr),sx+sw/2,sy+26,`800 22px ${T.F}`,'#ffffff','center','alphabetic',1.5);
@@ -2365,11 +2368,11 @@ const ptGrids={};
 function ptCode(r){const c=r&&r.current;if(!c)return null;const w=c.weather_code,T=c.temperature_2m,sn=c.snowfall||0,rn=(c.rain||0)+(c.showers||0);
   if([56,57,66,67,79].includes(w))return{s:0,ice:1};if([71,73,75,77,85,86].includes(w))return{s:rn>0?1.2:2,ice:0};
   if(sn>0&&rn>0)return{s:1,ice:0};if([51,53,55,61,63,65,80,81,82].includes(w))return T!=null&&T<=32?{s:0,ice:1}:{s:T!=null&&T<=34?.6:0,ice:0};
-  if(T==null)return null;return T<=30?{s:2,ice:0}:T<=33?{s:1,ice:0}:{s:0,ice:0}}
+  if(T==null)return null;/* a dry city votes by wet-bulb when the dew point is known (T minus a third of the dew point spread): dry air cools falling snow, so a 34° city with a 25° dew point is snow country, not rain, and the blend no longer paints mix between snow and dry cities */const Dw=c.dew_point_2m??c.dew;if(Dw!=null){const Tw=T-(T-Dw)/3;return Tw<=34?{s:2,ice:0}:Tw<=36?{s:1,ice:0}:{s:0,ice:0}}return T<=30?{s:2,ice:0}:T<=33?{s:1,ice:0}:{s:0,ice:0}}
 function ptGrid(rk){const useM=show.settings.ptMrms!==false;if(useM)rxLoad();const MI=useM&&rx.img.ptype;const stamp=(data.liveAt?+data.liveAt:0)+'|'+(data.updated?+data.updated:0)+'|'+data.source+'|'+(show.settings.currentSource||'')+'|'+(MI?MI.v:'');let Z=ptGrids[rk];if(Z&&Z.stamp===stamp)return Z;const v=Z?Z.v+1:1;
   if(data.source==='sample'){Z=ptGrids[rk]={status:'fail',stamp,v,cells:null};return Z}
   const P=proj(rk),dx=(P.east-P.west)*.35,dy=(P.north-P.south)*.35;let L=[];
-  const pts=CITY_KEYS.filter(k=>CITIES[k][2]<-30).map(k=>{const c=getCur(k);if(!c)return null;const q=ptCode({current:{weather_code:c.code,temperature_2m:c.t}});return q?Object.assign({lon:CITIES[k][2],lat:CITIES[k][1]},q):null}).filter(Boolean);
+  const pts=CITY_KEYS.filter(k=>CITIES[k][2]<-30).map(k=>{const c=getCur(k);if(!c)return null;const q=ptCode({current:{weather_code:c.code,temperature_2m:c.t,dew:c.dew}});return q?Object.assign({lon:CITIES[k][2],lat:CITIES[k][1]},q):null}).filter(Boolean);
   L=pts.filter(p=>p.lon>P.west-dx&&p.lon<P.east+dx&&p.lat>P.south-dy&&p.lat<P.north+dy);if(L.length<4)L=pts;
   if(!L.length){Z=ptGrids[rk]={status:'fail',stamp,v,cells:null};return Z}
   const gw=384,gh=216,cells=new Uint8Array(gw*gh);for(let y=0;y<gh;y++)for(let x=0;x<gw;x++){const lon=P.lon((x+.5)/gw*W),lat=P.lat((y+.5)/gh*H);let ws=0,ss=0,is=0;for(const p of L){const d2=(p.lon-lon)**2*.55+(p.lat-lat)**2+.004;const w=1/(d2*d2);ws+=w;ss+=w*p.s;is+=w*p.ice}
@@ -2910,7 +2913,7 @@ function renderRadarHud(g,sc,t,o,hud,sc0){
   const nat=!!(RG.national&&!RG.zoomOf);const lx=nat?590:70,ly=nat?H-(tickOn()?64:0)-96:H-(tickOn()?220:160);
   const EUR=!!RG.eu;const SPL=hud.prod==='__split';/* split screen: no alert box over the panes (each pane still draws the alerts on its map) */const card=SPL?null:EUR?drawEuCard(g,sc,t):drawAlertCard(g,sc,t);const occ=BAR?[]:[[bx,by,360,140]];if(SPL){}else if(card)occ.push([W-690,206,620,H]);else{const lr=EUR?drawEuLegend(g,sc,bx-120,by+156):nat?drawAlertLegend(g,sc,W-540,560):drawAlertLegend(g,sc,bx-120,by+156);if(Array.isArray(lr))occ.push(lr)}placeRadarKeys(g,sc,occ);
   drawEtaBox(g,sc,t);drawSpcCard(g,sc,proj(sc.region));
-  const prod=hud.prod;if(prod==='none'&&!EUR&&alerts.status!=='loading'&&alerts.status!=='idle'&&!alertsInView(sc).length){const m='NO ACTIVE WARNINGS, WATCHES, OR ADVISORIES',f=`800 30px ${FD}`,mw=measure(g,m,f,2)+80,my=H-(tickOn()?64:0)-210;glass(g,(W-mw)/2,my,mw,76,12);text(g,m,W/2,my+49,f,'#ffffff','center','alphabetic',2)}
+  const prod=hud.prod;if(prod==='none'&&!EUR&&alerts.status!=='loading'&&alerts.status!=='idle'&&!alertsInView(sc).length){const m='NO ACTIVE WARNINGS, WATCHES, OR ADVISORIES',f=`800 30px ${FD}`,mw=measure(g,m,f,2)+80,yb=H-(tickOn()?64:0)-210;/* the first spot that covers no city name: bottom center, then the top under the title, then the bottom corners */let PP=[];try{const P0=proj(sc.region);PP=mapCities(sc).map(k=>[P0.x(CITIES[k][2]),P0.y(CITIES[k][1])])}catch(e){}const spots=[[(W-mw)/2,yb],[(W-mw)/2,hudY()+16],[70,yb],[W-70-mw,yb]],sp=spots.find(([x0,y0])=>!PP.some(([px,py])=>px>x0-60&&px<x0+mw+60&&py>y0-20&&py<y0+76+40))||spots[0];glass(g,sp[0],sp[1],mw,76,12);text(g,m,sp[0]+mw/2,sp[1]+49,f,'#ffffff','center','alphabetic',2)}
   if(isDP(prod)){const D=DP[prod];if(D.cls){const F=hud.dpF,ks=Object.keys(D.cls).map(Number).filter(k=>!F||F.present.has(k)).slice(0,10),f=`700 17px ${FD}`;let w=40;const items=ks.map(k=>{const iw=measure(g,D.cls[k][0],f,1)+40;return[k,iw]});const rows=[[]];let rw=0;items.forEach(it=>{if(rw+it[1]>900&&rows[rows.length-1].length){rows.push([]);rw=0}rows[rows.length-1].push(it);rw+=it[1]});w=Math.max(260,...rows.map(r=>r.reduce((a,b)=>a+b[1],0)))+30;const hh=24+rows.length*34,yy=ly+70-hh;
       glass(g,lx,yy,w,hh,10);if(!ks.length)text(g,'NO PRECIPITATION DETECTED',lx+20,yy+38,f,'#c8d4e8');rows.forEach((r,ri)=>{let x=lx+20;r.forEach(([k,iw])=>{g.fillStyle=D.cls[k][1];rr(g,x,yy+16+ri*34,20,20,4);g.fill();text(g,D.cls[k][0],x+28,yy+33+ri*34,f,'#ffffff','left','alphabetic',1);x+=iw})})}
     else{const w=620;glass(g,lx,ly,w,70,10);const x0=lx+24,x1=lx+w-24,v0=D.stops[0][0],v1=D.stops[D.stops.length-1][0],X=v=>x0+(x1-x0)*(v-v0)/(v1-v0);const gr=g.createLinearGradient(x0,0,x1,0);D.stops.forEach(([v,c])=>gr.addColorStop((v-v0)/(v1-v0),c));g.fillStyle=gr;rr(g,x0,ly+14,x1-x0,18,5);g.fill();D.marks.forEach(([v,l])=>text(g,l,X(v),ly+58,`700 17px ${FD}`,'#dfe8f7','center'));
@@ -3169,7 +3172,8 @@ function renderRainfall(g,sc,t,o){
   else{const F=rainField(rk,sc.src,sc.hours,VV);g.globalAlpha=.85*fade;g.drawImage(F,0,0);if(!F.pts)msg=sc.src==='gfs_hrrr'&&sc.hours>48?'THE HRRR RUNS 48 HOURS · PICK 24 OR 48':sc.src==='gfs_hrrr'&&isEU(rk)?'THE HRRR COVERS NORTH AMERICA ONLY':'MODEL '+NOUN+' COULD NOT LOAD'}
   g.restore();
   g.drawImage(mapOverlay(rk),0,0);drawCounties(g,sc);drawZoomTowns(g,sc,P,t);drawFronts(g,sc,P,o,t);g._fr=1;
-  const list=mapCities(sc).filter(k=>{const x=P.x(CITIES[k][2]),y=P.y(CITIES[k][1]);return x>40&&x<W-40&&y>235&&y<H-150&&!(y>H-260&&x>W-560)&&!(x<380&&y>240&&y<850)});
+  /* keep city chips off the legend wherever it sits: the left side by default, the right when legendSpot() moves it there (state maps), so Erie and Pittsburgh are no longer dropped from Pennsylvania maps */const lsp=legendSpot(sc,260,430),legR=!!(lsp&&lsp[0]>W/2);
+  const list=mapCities(sc).filter(k=>{const x=P.x(CITIES[k][2]),y=P.y(CITIES[k][1]);return x>40&&x<W-40&&y>235&&y<H-150&&!(y>H-260&&x>W-560)&&!(legR?(x>W-520&&y>240&&y<850):(x<380&&y>240&&y<850))});
   let noSnow=false;if(mr&&!msg&&!isEU(rk))mrmsLoadPts(MH,list);if(SN&&!mr&&!msg){const vs=list.map(k=>rainTotal(k,sc.src,sc.hours,'snow')).filter(v=>v!=null);noSnow=vs.length>0&&Math.max(...vs)<.1;if(noSnow)msg='NO SNOW EXPECTED IN THE NEXT '+sc.hours+' HOURS'}
   const vals=!wpc&&!noSnow&&sc.cityVals!==false&&!(mr&&(isEU(rk)||msg));const placed=[];let mx=null;const hit=(a)=>placed.some(b=>a.x<b.x+b.w&&b.x<a.x+a.w&&a.y<b.y+b.h&&b.y<a.y+a.h);
   list.forEach((k,i)=>{let x=P.x(CITIES[k][2]),y=P.y(CITIES[k][1]);const nm=CITIES[k][0].toUpperCase();
@@ -3540,7 +3544,7 @@ function totRows(sc){const kind=sc.totKind||'rain',days=clamp(+sc.totDays||1,1,7
   const dec=TOT_KIND[kind][2],u=TOT_KIND[kind][1];pts=pts.filter(r=>Math.round(r.v*Math.pow(10,dec))>0);return{status:D.status,rows:pts.map(r=>({name:totName(r.name)+(multi&&r.st?', '+String(r.st).toUpperCase():''),v:r.v,txt:(dec?r.v.toFixed(dec):String(Math.round(r.v)))+u,src:r.src}))}}
 function totSub(sc){const kind=sc.totKind||'rain',days=+sc.totDays||1,nm=(REGIONS[sc.baseRegion||sc.region]||{}).name||'';if(kind==='typed')return nm;if(kind==='rain'){const per=totPeriod(sc);return(per==='storm'?'Storm Total':per==='mid'?'Since Midnight':days>1?days+' Days Ending 7 AM':'24 Hours Ending 7 AM')+(nm?' · '+nm:'')}return(days===1?(kind==='gust'?'Today':'Past 24 Hours'):'Past '+days+' Days')+(nm?' · '+nm:'')}
 function renderTotals(g,sc,t){blurBg(g,sc.baseRegion||sc.region);const kind=sc.totKind||'rain',title=sc.title||TOT_KIND[kind][0],sub=sc.sub||autoSub(sc),R=totRows(sc),n=clamp(+sc.totN||5,3,12),rows=R.rows.slice(0,n);
-  if(!rows.length){centerMsg(g,R.status==='loading'||R.status==='idle'?'LOADING REPORTS':R.status==='fail'?'REPORTS DID NOT LOAD':kind==='typed'?'TYPE YOUR LIST IN THE SCENE PANEL':R.status==='ok'&&kind==='rain'?'LESS THAN 0.01" OF RAIN REPORTED ANYWHERE':R.status==='ok'&&kind==='snow'?'NO SNOW REPORTED IN THIS AREA':'NO REPORTS YET FOR THIS AREA AND TIME');drawHeader(g,title,sub,t);return}
+  if(!rows.length){centerMsg(g,R.status==='loading'||R.status==='idle'?'LOADING REPORTS':R.status==='fail'?'REPORTS DID NOT LOAD':kind==='typed'?'TYPE YOUR LIST IN THE SCENE PANEL':R.status==='ok'&&sc.totPeriod==='storm'?'NO NWS STORM-TOTAL SUMMARIES IN THE LAST 2 DAYS':R.status==='ok'&&kind==='rain'?'LESS THAN 0.01" OF RAIN REPORTED ANYWHERE':R.status==='ok'&&kind==='snow'?'NO SNOW REPORTED IN THIS AREA':'NO REPORTS YET FOR THIS AREA AND TIME');drawHeader(g,title,sub,t);return}
   if(TH().flat)return renderTotalsFlat(g,sc,t,kind,title,sub,R,rows);
   const cols=rows.length>7?2:1,per=Math.ceil(rows.length/cols),x0=70,y0=236,bw=W-140,bh=H-y0-(tickOn()?64:0)-130,gap=28,cw=(bw-gap*(cols-1))/cols,rh=Math.min(118,bh/per),maxV=Math.max(...rows.map(r=>isFinite(r.v)?r.v:0))||1,acc=BA();
   const q=ease((t-.25)/.5);g.save();g.globalAlpha=q;for(let c=0;c<cols;c++)glass(g,x0+c*(cw+gap),y0,cw,rh*per,12);g.restore();
@@ -4722,7 +4726,9 @@ function wcLoad(base){let D=wcCache[base];if(D&&(D.status!=='fail'||Date.now()-D
     D.partial=false;D.t=Date.now();D.v++;if(D.lat.length){D.status='ok';if(!fails)cacheSet(ck,{at:Date.now(),pts:D.lat.map(p=>[+p.lon.toFixed(3),+p.lat.toFixed(3),Math.round(p.v*10)/10])})}else D.status='fail';queueThumbs()})();return D}
 /* city values: stations within about 30 miles, weighted by distance */
 function wcAt(D,lon,lat){let ws=0,vs=0,near=1e9;const c=Math.cos(lat*Math.PI/180);for(const p of D.lat){const d2=((p.lon-lon)*c)**2+(p.lat-lat)**2;if(d2>.2)continue;near=Math.min(near,d2);const w=1/(d2+.0004);ws+=w;vs+=w*p.v}return ws?vs/ws:null}
-function wcView(base,keys){const D=wcLoad(base);if(D.status!=='ok')return{status:D.status,lat:[],city:{},v:0};const key=base+'|'+keys.join(',');let C=wcCityC[key];if(!C||C.v!==D.v){const city={};keys.forEach(k=>{const pl=placeOf(k);if(!pl)return;const v=wcAt(D,pl.lon,pl.lat);if(v!=null)city[k]=v});C=wcCityC[key]={v:D.v,city}}return{status:'ok',lat:D.lat,city:C.city,v:D.v,partial:D.partial}}
+/* a city whose own station record is already loaded shows that station's chance, the same number as the holiday forecast's strip; others use the stations around them */
+function wcOwn(k){const R=holRaw[k];if(!R||R.status!=='ok')return null;let n=0,y=0;for(let yr=1991;yr<=2020;yr++){const r=R.by[yr+'-12-25'];const x=r&&r[5];if(x==null||x==='M'||x==='')continue;n++;if(x!=='T'&&parseFloat(x)>=1)y++}return n>=20?y/n*100:null}
+function wcView(base,keys){const D=wcLoad(base);if(D.status!=='ok')return{status:D.status,lat:[],city:{},v:0};const key=base+'|'+keys.join(','),own=keys.filter(k=>holRaw[k]&&holRaw[k].status==='ok').length;let C=wcCityC[key];if(!C||C.v!==D.v||C.own!==own){const city={};keys.forEach(k=>{const pl=placeOf(k);if(!pl)return;const o=wcOwn(k),v=o!=null?o:wcAt(D,pl.lon,pl.lat);if(v!=null)city[k]=v});C=wcCityC[key]={v:D.v,own,city}}return{status:'ok',lat:D.lat,city:C.city,v:D.v,partial:D.partial}}
 /* one city's chance from its own station (ACIS snow depth in the full daily record), else the nearest NWS climate site's */
 function wcCity(k){const f=k2=>{const R=holRawLoad(k2);if(R.status!=='ok')return{status:R.status};let n=0,y=0;for(let yr=1991;yr<=2020;yr++){const r=R.by[yr+'-12-25'];const x=r&&r[5];if(x==null||x==='M'||x==='')continue;n++;if(x!=='T'&&parseFloat(x)>=1)y++}return n>=20?{status:'ok',v:y/n*100,n}:{status:'none'}};
   const a=f(k);if(a.status==='ok'||a.status==='loading')return a;const k2=snowSite(k);if(k2){const b=f(k2);if(b.status==='ok')return Object.assign(b,{via:CITIES[k2][0]});if(b.status==='loading')return b}
@@ -5455,7 +5461,8 @@ function recBase(k){const R=holRawLoad(k);if(R.status!=='ok')return{status:R.sta
   const nextDay=d=>{const x=new Date(d+'T12:00');x.setDate(x.getDate()+1);return iso(x)},ys=d=>{const y=+d.slice(0,4),m=+d.slice(5,7);return m>=7?y:y-1};
   const D=[],SN=[],heat=[],coldRun=[],dry=[],storm=[],drop=[],nosnow=[],yr={},mon={},season={},win={};let nR=null;
   let hR=null,cR=null,dR=null,sR=null,pH=null,pD=null;const end=(L,r)=>{if(r&&r.v)L.push(r)};
-  Object.keys(R.by).sort().forEach(d=>{const r=R.by[d],hi=num(r[1]),lo=num(r[2]),pr=num(r[3]),pa=prv(r[3]),y=+d.slice(0,4),m=+d.slice(5,7);D.push({d,y,m,hi,lo,pr,pa});
+  /* days at the end with nothing reported yet (today, before ACIS has it) are left off, so a so-far row says through Dec 17, not Dec 18, and every year is compared over the same days */const KS=Object.keys(R.by).sort();while(KS.length&&[1,2,3].every(j=>num(R.by[KS[KS.length-1]][j])==null))KS.pop();
+  KS.forEach(d=>{const r=R.by[d],hi=num(r[1]),lo=num(r[2]),pr=num(r[3]),pa=prv(r[3]),y=+d.slice(0,4),m=+d.slice(5,7);D.push({d,y,m,hi,lo,pr,pa});
     if(hi!=null&&pH!=null&&pD&&nextDay(pD)===d&&pH>hi)drop.push({v:pH-hi,a:pD,b:d});pH=hi;pD=d;
     if(hi!=null&&hi>=90){hR=hR||{v:0,a:d};hR.v++;hR.b=d}else{end(heat,hR);hR=null}
     if(hi!=null&&hi<=32){cR=cR||{v:0,a:d};cR.v++;cR.b=d}else{end(coldRun,cR);cR=null}
