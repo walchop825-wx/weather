@@ -263,7 +263,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-18 · 406</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-18 · 407</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -1889,18 +1889,18 @@ function flatTitleBar(g,title,sub,t){const p=ease(t/.5);if(p<=0)return;const x=6
 /* The hours a day's picture and wording speak for: the whole day, or for today only the hours still ahead (a TV 7-day's TODAY is the rest of today, so snow that fell overnight doesn't stay on the card). Returns [start, end, hours needed] in Unix seconds. */
 function aheadSpan(d0){const a=d0/1000,b=a+86400,nh=Math.floor(Date.now()/3600e3)*3600;return a<=nh&&nh<b?[nh,b,Math.max(1,Math.min(12,(b-nh)/3600))]:[a,b,12]}
 /* Per-day details from the city's hourly forecast: strongest gust, when rain or snow falls, and the main kind of precip */
-function dayDetail(k,date){if(data.source==='sample')return null;const D=evLoad(k),h=(D&&D.h)||(show.settings.forecastSource==='nws'&&nws.hr[k]?{time:[]}:null);if(!h)return null;const d0=new Date(date);d0.setHours(0,0,0,0);const[a,b,need]=aheadSpan(d0);let gust=0,parts={am:0,pm:0,eve:0,night:0},snow=0,rain=0,storm=0,n=0,tMx=-999,tMxH=-1,t17=null;
-  h.time.forEach((tm,i)=>{if(tm<a||tm>=b)return;n++;const T=h.temperature_2m&&h.temperature_2m[i],hh=new Date(tm*1000).getHours();if(T!=null){if(hh>=6&&hh<=17&&T>tMx){tMx=T;tMxH=hh}if(hh===17)t17=T}gust=Math.max(gust,h.wind_gusts_10m[i]||0);const c=+h.weather_code[i],p=h.precipitation_probability[i]||0,wet=(c>=51&&c<=67)||(c>=71&&c<=86)||c>=95;if(wet&&p>=40){const hr=new Date(tm*1000).getHours();parts[hr<6?'night':hr<12?'am':hr<18?'pm':'eve']++;if((c>=71&&c<=77)||c===85||c===86)snow++;else if(c>=95)storm++;else rain++}});
+function dayDetail(k,date){if(data.source==='sample')return null;const D=evLoad(k),h=(D&&D.h)||(show.settings.forecastSource==='nws'&&nws.hr[k]?{time:[]}:null);if(!h)return null;const d0=new Date(date);d0.setHours(0,0,0,0);const[a,b,need]=aheadSpan(d0);let lateAm=0,gust=0,parts={am:0,pm:0,eve:0,night:0},snow=0,rain=0,storm=0,n=0,tMx=-999,tMxH=-1,t17=null;
+  h.time.forEach((tm,i)=>{if(tm<a||tm>=b)return;n++;const T=h.temperature_2m&&h.temperature_2m[i],hh=new Date(tm*1000).getHours();if(T!=null){if(hh>=6&&hh<=17&&T>tMx){tMx=T;tMxH=hh}if(hh===17)t17=T}gust=Math.max(gust,h.wind_gusts_10m[i]||0);const c=+h.weather_code[i],p=h.precipitation_probability[i]||0,wet=(c>=51&&c<=67)||(c>=71&&c<=86)||c>=95;if(wet&&p>=40){const hr=new Date(tm*1000).getHours();parts[hr<6?'night':hr<12?'am':hr<18?'pm':'eve']++;if(hr>=8&&hr<12)lateAm++;if((c>=71&&c<=77)||c===85||c===86)snow++;else if(c>=95)storm++;else rain++}});
   const fall=tMxH>=0&&tMxH<13&&t17!=null&&tMx-t17>=12;// a front: the high comes by midday and it is 12°+ colder by 5 PM
   const NH=show.settings.forecastSource==='nws'&&nws.hr[k];if(NH){// NWS forecast: timing from the NWS hour by hour, so the wording matches the NWS chances
-    let m=0,P2={am:0,pm:0,eve:0,night:0},sn=0,rn=0,st=0;NH.time.forEach((tm,i)=>{if(tm<a||tm>=b)return;m++;const w=NH.wx[i].toLowerCase();if(NH.pop[i]>=40&&/rain|shower|drizzle|snow|flurr|sleet|freezing|thunder|storm/.test(w)){const hr=new Date(tm*1000).getHours();P2[hr<6?'night':hr<12?'am':hr<18?'pm':'eve']++;if(/thunder|storm/.test(w))st++;else if(/snow|flurr/.test(w))sn++;else rn++}});
-    if(m>=need)return{gust,parts:P2,snow:sn,rain:rn,storm:st,fall}}
-  if(n<need)return null;return{gust,parts,snow,rain,storm,fall}}
+    let m=0,la2=0,P2={am:0,pm:0,eve:0,night:0},sn=0,rn=0,st=0;NH.time.forEach((tm,i)=>{if(tm<a||tm>=b)return;m++;const w=NH.wx[i].toLowerCase();if(NH.pop[i]>=40&&/rain|shower|drizzle|snow|flurr|sleet|freezing|thunder|storm/.test(w)){const hr=new Date(tm*1000).getHours();P2[hr<6?'night':hr<12?'am':hr<18?'pm':'eve']++;if(hr>=8&&hr<12)la2++;if(/thunder|storm/.test(w))st++;else if(/snow|flurr/.test(w))sn++;else rn++}});
+    if(m>=need)return{gust,parts:Object.defineProperty(P2,'lateAm',{value:la2}),snow:sn,rain:rn,storm:st,fall}}
+  if(n<need)return null;return{gust,parts:Object.defineProperty(parts,'lateAm',{value:lateAm}),snow,rain,storm,fall}}
 /* How sure the storm wording is: 'storms' when thunder hours are at least a third of the wet hours (and 2 or more), 'few' for a couple of thunder hours in a rain day, else null. When the NWS forecast covers the day and never mentions thunder, no storms. */
 function nwsThunder(k,date){const d0=new Date(date);d0.setHours(0,0,0,0);const a=d0/1000,b=a+86400,H=nws.hr&&nws.hr[k];if(H){let m=0,t=false;H.time.forEach((tm,i)=>{if(tm<a||tm>=b)return;m++;if(/thunder|t-storm|tstorm/i.test(H.wx[i]))t=true});if(m>=12)return t}
   const F=nws.fc&&nws.fc[k],D=F&&F.find(x=>x.date&&new Date(x.date).toDateString()===d0.toDateString());if(D&&(D.text||D.nightText))return/thunder|t-storm/i.test((D.text||'')+' '+(D.nightText||''));return null}
 function stormLvl(k,date,X){if(!X||X.storm<2)return null;if(nwsThunder(k,date)===false)return null;const wet=X.rain+X.snow+X.storm;return X.storm*3>=wet?'storms':'few'}
-function dayTiming(P){const on=Object.entries(P).filter(([,v])=>v>=2).map(([k])=>k);if(!on.length)return null;if(on.length>=3)return'';const s=on.join(',');return s==='am'?'AM':s==='pm'?'PM':s==='eve'?'Night':s==='night'?'Early':s==='am,pm'?'':s==='pm,eve'?'Late':s==='am,night'?'AM':s==='eve,night'?'Night':''}
+function dayTiming(P){const on=Object.entries(P).filter(([,v])=>v>=2).map(([k])=>k);if(!on.length)return null;/* wet hours that end by 8 AM read Early, not AM */if((on.join(',')==='am'||on.join(',')==='am,night')&&P.lateAm!=null&&P.lateAm<2)return'Early';if(on.length>=3)return'';const s=on.join(',');return s==='am'?'AM':s==='pm'?'PM':s==='eve'?'Night':s==='night'?'Early':s==='am,pm'?'':s==='pm,eve'?'Late':s==='am,night'?'AM':s==='eve,night'?'Night':''}
 /* Normal high and low for a date (1991-2020 average, 7 days centered on it) from the station's full record */
 const nrmCache={};
 /* a city whose station has no 1991-2020 record (Hazleton's airport has none in ACIS) takes the nearest NWS climate site's normal, marked via */
