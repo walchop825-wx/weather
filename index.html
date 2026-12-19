@@ -263,7 +263,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-18 · 405</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-18 · 406</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -987,9 +987,9 @@ async function nwsForecast1(k){
 async function loadNws(){
   const st=show.settings;const jobs=[];
   if(st.currentSource==='nws')jobs.push(loadNwsObs());else nws.obsStatus='off';
-  if(st.forecastSource==='nws'){nws.fcStatus='loading';const ks=[...new Set(show.scenes.flatMap(s=>s.type==='forecast7'||s.type==='conditions'?[s.city]:s.type==='travel'?s.cities:[]))];
+  if(st.forecastSource==='nws'){nws.fcStatus='loading';const ks=[...new Set(show.scenes.flatMap(s=>s.type==='forecast7'||s.type==='conditions'||s.type==='holfc'||s.type==='daypanel'?[s.city]:s.type==='travel'?s.cities:[]))];
     jobs.push((async()=>{let ok=0;await pool(ks,4,async k=>{try{await nwsForecast(k);ok++}catch(e){}});nws.fcStatus=ok?'ok':'fail'})())}else{nws.fcStatus='off';
-    const ks=[...new Set(show.scenes.flatMap(s=>s.type==='forecast7'||s.type==='conditions'?[s.city]:s.type==='towns'?(s.towns||[]):s.type==='travel'?s.cities:[]))].filter(k=>CITIES[k]&&CITIES[k][2]<-30&&(omShort(k)||show.scenes.some(s=>s.type==='forecast7'&&s.city===k)));
+    const ks=[...new Set(show.scenes.flatMap(s=>s.type==='forecast7'||s.type==='conditions'||s.type==='holfc'||s.type==='daypanel'?[s.city]:s.type==='towns'?(s.towns||[]):s.type==='travel'?s.cities:[]))].filter(k=>CITIES[k]&&CITIES[k][2]<-30&&(omShort(k)||show.scenes.some(s=>(s.type==='forecast7'||s.type==='holfc'||s.type==='daypanel')&&s.city===k)));
     if(ks.length)jobs.push(pool(ks,4,async k=>{try{await nwsForecast(k)}catch(e){}}))}
   await Promise.all(jobs);queueThumbs();renderInspector();
 }
