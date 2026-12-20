@@ -263,7 +263,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-20 · 413</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-20 · 414</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -717,7 +717,8 @@ const rgb=(a,al=1)=>`rgba(${a[0]},${a[1]},${a[2]},${al})`;
 const lum=a=>(.299*a[0]+.587*a[1]+.114*a[2])/255;
 const SNOW_RANGES=[{l:'Coating–1"',min:.1,c:'#cfe0f2'},{l:'1–3"',min:1,c:'#8ec0ef'},{l:'3–6"',min:3,c:'#4d8ae4'},{l:'6–12"',min:6,c:'#7a52d6'},{l:'12–18"',min:12,c:'#c44ac2'},{l:'18"+',min:18,c:'#f4a7e6'}];
 function snowIdx(v){let k=-1;SNOW_RANGES.forEach((r,i)=>{if(v>=r.min)k=i});return k}
-const MODELS=[{id:'gfs_hrrr',n:'HRRR',c:'#ff8a3d'},{id:'gfs_seamless',n:'GFS',c:'#4fb3ff'},{id:'ecmwf_ifs025',n:'ECMWF',c:'#5fe08a'},{id:'icon_seamless',n:'ICON',c:'#c58bff'},{id:'ncep_nbm_conus',n:'NBM',c:'#ffd23f',x:1,us:1},{id:'gem_seamless',n:'Canadian',c:'#ff5c5c',x:1},{id:'ukmo_seamless',n:'UKMO',c:'#3fe0d0',x:1},{id:'ecmwf_aifs025_single',n:'ECMWF AI',c:'#ff9ee0',x:1},{id:'ncep_rrfs_conus',n:'RRFS',c:'#b8e04a',x:1,us:1}];
+const MODELS=[{id:'gfs_hrrr',n:'HRRR',c:'#ff8a3d'},{id:'gfs_seamless',n:'GFS',c:'#4fb3ff',q:'gfs_global'},{id:'ecmwf_ifs025',n:'ECMWF',c:'#5fe08a'},{id:'icon_seamless',n:'ICON',c:'#c58bff'},{id:'ncep_nbm_conus',n:'NBM',c:'#ffd23f',x:1,us:1},{id:'gem_seamless',n:'Canadian',c:'#ff5c5c',x:1},{id:'ukmo_seamless',n:'UKMO',c:'#3fe0d0',x:1},{id:'ecmwf_aifs025_single',n:'ECMWF AI',c:'#ff9ee0',x:1},{id:'ncep_rrfs_conus',n:'RRFS',c:'#b8e04a',x:1,us:1}];
+/* GFS loads as gfs_global (q): Open-Meteo's gfs_seamless is the HRRR for its first two days in the US, which counted the HRRR twice in the blend */
 /* Extra models (x) load only for cities a scene uses them for, to save Open-Meteo calls */
 /* Weighted model blend, hour by hour. Each hour is weighted by how far ahead it is: through 48 hours ('s') the short-range models (HRRR, RRFS, NBM) lead; after that ('l') ECMWF AI and ECMWF lead temperatures, ECMWF and the NBM lead snow and rain, with ECMWF AI lower since AI models smooth out heavy amounts. The HRRR counts through hour 36 and the RRFS (NOAA's replacement for the NAM, retired Nov 2026) through hour 60. Totals add up the blended hours, so a short model drops out where it ends without a jump. Models that have not loaded simply drop out. Local scores (vfMul) can nudge each weight. */
 const BLEND_W={pat:{s:{ncep_nbm_conus:3,ecmwf_ifs025:3,gfs_hrrr:2.5,ncep_rrfs_conus:2,ecmwf_aifs025_single:2,gem_seamless:1.5,ukmo_seamless:1.5,icon_seamless:1,gfs_seamless:1},l:{ecmwf_aifs025_single:3,ecmwf_ifs025:3,ncep_nbm_conus:2,gem_seamless:1.5,ukmo_seamless:1.5,ncep_rrfs_conus:1,icon_seamless:1,gfs_seamless:1}},
@@ -879,7 +880,7 @@ async function loadLive(force){
 let omAgain=false;
 async function loadModelsBg(keys,haveCache,merge,onlyX){if(omBusy){omAgain=true;return}omBusy=true;const ok={};const out={};
   const XN=xNeed();try{for(const m of MODELS){let mk=m.id==='gfs_hrrr'||m.us?keys.filter(usPt):keys;if(m.x)mk=mk.filter(k=>XN[m.id].has(k)&&!(onlyX&&data.models[k]&&data.models[k][m.id]));if(onlyX&&!m.x)mk=[];if(!mk.length)continue;
-    try{const mj=await fetchJSON(`https://api.open-meteo.com/v1/forecast?${omQ(mk,'America%2FNew_York')}&hourly=temperature_2m,precipitation,snowfall,temperature_925hPa,temperature_850hPa,temperature_700hPa&models=${m.id}&forecast_days=8`,20000);const ma=Array.isArray(mj)?mj:[mj];
+    try{const mj=await fetchJSON(`https://api.open-meteo.com/v1/forecast?${omQ(mk,'America%2FNew_York')}&hourly=temperature_2m,precipitation,snowfall,temperature_925hPa,temperature_850hPa,temperature_700hPa&models=${m.q||m.id}&forecast_days=8`,20000);const ma=Array.isArray(mj)?mj:[mj];
       ma.forEach((r,i)=>{const h=r.hourly;const key=p=>Object.keys(h).find(x=>x.startsWith(p));const o={time:h.time.map(parseLocal),temp:h[key('temperature_2m')],precip:h[key('precipitation')],snow:h[key('snowfall')],t925:h[key('temperature_925hPa')],t850:h[key('temperature_850hPa')],t700:h[key('temperature_700hPa')]};(out[mk[i]]=out[mk[i]]||{})[m.id]=o;
         if(!data.models[mk[i]])data.models[mk[i]]={};data.models[mk[i]][m.id]=o});ok[m.id]=true;data.modelOK[m.id]=true}
     catch(e){ok[m.id]=false;if(m.x){xFail[m.id]=Date.now();data.modelOK[m.id]=false;data.xErr=data.xErr||{};data.xErr[m.id]=String(e&&e.message||e)}else if(!haveCache)data.modelOK[m.id]=false;if(!m.x)data.omErr=data.omErr||omErrText(e)}
@@ -5804,9 +5805,9 @@ function vfLoad(k){let R=VF[k];if(R&&(R.status==='loading'||Date.now()-R.t<(R.st
   (async()=>{try{const c=JSON.parse(localStorage.getItem('wgs-vf-'+k)||'null');if(c&&c.at&&Date.now()-c.at<24*3600e3&&c.v===2){Object.assign(R,c,{status:'ok',t:Date.now()});blendC.clear();queueThumbs();softInspect('modelscore');return}if(c&&c.v===2&&!R.scores)Object.assign(R,c,{status:'ok'})}catch(e){}
     if(!omLeader||data.source==='sample'&&location.protocol==='file:'){if(R.status==='loading')R.status=R.scores?'ok':'idle';return}
     try{const sid=(STATIONS[k]||'').replace(/^K/,'');if(!sid)throw new Error('no station');const p2=x=>String(x).padStart(2,'0'),iso=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate()),now=new Date(),d0=new Date(now.getTime()-(VF_DAYS+2)*864e5);
-      const A=await acisLong(sid,{sdate:iso(d0),edate:iso(now),elems:['maxt','mint','pcpn'],meta:['name','ll']},20000);const num=x=>x==='T'?0:x==='M'||x==null||x===''?null:parseFloat(x);const obs={};(A.data||[]).forEach(r=>{if(r[0]>=iso(now))return;const o={hi:num(r[1]),lo:num(r[2]),pr:num(r[3])};if(o.hi!=null&&o.lo!=null)obs[r[0]]=o});
+      const A=await acisLong(sid,{sdate:iso(d0),edate:iso(now),elems:['maxt','mint','pcpn'],meta:['name','ll']},20000);const num=x=>x==='T'?0:x==='M'||x==null||x===''?null:parseFloat(x);const obs={};(A.data||[]).forEach(r=>{if(r[0]>=iso(now)||r[0]<iso(new Date(now.getTime()-VF_DAYS*864e5)))return;const o={hi:num(r[1]),lo:num(r[2]),pr:num(r[3])};if(o.hi!=null&&o.lo!=null)obs[r[0]]=o});
       const ll=A.meta&&A.meta.ll||[CITIES[k][2],CITIES[k][1]],scores={};
-      for(const m of MODELS){if(m.us&&!usPt(k))continue;try{const j=await fetchJSON(`https://previous-runs-api.open-meteo.com/v1/forecast?latitude=${(+ll[1]).toFixed(3)}&longitude=${(+ll[0]).toFixed(3)}&hourly=temperature_2m_previous_day1,temperature_2m_previous_day3,precipitation_previous_day1,precipitation_previous_day3&models=${m.id}&past_days=${VF_DAYS+1}&forecast_days=1&temperature_unit=fahrenheit&precipitation_unit=inch&timezone=America%2FNew_York`,20000);
+      for(const m of MODELS){if(m.us&&!usPt(k))continue;try{const j=await fetchJSON(`https://previous-runs-api.open-meteo.com/v1/forecast?latitude=${(+ll[1]).toFixed(3)}&longitude=${(+ll[0]).toFixed(3)}&hourly=temperature_2m_previous_day1,temperature_2m_previous_day3,precipitation_previous_day1,precipitation_previous_day3&models=${m.q||m.id}&past_days=${VF_DAYS+1}&forecast_days=1&temperature_unit=fahrenheit&precipitation_unit=inch&timezone=America%2FNew_York`,20000);
           const h=j.hourly||{},key=p=>Object.keys(h).find(x=>x.startsWith(p)),days={};(h.time||[]).forEach((t,i)=>{const d=t.slice(0,10);(days[d]=days[d]||[]).push(i)});const sc={};
           [1,3].forEach(L=>{const T=h[key('temperature_2m_previous_day'+L)]||[],P=h[key('precipitation_previous_day'+L)]||[];let te=0,tn=0,pe=0,pn=0;
             for(const d in obs){const ix=days[d];if(!ix)continue;const ts=ix.map(i=>T[i]).filter(x=>x!=null);if(ts.length>=20){te+=Math.abs(Math.max(...ts)-obs[d].hi)+Math.abs(Math.min(...ts)-obs[d].lo);tn++}
@@ -6857,7 +6858,7 @@ function mvGrid(rk){const P=proj(rk),pad=.08,lw=P.east-P.west,lh=P.north-P.south
 async function mvLoad(){const k=mvKey(),c=MV.cache[k];if(c&&(c.st==='loading'||(c.st==='ok'&&Date.now()-c.t<3600e3)))return;
   if(MV.block&&Date.now()<MV.block){MV.cache[k]={st:'fail',why:'Open-Meteo asked us to slow down. Try again in an hour.',t:Date.now()};mvDraw();return}
   const G=mvGrid(MV.r),mm=MV_MODELS.find(x=>x[0]===MV.m),vars=MV_GROUPS[MV_FIELDS[MV.f].g];MV.cache[k]={st:'loading',t:Date.now()};mvDraw();
-  try{const j=await fetchJSON(`https://api.open-meteo.com/v1/forecast?latitude=${G.lat.join(',')}&longitude=${G.lon.join(',')}&hourly=${vars}&models=${MV.m}&forecast_hours=${mm[2]}&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=GMT`,45000);
+  try{const j=await fetchJSON(`https://api.open-meteo.com/v1/forecast?latitude=${G.lat.join(',')}&longitude=${G.lon.join(',')}&hourly=${vars}&models=${MV.m==='gfs_seamless'?'gfs_global':MV.m}&forecast_hours=${mm[2]}&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=GMT`,45000);
     const A=Array.isArray(j)?j:[j],D={};vars.split(',').forEach(v=>D[v]=A.map(o=>(o.hourly&&o.hourly[v])||[]));const time=(A[0].hourly.time||[]).map(t=>new Date(t+'Z'));
     const i0=Math.max(0,time.findIndex(t=>t.getTime()>=Date.now()-3600e3));const cut=a=>a.map(r=>r.slice(i0));for(const v in D)D[v]=cut(D[v]);
     ['precipitation','snowfall'].forEach(v=>{if(D[v])D[v+'_acc']=D[v].map(r=>{let s=0;return r.map(x=>s+=(x||0))})});
