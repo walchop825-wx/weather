@@ -263,7 +263,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-20 · 427</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-21 · 428</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -2913,8 +2913,8 @@ function citiesForView(P,latSpan,base,op={}){
   return out}
 function drawCityLabel(g,c,a=1){g.save();g.globalAlpha*=a;const r=c.town?4:5;g.fillStyle='#fff';g.beginPath();g.arc(c.x,c.y,r*(.6+.4*a),0,7);g.fill();
   g.shadowColor='rgba(0,0,0,.95)';g.shadowBlur=6;text(g,c.n.toUpperCase(),c.side==='l'?c.x-10:c.x+10,c.y-8+(1-a)*6,`700 ${c.town?20:24}px ${FD}`,c.town?'#e2eaf7':'#ffffff',c.side==='l'?'right':'left','alphabetic',1);g.restore()}
-function drawZoomTowns(g,sc,P,t){if(!sc.baseRegion||sc.towns===false||isEU(sc.baseRegion))return;const R=REGIONS[sc.region];if(!R||R.latSpan>3.4)return;
-  const ks=sc.type==='snow'&&!sc.cities?[]:mapCities(sc);const av=[{l:0,r:360,t:240,b:H-120},{l:W-470,r:W,t:0,b:230},{l:0,r:800,t:H-190,b:H}];
+function drawZoomTowns(g,sc,P,t,more){if(!sc.baseRegion||sc.towns===false||isEU(sc.baseRegion))return;const R=REGIONS[sc.region];if(!R||R.latSpan>3.4)return;
+  const ks=sc.type==='snow'&&!sc.cities?[]:mapCities(sc);const av=[{l:0,r:360,t:240,b:H-120},{l:W-470,r:W,t:0,b:230},{l:W-640,r:W,t:0,b:hudY()+125},{l:0,r:800,t:H-190,b:H},...(more||[])];
   ks.forEach(k=>{const p=placeOf(k);if(!p)return;const x=P.x(p.lon),y=P.y(p.lat);av.push({l:x-125,r:x+125,t:y-70,b:y+85})});(sc.totals||[]).forEach(tt=>{const x=P.x(tt.lon),y=P.y(tt.lat);av.push({l:x-90,r:x+90,t:y-36,b:y+36})});
   const a=ease((t-.5)/.5);if(a<=0)return;citiesForView(P,R.latSpan,sc.baseRegion,{top:275,skip:new Set(ks),avoid:av,limit:R.latSpan<2.2?30:20}).forEach(c=>drawCityLabel(g,c,a))}
 function radarCities(rk){const R=REGIONS[rk];return citiesForView(proj(rk),R.latSpan,R.zoomOf||rk,R.cardOf?{avoid:[{l:0,r:1150,t:0,b:228},{l:W-R.cardW-30,r:W,t:190,b:H}]}:{})}
@@ -3135,11 +3135,11 @@ function rainTotal(k,src,hours,v='precip'){if(hours<=0)return 0;
   const b=blendSum(k,v,hours);return b!=null?b:one('nws')}
 const rainCache={};let rainOrder=[];
 function rainField(rk,src,hours,v='precip'){const key=rk+'|'+src+'|'+hours+'|'+v+(v==='snow'?snowRatioMode():'')+'|'+(data.updated?data.updated.getTime():0);if(rainCache[key])return rainCache[key];
-  const P=proj(rk);const pts=CITY_KEYS.map(k=>({lat:CITIES[k][1],lon:CITIES[k][2],v:rainTotal(k,src,hours,v)})).filter(p=>p.v!=null);const gw=96,gh=54;const sm=document.createElement('canvas');sm.width=gw;sm.height=gh;const sg=sm.getContext('2d');const id=sg.createImageData(gw,gh);
+  const P=proj(rk);const pts=CITY_KEYS.map(k=>({lat:CITIES[k][1],lon:CITIES[k][2],v:rainTotal(k,src,hours,v)})).filter(p=>p.v!=null);const gw=96,gh=54;let mxv=-1;const sm=document.createElement('canvas');sm.width=gw;sm.height=gh;const sg=sm.getContext('2d');const id=sg.createImageData(gw,gh);
   for(let j=0;j<gh;j++)for(let x=0;x<gw;x++){const lon=P.lon((x+.5)/gw*W),lat=P.lat((j+.5)/gh*H);let ws=0,vs=0;for(const p of pts){const d2=(p.lon-lon)**2*.55+(p.lat-lat)**2+.01;const w=1/(d2*d2);ws+=w;vs+=w*p.v}
-    const c=(v==='snow'?snowRGBA:rainRGBA)(ws?vs/ws:null);const o=(j*gw+x)*4;id.data[o]=c[0];id.data[o+1]=c[1];id.data[o+2]=c[2];id.data[o+3]=c[3]}
+    const fv=ws?vs/ws:null;if(fv!=null&&fv>mxv)mxv=fv;const c=(v==='snow'?snowRGBA:rainRGBA)(fv);const o=(j*gw+x)*4;id.data[o]=c[0];id.data[o+1]=c[1];id.data[o+2]=c[2];id.data[o+3]=c[3]}
   sg.putImageData(id,0,0);const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');if('filter' in g)g.filter='blur(12px)';g.drawImage(sm,-20,-20,W+40,H+40);
-  c.pts=pts.length;rainCache[key]=c;rainOrder.push(key);while(rainOrder.length>24)delete rainCache[rainOrder.shift()];return c}
+  c.pts=pts.length;c.max=mxv;rainCache[key]=c;rainOrder.push(key);while(rainOrder.length>24)delete rainCache[rainOrder.shift()];return c}
 WSVC.qpf='https://mapservices.weather.noaa.gov/vector/rest/services/precip/wpc_qpf/MapServer';
 /* layer id, first day, number of days */
 const WPC_QPF={d1:[1,1,1,'Day 1'],d2:[2,2,1,'Day 2'],d3:[3,3,1,'Day 3'],d12:[8,1,2,'Days 1–2'],d13:[9,1,3,'Days 1–3'],d15:[10,1,5,'Days 1–5'],d17:[11,1,7,'Days 1–7']};
@@ -3247,7 +3247,7 @@ function renderRainfall(g,sc,t,o){
   const useSplit=sc.snowSplit!==false,SPL=mr&&SN&&(useSplit||AUTO)&&!isEU(rk)?snowSplit(sc.baseRegion||rk,MH,mEnd):null;const splOk=SPL&&SPL.status==='ok'&&SPL.pts;
   const SR=sc.showReports&&sc.showReports!=='off',REP=mr&&SN&&!isEU(rk)&&(sc.calib!==false||SR)?snowReports(sc.baseRegion||rk,MH,mEnd):null;const repOk=REP&&REP.status==='ok';
   const preKey=(splOk?SPL.v:'x')+'|'+useSplit+'|'+(AUTO?'a':RAT);const mul0=snowMulFn(splOk?SPL:null,useSplit,AUTO,RAT,null);
-  const CAL=repOk&&sc.calib!==false&&REP.pts.length?calibFor(REP,rk,MH,{key:preKey+'|'+REP.v,mul:mul0}):null;const calOk=CAL&&CAL.n>0;const SM=snowMulFn(splOk?SPL:null,useSplit,AUTO,RAT,calOk?CAL:null);g.drawImage(mapBase(rk),0,0);const fade=ease((t-.2)/.6);let msg=null;
+  const CAL=repOk&&sc.calib!==false&&REP.pts.length?calibFor(REP,rk,MH,{key:preKey+'|'+REP.v,mul:mul0}):null;const calOk=CAL&&CAL.n>0;const SM=snowMulFn(splOk?SPL:null,useSplit,AUTO,RAT,calOk?CAL:null);g.drawImage(mapBase(rk),0,0);const fade=ease((t-.2)/.6);let msg=null,fMax=null;
   g.save();if(sc.clip==='state'&&R.focus.length)g.clip(focusPath(rk));else if(sc.clip!=='none')g.clip(landPath(rk));
   if(wpc){const S=qpfImage(rk,sc.wpc);winterLegend('qpf');if(S.ok&&S.img.naturalWidth){g.globalAlpha=.9*fade;g.drawImage(S.img,0,0,W,H)}
     if(isEU(rk)||rk==='ak'||rk==='hi')msg='NWS RAINFALL MAPS COVER THE LOWER 48 ONLY';else if(S.ok===false)msg='NWS RAINFALL DATA COULD NOT LOAD';else if(S.ok&&S.empty)msg='NO RAIN EXPECTED IN THIS PERIOD'}
@@ -3255,12 +3255,16 @@ function renderRainfall(g,sc,t,o){
       if(S.ok===false)msg='RADAR ESTIMATES COULD NOT LOAD';else if(SPL&&!splOk&&SPL.status==='loading')msg='LOADING RAIN AND SNOW SPLIT';else if(sc.repOnly&&SN){if(repOk&&!REP.pts.length)msg='NO SNOW REPORTS YET'}else if(S.ok&&L.status!=='loading'){const gk=SN?rk+'|'+preKey+'|'+(calOk?'c'+CAL.v:'n'):'';const F=mrmsField(S,L,SN,SN?1:RAT,SN?mulGrid(gk,P,SM):null,gk);
         if(F){g.globalAlpha=.88*fade;g.imageSmoothingEnabled=true;g.drawImage(F,0,0,W,H);if(!F.any)msg=(SN?'NO SNOW':'NO RAIN')+' IN THE PAST '+(MH===1?'HOUR':MH+' HOURS')}
         else if(SN)msg='RADAR SNOWFALL COULD NOT LOAD';else{mrRaw=L;g.globalAlpha=.88*fade;g.drawImage(S.img,0,0,W,H)}}}}
-  else{const F=rainField(rk,sc.src,sc.hours,VV);g.globalAlpha=.85*fade;g.drawImage(F,0,0);if(!F.pts)msg=sc.src==='gfs_hrrr'&&sc.hours>48?'THE HRRR RUNS 48 HOURS · PICK 24 OR 48':sc.src==='ncep_rrfs_conus'&&sc.hours>84?'THE RRFS RUNS 84 HOURS · PICK 72 OR LESS':sc.src==='gfs_hrrr'&&isEU(rk)?'THE HRRR COVERS NORTH AMERICA ONLY':'MODEL '+NOUN+' COULD NOT LOAD'}
+  else{const F=rainField(rk,sc.src,sc.hours,VV);fMax=F.pts?F.max:null;g.globalAlpha=.85*fade;g.drawImage(F,0,0);if(!F.pts)msg=sc.src==='gfs_hrrr'&&sc.hours>48?'THE HRRR RUNS 48 HOURS · PICK 24 OR 48':sc.src==='ncep_rrfs_conus'&&sc.hours>84?'THE RRFS RUNS 84 HOURS · PICK 72 OR LESS':sc.src==='gfs_hrrr'&&isEU(rk)?'THE HRRR COVERS NORTH AMERICA ONLY':'MODEL '+NOUN+' COULD NOT LOAD'}
   g.restore();
-  g.drawImage(mapOverlay(rk),0,0);drawCounties(g,sc);drawZoomTowns(g,sc,P,t);drawFronts(g,sc,P,o,t);g._fr=1;
   /* keep city chips off the legend wherever it sits: the left side by default, the right when legendSpot() moves it there (state maps), so Erie and Pittsburgh are no longer dropped from Pennsylvania maps */const lsp=legendSpot(sc,260,430),legR=!!(lsp&&lsp[0]>W/2);
   const list=mapCities(sc).filter(k=>{const x=P.x(CITIES[k][2]),y=P.y(CITIES[k][1]);return x>40&&x<W-40&&y>235&&y<H-150&&!(y>H-260&&x>W-560)&&!(legR?(x>W-520&&y>240&&y<850):(x<380&&y>240&&y<850))});
-  let noSnow=false;if(mr&&!msg&&!isEU(rk))mrmsLoadPts(MH,list);if(SN&&!mr&&!msg){const vs=list.map(k=>rainTotal(k,sc.src,sc.hours,'snow')).filter(v=>v!=null);noSnow=vs.length>0&&Math.max(...vs)<.1;if(noSnow)msg='NO SNOW EXPECTED IN THE NEXT '+sc.hours+' HOURS'}
+  let noSnow=false;if(mr&&!msg&&!isEU(rk))mrmsLoadPts(MH,list);if(SN&&!mr&&!msg){const vs=list.map(k=>rainTotal(k,sc.src,sc.hours,'snow')).filter(v=>v!=null);/* no snow only when the cities in view and the whole shaded field stay under 0.1" (a zoomed view can be shaded from snow just outside it, which said NO SNOW over a coating) */noSnow=vs.length>0&&Math.max(...vs)<.1&&!(fMax!=null&&fMax>=.1);if(noSnow)msg='NO SNOW EXPECTED IN THE NEXT '+sc.hours+' HOURS'}
+  /* the legend and the message box are placed first, so town labels and city names stay clear of them (a zoomed map had Tamaqua under the legend and Shenandoah under the NO SNOW box) */
+  const legRect=SN&&!mr?(()=>{const lw=sc.units==='mm'?290:260,lh=70+SNOW_RANGES.length*60,sp=legendSpot(sc,lw,lh);const x=sp?sp[0]+(sp[0]>W/2?480-lw:0):70,y=sp?sp[1]:270;return{l:x-10,r:x+lw+10,t:y-10,b:y+lh+10}})():null;
+  const msgW=msg?measure(g,msg,`800 34px ${FD}`,2)+60:0;let msgY=H/2-40;if(msg){const ml=(W-msgW)/2;const lab=list.map(k=>{const x=P.x(CITIES[k][2]),y=P.y(CITIES[k][1]);return{l:x-12,r:x+measure(g,CITIES[k][0].toUpperCase(),`700 24px ${FD}`,1)+20,t:y-40,b:y+12}});const ov=y=>lab.filter(a=>a.l<ml+msgW&&ml<a.r&&a.t<y+80&&y<a.b).length;
+    msgY=[H/2-40,H/2+90,H/2-170,H/2+220,H/2-300].filter(y=>y>hudY()+20&&y+80<H-170).reduce((b,y)=>ov(y)<ov(b)?y:b,H/2-40)}
+  g.drawImage(mapOverlay(rk),0,0);drawCounties(g,sc);drawZoomTowns(g,sc,P,t,[...(legRect?[legRect]:[]),...(msg?[{l:(W-msgW)/2-20,r:(W+msgW)/2+20,t:msgY-10,b:msgY+90}]:[])]);drawFronts(g,sc,P,o,t);g._fr=1;
   const vals=!wpc&&!noSnow&&sc.cityVals!==false&&!(mr&&(isEU(rk)||msg));const placed=[];let mx=null;const hit=(a)=>placed.some(b=>a.x<b.x+b.w&&b.x<a.x+a.w&&a.y<b.y+b.h&&b.y<a.y+a.h);
   list.forEach((k,i)=>{let x=P.x(CITIES[k][2]),y=P.y(CITIES[k][1]);const nm=CITIES[k][0].toUpperCase();
     if(vals){let v=mr?mrmsVal(rk,MH,k):rainTotal(k,sc.src,sc.hours,VV);if(v==null)return;if(mr&&SN){if(sc.repOnly)return;const pl=placeOf(k);v*=SM(pl.lon,pl.lat)}if(mx==null||v>mx.v)mx={v,k};const f=`800 ${rk==='us'?34:38}px ${FD}`,s=fmt(v,sc.units);/* blend chips on snow maps add the range of the models (outliers dropped) under the number */const RG=SN&&!mr&&(sc.src||'consensus')==='consensus'&&sc.snRange!==false&&v>=1?snowRangeTxt(k,sc.hours,v,sc.units):null,fr=`800 ${rk==='us'?18:21}px ${FD}`,h0=rk==='us'?44:50;const w=Math.max(measure(g,s,f)+26,RG?measure(g,RG,fr)+22:0),h=h0+(RG?(rk==='us'?18:22):0);const nw=Math.max(w,measure(g,nm,`700 18px ${FD}`)+10);
@@ -3268,7 +3272,7 @@ function renderRainfall(g,sc,t,o){
       placed.push({x:spot[0]-nw/2,y:spot[1]-h/2,w:nw,h:h+32});const q=easeBack(clamp((t-.9-i*.04)/.45));if(q<=0)return;if(spot[0]!==x||spot[1]!==y){g.save();g.strokeStyle='rgba(255,255,255,.85)';g.lineWidth=2;g.beginPath();g.moveTo(x,y);g.lineTo(spot[0],spot[1]);g.stroke();g.fillStyle='#ffffff';g.beginPath();g.arc(x,y,5,0,7);g.fill();g.restore()}x=spot[0];y=spot[1];
       g.save();g.translate(x,y);g.scale(q,q);g.shadowColor='rgba(0,0,0,.5)';g.shadowBlur=12;g.shadowOffsetY=4;g.fillStyle='#ffffff';rr(g,-w/2,-h/2,w,h,10);g.fill();g.shadowColor='transparent';if(RG){text(g,s,0,-h/2+h0/2+2,f,'#0b1a38','center','middle');text(g,RG,0,h/2-(rk==='us'?11:13),fr,'#4a5d80','center','middle')}else text(g,s,0,2,f,'#0b1a38','center','middle');g.restore();
       if(q>.6)outlinedText(g,nm,x,y+h/2+22,`700 18px ${FD}`,'#dfe8f7')}
-    else{if(y<235)return;placed.push({x:x-10,y:y-36,w:measure(g,nm,`700 24px ${FD}`,1)+26,h:46});g.fillStyle='#ffffff';g.strokeStyle='#0a1a3a';g.lineWidth=3;g.beginPath();g.arc(x,y,6,0,7);g.fill();g.stroke();g.save();g.shadowColor='rgba(0,0,0,.9)';g.shadowBlur=6;text(g,nm,x+12,y-10,`700 24px ${FD}`,'#ffffff','left','alphabetic',1);g.restore()}});
+    else{if(y<235)return;/* a name that would run under the top-right box is left off */if(y<hudY()+150&&x+12+measure(g,nm,`700 24px ${FD}`,1)>W-70-380)return;placed.push({x:x-10,y:y-36,w:measure(g,nm,`700 24px ${FD}`,1)+26,h:46});g.fillStyle='#ffffff';g.strokeStyle='#0a1a3a';g.lineWidth=3;g.beginPath();g.arc(x,y,6,0,7);g.fill();g.stroke();g.save();g.shadowColor='rgba(0,0,0,.9)';g.shadowBlur=6;text(g,nm,x+12,y-10,`700 24px ${FD}`,'#ffffff','left','alphabetic',1);g.restore()}});
   if(SR&&repOk&&!msg)drawSnowReports(g,sc,P,t,REP.pts,placed,hit);
   drawMapLabels(g,sc,P,o,t);
   const q=ease((t-.5)/.6)*(mr&&SN&&sc.repOnly?0:1);g.save();g.globalAlpha=q;g.translate(-40*(1-q),0);let lx=70,ly=270;
@@ -3280,7 +3284,7 @@ function renderRainfall(g,sc,t,o){
   else{const rh=54;glass(g,lx,ly,220,70+RAIN_RANGES.length*rh,12);text(g,'RAINFALL',lx+24,ly+44,`800 28px ${FD}`,'#ffb21e','left','alphabetic',3);
     RAIN_RANGES.slice().reverse().forEach((r,i)=>{const y=ly+58+i*rh;g.fillStyle=r.c;rr(g,lx+24,y+9,48,34,6);g.fill();text(g,rainLegendLabel(r,RAIN_RANGES.length-1-i,sc.units),lx+88,y+37,`700 28px ${FD}`,'#ffffff')})}
   g.restore();
-  if(msg){const f=`800 34px ${FD}`;const w=measure(g,msg,f,2)+60;glass(g,(W-w)/2,H/2-40,w,80,12);text(g,msg,W/2,H/2+12,f,'#ffffff','center','alphabetic',2)}
+  if(msg){const f=`800 34px ${FD}`;const w=measure(g,msg,f,2)+60;glass(g,(W-w)/2,msgY,w,80,12);text(g,msg,W/2,msgY+52,f,'#ffffff','center','alphabetic',2)}
   const repIn=SN&&mr&&repOk?REP.pts.filter(r=>{const x=P.x(r.lon),y=P.y(r.lat);return x>0&&x<W&&y>0&&y<H}):[];const repTop=repIn.reduce((a,r)=>!a||r.v>a.v?r:a,null);
   const L1=mr?(SN?(SPL&&useSplit&&!splOk&&SPL.status!=='loading'?'RADAR · RAIN NOT REMOVED':repIn.length?repIn.length+(repIn.length===1?' REPORT':' REPORTS'):sc.repOnly?'NO REPORTS YET':'RADAR ESTIMATE'):'RADAR ESTIMATE'):null;const bw=Math.max(360,L1?measure(g,L1,`700 20px ${FD}`,2.5)+60:0);const bx=W-70-bw,by=hudY();glass(g,bx,by,bw,110,12);text(g,L1?L1:wpc?'NWS WEATHER PREDICTION':data.source==='nws'&&sc.src==='consensus'?'NWS FORECAST':(sc.src==='consensus'||!(RAIN_SRC_NAMES[sc.src]||MODELS.find(m=>m.id===sc.src))?blendLbl(sc):(RAIN_SRC_NAMES[sc.src]||MODELS.find(m=>m.id===sc.src).n).toUpperCase()+' MODEL'),bx+30,by+40,`700 20px ${FD}`,mr?'#ffb21e':wpc?'#3ddc8c':'#4fb3ff','left','alphabetic',2.5);
   {let L2=wpc?(WPC_QPF[sc.wpc]||WPC_QPF.d13)[3].toUpperCase():repTop&&repTop.v>=.1?'HIGHEST: '+fmt(repTop.v,sc.units)+' '+String(repTop.name||'').toUpperCase():mx&&mx.v>=(SN?.1:.01)?'HIGHEST: '+fmt(mx.v,sc.units)+' '+CITIES[mx.k][0].toUpperCase():mx?(SN?'NO SNOW':'NO RAIN')+' AT THESE CITIES':vals?(msg&&/COULD NOT LOAD/.test(msg)?'NO DATA':'LOADING TOTALS'):'UPDATED '+fmtTime(Date.now());if(wpc&&String(sc.sub||autoSub(sc)).toUpperCase().includes(L2))L2='OFFICIAL FORECAST';let f2=44;while(measure(g,L2,`800 ${f2}px ${FD}`)>(typeof bw!=='undefined'?bw:360)-60&&f2>24)f2--;text(g,L2,bx+30,by+88,`800 ${f2}px ${FD}`,'#ffffff')}
