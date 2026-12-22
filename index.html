@@ -264,7 +264,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span><button id="netHealth" hidden style="padding:2px 10px;font-size:12px;border-color:#ffb21e;color:#ffb21e" title="Data sources that have kept failing. Click for details."></button>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-21 · 432</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-21 · 433</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -1009,7 +1009,7 @@ function nwsSnow(p){if(!p)return 0;const t=(p.detailedForecast||'')+' '+(p.short
 /* NWS wording the picture should follow: "Rain And Snow" is drawn as rain when the high is 38° or warmer, else snow (there is no mixed picture); "Chance Rain And Snow then Partly Sunny" with the chances gone by 10 AM shows the afternoon sky, and the wording gets an Early note (`early`) */
 function nwsPicFix(t,hi,dt,H){const s=String(t||''),o={};const m=s.match(/^(.*?(?:rain|snow|shower|drizzle|flurr|sleet).*?) then (.*?(?:sunny|clear|cloud).*)$/i);
   if(m&&H){const d0=new Date(dt);d0.setHours(10,0,0,0);const a=d0/1000,b=a+8*3600;let mx=0,n=0;H.time.forEach((tm,i)=>{if(tm>=a&&tm<b){n++;mx=Math.max(mx,H.pop[i]||0)}});if(n>=4&&mx<30){o.code=textCode(m[2],2);o.early=/rain/i.test(m[1])&&/snow/i.test(m[1])?'Rain/Snow':/snow|flurr/i.test(m[1])?'Snow':'Rain';return o}}
-  if(/rain/i.test(s)&&/snow/i.test(s)&&!/freezing|sleet|thunder/i.test(s)&&hi!=null){const lite=/chance|light|slight/i.test(s);o.code=hi>=38?(lite?61:63):(lite?71:73);o.mixTxt=true}return o}
+  if(/rain/i.test(s)&&/snow/i.test(s)&&!/freezing|sleet|thunder/i.test(s)&&hi!=null&&textCode(s,3)>4){const lite=/chance|light|slight/i.test(s);o.code=hi>=38?(lite?61:63):(lite?71:73);o.mixTxt=true}return o}
 /* NWS often answers with a passing error: try twice, keep the last good forecast (up to 12 hours) so a failed refresh never drops the 7-day back to Open-Meteo, and note which cities are not loading */
 async function nwsForecast(k){try{try{await nwsForecast1(k)}catch(e){await new Promise(r=>setTimeout(r,2500));await nwsForecast1(k)}nws.fcAt[k]=Date.now();delete nws.fcErr[k];
     cacheSet('wgs-nwsfc-'+k,{at:nws.fcAt[k],fc:nws.fc[k].map(d=>Object.assign({},d,{date:+d.date})),hr:nws.hr[k]||null})}
@@ -1030,7 +1030,7 @@ async function nwsForecast1(k){
   const om=data.daily[k]||[];
   nws.fc[k]=Object.keys(by).sort().slice(0,8).map(d=>{const e=by[d];const dt=parseLocal(d);const o=om.find(x=>x.date.toDateString()===dt.toDateString())||{};const main=e.day||e.night;
     const pp=p=>p?(p.probabilityOfPrecipitation&&p.probabilityOfPrecipitation.value)||0:null,pD=pp(e.day),pN=pp(e.night);
-    return{date:dt,code:textCode(main.shortForecast,o.code??3),hi:e.day?e.day.temperature:(o.hi??null),lo:e.night?e.night.temperature:(o.lo??null),/* the chance shown is the daytime period's, matching the daytime picture; the night's chance and wording ride along for the description */...(()=>{const hp=hrPop(dt);return hp!=null?{pop:hp,popN:null,nightText:null}:{pop:pD!=null?pD:(pN||0),popN:pN,nightText:e.day&&e.night?e.night.shortForecast:null}})(),snow:(()=>{const G=nws.gs[k];if(G&&G.d){const v=G.d[d]||0;return v<.05?0:+v.toFixed(1)}const v=[e.day,e.night].filter(Boolean).map(nwsSnow);if(v.every(x=>x===0))return 0;if(v.some(x=>x==null))return[e.day,e.night].some(p=>p&&/accumulation/i.test(p.detailedForecast||''))?(o.snow||0):+v.reduce((a,x)=>a+(x||0),0).toFixed(1);return+v.reduce((a,x)=>a+x,0).toFixed(1)})(),text:main.shortForecast,...nwsPicFix(main.shortForecast,e.day?e.day.temperature:(o.hi??null),dt,H)}});
+    return{date:dt,code:textCode(main.shortForecast,o.code??3),hi:e.day?e.day.temperature:(o.hi??null),lo:e.night?e.night.temperature:(o.lo??null),/* the chance shown is the daytime period's, matching the daytime picture; the night's chance and wording ride along for the description */...(()=>{const hp=hrPop(dt);return hp!=null?{pop:hp,popN:null,nightText:null}:{pop:pD!=null?pD:(pN||0),popN:pN,nightText:e.day&&e.night?e.night.shortForecast:null}})(),snow:(()=>{const G=nws.gs[k];if(G&&G.d&&d in G.d){const v=G.d[d];return v<.05?0:+v.toFixed(1)}const v=[e.day,e.night].filter(Boolean).map(nwsSnow);if(v.every(x=>x===0))return 0;if(v.some(x=>x==null))return[e.day,e.night].some(p=>p&&/accumulation/i.test(p.detailedForecast||''))?(o.snow||0):+v.reduce((a,x)=>a+(x||0),0).toFixed(1);return+v.reduce((a,x)=>a+x,0).toFixed(1)})(),text:main.shortForecast,...nwsPicFix(main.shortForecast,e.day?e.day.temperature:(o.hi??null),dt,H)}});
 }
 async function loadNws(){
   const st=show.settings;const jobs=[];
