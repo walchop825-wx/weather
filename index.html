@@ -264,7 +264,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span><button id="netHealth" hidden style="padding:2px 10px;font-size:12px;border-color:#ffb21e;color:#ffb21e" title="Data sources that have kept failing. Click for details."></button>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-21 · 433</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-21 · 434</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -1999,7 +1999,7 @@ function shortDesc(k,day){const c=+day.code,X=day.myCode?null:dayDetail(k,day.da
   if([51,53,55].includes(c))return X&&X.snow>0?'Drizzle/Mix':'Drizzle';if([80,81,82].includes(c))return'Showers';if([61,63,65].includes(c))return c===65?'Heavy Rain':X&&X.snow>0?'Rain/Snow':'Rain';if([45,48].includes(c))return'Fog';
   const sky=c===0?(day.isNight?'Clear':'Sunny'):c===1?'Mostly Sunny':c===2?'Mix Sun/Clouds':c===4?'Mostly Cloudy':'Cloudy';if(wet&&X.parts&&(X.parts.eve>=2||X.parts.night>=2)&&X.parts.am<2&&X.parts.pm<2)return sky+', '+(X.snow>X.rain?'Snow':'Showers')+' Late';return sky}
 /* Forecast wording like "Mild & Breezy, PM Storms" or "Partly Cloudy, Chilly" */
-function smartDesc(k,day){const base=flatDesc(day);if(day.myDesc)return base;const X=dayDetail(k,day.date),N=clNormal(k,day.date);let tw=null,ww=null,wx=day.early?base+', Early '+day.early:day.mixTxt&&!day.myCode?(/chance|slight/i.test(day.text||'')?'Chance Rain/Snow':'Rain/Snow'):base;
+function smartDesc(k,day){const base=flatDesc(day);if(day.myDesc)return base;const X=dayDetail(k,day.date),N=clNormal(k,day.date);if(day.early&&!day.myCode){const c=+day.code;return'Early '+day.early+', '+(c<=1?'Then Sun':c===2?'Some Sun':'Then Clouds')}let tw=null,ww=null,wx=day.mixTxt&&!day.myCode?(/chance|slight/i.test(day.text||'')?'Chance Rain/Snow':'Rain/Snow'):base;
   if(N&&day.hi!=null){const dv=day.hi-N.hi;tw=dv<=-15?'Cold':dv<=-6?'Chilly':dv>=15?'Warm':dv>=7?'Mild':null;if(day.hi>=90)tw='Hot';if(day.hi<=20)tw='Frigid'}
   if(X){ww=X.gust>=40?'Windy':X.gust>=28?'Breezy':null;const tm=day.myCode||day.early?null:dayTiming(X.parts);if(tm!==null){const SL=stormLvl(k,day.date,X),mix=SL!=='storms'&&/rain|drizzle/i.test(day.text||'')&&/snow|flurr/i.test(day.text||''),kind=SL==='storms'?'Storms':mix?'Rain/Snow':X.snow>X.rain?(X.snow>=6?'Snow':'Snow Showers'):X.rain+X.storm>=8?'Rain':'Showers';if(SL==='few'){const kw=tm===''?kind:tm==='Late'?kind+' Late':tm==='Night'?'Night '+kind:tm==='Early'?'Early '+kind:tm+' '+kind;wx=kw+', Possible Thunder'}else wx=tm===''?kind:tm==='Late'?kind+' Late':tm==='Night'?'Night '+kind:tm==='Early'?'Early '+kind:tm+' '+kind}}
   if(day.popN!=null&&day.popN>=40&&day.popN-(day.pop||0)>=20&&!/Night|Late/.test(wx)){const nt=String(day.nightText||'').toLowerCase(),w2=/snow|flurr/.test(nt)?'Snow':/thunder|storm/.test(nt)?'Storms':/shower/.test(nt)?'Showers':'Rain';return wx+', '+w2+' at Night'}
