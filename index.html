@@ -264,7 +264,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span><button id="netHealth" hidden style="padding:2px 10px;font-size:12px;border-color:#ffb21e;color:#ffb21e" title="Data sources that have kept failing. Click for details."></button>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-21 · 436</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-22 · 437</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -3154,7 +3154,7 @@ function fmtRain(v,u){if(v==null)return'';if(u==='mm'){const m=v*25.4;return(m<1
 function rainLegendLabel(r,i,u){const last=i===RAIN_RANGES.length-1;if(u==='mm'){const m=r.min*25.4;return(m<10?m.toFixed(1):Math.round(m))+(last?'+ mm':' mm')}return(r.min<1?String(r.min).replace(/^0/,''):r.min)+(last?'"+':'"')}
 function snowRGBA(v){if(v==null||v<.05)return[0,0,0,0];const i=snowIdx(v);if(i<0)return[...hex3(SNOW_RANGES[0].c),Math.round(255*clamp((v-.05)/.05))];return[...hex3(SNOW_RANGES[i].c),255]}
 /* a chip's model range: the models' own totals with outliers dropped (modelRange()), widened to hold the blend; shown only when it spans 2" or more */
-function snowRangeTxt(k,hours,v,u){const r=modelRange(k,'snow',hours);if(!r)return null;if(u==='mm'){const c=v*2.54;let lo=Math.min(Math.floor(r.lo*2.54+.3),Math.round(c)),hi=Math.max(Math.ceil(r.hi*2.54-.3),Math.round(c));if(hi-lo<5)return null;return lo<1?'UP TO '+hi+' CM':lo+'–'+hi+' CM'}let lo=Math.min(Math.floor(r.lo+.2),Math.round(v)),hi=Math.max(Math.ceil(r.hi-.2),Math.round(v));if(hi-lo<2)return null;return lo<1?'UP TO '+hi+'"':lo+'–'+hi+'"'}
+function snowRangeTxt(k,hours,v,u){const r=modelRange(k,'snow',hours);if(!r)return null;if(u==='mm'){const c=v*2.54;let lo=Math.min(Math.floor(r.lo*2.54+.3),Math.round(c)),hi=Math.max(Math.ceil(r.hi*2.54-.3),Math.round(c));if(hi-lo<5)return null;/* UP TO that only repeats the number on the chip says nothing */if(lo<1&&hi<=Math.round(c))return null;return lo<1?'UP TO '+hi+' CM':lo+'–'+hi+' CM'}let lo=Math.min(Math.floor(r.lo+.2),Math.round(v)),hi=Math.max(Math.ceil(r.hi-.2),Math.round(v));if(hi-lo<2)return null;if(lo<1&&hi<=Math.round(v))return null;return lo<1?'UP TO '+hi+'"':lo+'–'+hi+'"'}
 function fmtSnow(v,u){if(v==null)return'';if(u==='mm'){const c=v*2.54;return(c<.5?'0':c<10?c.toFixed(1):Math.round(c))+' cm'}return(v<.05?'0':v<1?v.toFixed(1).replace(/^0/,''):Math.round(v))+'"'}
 const SNOW_CM=['Coating–2 cm','2–8 cm','8–15 cm','15–30 cm','30–45 cm','45+ cm'];const SNOW_SHORT=['Coating','1"','3"','6"','12"','18"+'];
 const RAIN_SRC_NAMES={consensus:'Weighted Model Blend',gfs_hrrr:'HRRR',gfs_seamless:'GFS',ecmwf_ifs025:'ECMWF',icon_seamless:'ICON',wpc:'NWS WPC'};
