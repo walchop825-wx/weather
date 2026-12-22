@@ -264,7 +264,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span><button id="netHealth" hidden style="padding:2px 10px;font-size:12px;border-color:#ffb21e;color:#ffb21e" title="Data sources that have kept failing. Click for details."></button>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-21 · 434</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-21 · 435</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -3799,7 +3799,9 @@ function almNow(k,day){const sid=STATIONS[k]||'',st=(placeOf(k)||{}).st,m0=new D
   fetchJSON(`https://api.weather.gov/stations/${sid}/observations?start=${m0.toISOString()}`+(past?`&end=${m1.toISOString()}`:''),15000).then(j=>{let hi=null,lo=null,pr=null,at=0;const PL=[];
     (j.features||[]).forEach(f=>{const p=f.properties||{},tv=Date.parse(p.timestamp);if(!isFinite(tv)||tv<m0.getTime()||tv>=m1.getTime())return;const raw=p.rawMessage||'';let c=p.temperature&&p.temperature.value;const tg=raw.match(/\sT([01])(\d{3})([01])(\d{3})/);if(tg)c=(tg[1]==='1'?-1:1)*(+tg[2])/10;
       if(c!=null&&isFinite(c)){const f2=c*9/5+32;hi=hi==null?f2:Math.max(hi,f2);lo=lo==null?f2:Math.min(lo,f2);at=Math.max(at,tv)}
-      const pg=raw.match(/\sP(\d{4})(\s|$)/);if(pg)PL.push([tv,(+pg[1])/100])});
+      const pg=raw.match(/\sP(\d{4})(\s|$)/);if(pg)PL.push([tv,(+pg[1])/100]);
+      /* the 6-hour max and min groups (1sTTT, 2sTTT, sent at 00, 06, 12, and 18Z) catch peaks between reports, like the CLI's: Bradley's Dec 21, 2026 high was 49 (10094) while its hourly and 5-minute readings topped out at 48; only groups whose 6 hours lie inside the day count */
+      if(tv-6*36e5>=m0.getTime()-15*60e3){const x6=raw.match(/\s1([01])(\d{3})\s/),n6=raw.match(/\s2([01])(\d{3})\s/);if(x6){const f6=((x6[1]==='1'?-1:1)*(+x6[2])/10)*9/5+32;hi=hi==null?f6:Math.max(hi,f6)}if(n6){const f6=((n6[1]==='1'?-1:1)*(+n6[2])/10)*9/5+32;lo=lo==null?f6:Math.min(lo,f6)}}});
     if(hi==null)throw 0;pr=pSum(PL);done({hi:Math.round(hi),lo:Math.round(lo),pr,at},'NWS');
     /* NWS drops some hourly METARs from its feed, so Iowa State's METAR list fills the missing hours */
     if(/^K[A-Z0-9]{3}$/.test(sid)){const z=d=>new Date(d).toISOString().slice(0,16)+'Z',ac=new AbortController();setTimeout(()=>ac.abort(),15000);
@@ -5535,7 +5537,12 @@ const clCache={};
 /* Snowfall comes from the nearest NWS climate site that measures snow when the city's own station does not (Lebanon's Muir Army Airfield, for one) */
 const SNOW_SITES=['KMDT','KAVP','KIPT','KERI','KPIT','KABE','KPHL','KBDL','KBDR','KACY','KILG','KBWI','KDCA','KIAD','KALB','KBGM','KSYR','KROC','KBUF','KJFK','KLGA','KEWR','KISP','KBOS','KORH','KPVD','KCON','KBTV','KPWM','KCAR','KHFD'];
 function snowSite(k){const C=CITIES[k];if(!C)return null;let best=null,bd=1.3**2;for(const k2 in STATIONS){if(k2===k||!SNOW_SITES.includes(STATIONS[k2])||!CITIES[k2])continue;const C2=CITIES[k2],d=(C2[1]-C[1])**2+((C2[2]-C[2])*Math.cos(C[1]*Math.PI/180))**2;if(d<bd){bd=d;best=k2}}return best}
-function clCalc(k,mode){const o=clCalc0(k,mode);if(mode!=='season'||o.status!=='ok')return o;const days=Math.round((new Date()-clSeasonStart(new Date()))/864e5)+1;
+/* Season-to-date snow normal as NWS climate reports print it: ACIS's NCEI 1991-2020 daily normals summed from July 1 (`normal:'91'`), saved per station and day. The average of each year's raw totals ran a full inch high at Bradley on Dec 21, 2026 (9.1" against the CLI's 8.1") */
+const snNormC={};
+function snowNormOff(k){const sid=(STATIONS[k]||'').replace(/^K/,''),d=clIso(new Date()),key=sid+'|'+d;if(!sid)return null;const c=snNormC[key];if(c!==undefined)return c&&c.v;snNormC[key]=null;
+  fetchJSON('https://data.rcc-acis.org/StnData?params='+encodeURIComponent(JSON.stringify({sid,sdate:d,edate:d,elems:[{name:'snow',interval:'dly',duration:'std',season_start:'07-01',reduce:'sum',normal:'91'}]})),20000).then(j=>{const v=parseFloat(j&&j.data&&j.data[0]&&j.data[0][1]);snNormC[key]={v:isFinite(v)?v:null};Object.keys(clCache).forEach(x=>{if(x.includes('|season|'))delete clCache[x]});queueThumbs();softInspect('almanac')}).catch(()=>{});return null}
+function clCalc(k,mode){const o=clCalcR(k,mode);if(mode==='season'&&o.status==='ok'){const v=snowNormOff(o.via||k);if(v!=null)return Object.assign({},o,{norm:v,normSrc:'ncei'})}return o}
+function clCalcR(k,mode){const o=clCalc0(k,mode);if(mode!=='season'||o.status!=='ok')return o;const days=Math.round((new Date()-clSeasonStart(new Date()))/864e5)+1;
   if(o.norm!=null&&o.miss<=days*.5)return o;const k2=snowSite(k);if(!k2)return{status:'fail',why:'nosnow'};const o2=clCalc0(k2,'season');return o2.status==='ok'?Object.assign({},o2,{via:k2}):o2}
 function clCalc0(k,mode){const R=holRawLoad(k);if(R.status!=='ok')return{status:R.status,why:R.why};const key=k+'|'+mode+'|'+clIso(new Date());if(clCache[key])return clCache[key];const by=R.by,today=new Date();today.setHours(0,0,0,0);
   const day=(d,i)=>{const r=by[clIso(d)];return r?clNum(r[i]):null};let out;
