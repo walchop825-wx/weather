@@ -37,6 +37,7 @@ const fails = await page.evaluate(() => {
   eq('blend: ECMWF later temps', BLEND_W.pat.l.ecmwf_ifs025, 3);
   if (typeof pSum === 'function') { const t0 = Date.UTC(2026, 11, 14, 5, 0); eq('hourly precip: special in the hour counted once', +pSum([[t0 + 53 * 60e3, .10], [t0 + 20 * 60e3, .05], [t0 + 113 * 60e3, .20]]).toFixed(2), .30); }
   eq('snow ranges', [0.05, 0.1, 1, 3, 6, 12, 18].map(snowIdx), [-1, 0, 1, 2, 3, 4, 5]);
+  { const keep = JSON.stringify(FAV); FAV.types = []; FAV.scenes = []; eq('favorites: merge counts new only', [favMerge({ types: ['radar'], scenes: [{ id: 'fx', sc: { type: 'forecast7' } }] }), favMerge({ types: ['radar'], scenes: [{ id: 'fx', sc: { type: 'forecast7' } }] })], [2, 0]); Object.assign(FAV, JSON.parse(keep)); }
   const lang = show.settings.lang; show.settings.lang = 'es'; trMemo.clear();
   eq('Spanish: rain starting', tr('RAIN STARTING AROUND 7:15 PM'), 'LLUVIA DESDE ALREDEDOR DE LAS 7:15 PM');
   eq('Spanish: title', tr('FORECAST CONFIDENCE'), 'CONFIANZA DEL PRONÓSTICO');
