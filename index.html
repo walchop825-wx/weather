@@ -264,7 +264,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span><button id="netHealth" hidden style="padding:2px 10px;font-size:12px;border-color:#ffb21e;color:#ffb21e" title="Data sources that have kept failing. Click for details."></button>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-21 · 435</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-21 · 436</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -3802,7 +3802,7 @@ function almNow(k,day){const sid=STATIONS[k]||'',st=(placeOf(k)||{}).st,m0=new D
       const pg=raw.match(/\sP(\d{4})(\s|$)/);if(pg)PL.push([tv,(+pg[1])/100]);
       /* the 6-hour max and min groups (1sTTT, 2sTTT, sent at 00, 06, 12, and 18Z) catch peaks between reports, like the CLI's: Bradley's Dec 21, 2026 high was 49 (10094) while its hourly and 5-minute readings topped out at 48; only groups whose 6 hours lie inside the day count */
       if(tv-6*36e5>=m0.getTime()-15*60e3){const x6=raw.match(/\s1([01])(\d{3})\s/),n6=raw.match(/\s2([01])(\d{3})\s/);if(x6){const f6=((x6[1]==='1'?-1:1)*(+x6[2])/10)*9/5+32;hi=hi==null?f6:Math.max(hi,f6)}if(n6){const f6=((n6[1]==='1'?-1:1)*(+n6[2])/10)*9/5+32;lo=lo==null?f6:Math.min(lo,f6)}}});
-    if(hi==null)throw 0;pr=pSum(PL);done({hi:Math.round(hi),lo:Math.round(lo),pr,at},'NWS');
+    if(hi==null)throw 0;/* ASOS sends no P group in an hour with no precipitation, so a day of reports with none at all is 0.00", not missing */pr=PL.length?pSum(PL):0;done({hi:Math.round(hi),lo:Math.round(lo),pr,at},'NWS');
     /* NWS drops some hourly METARs from its feed, so Iowa State's METAR list fills the missing hours */
     if(/^K[A-Z0-9]{3}$/.test(sid)){const z=d=>new Date(d).toISOString().slice(0,16)+'Z',ac=new AbortController();setTimeout(()=>ac.abort(),15000);
       fetch(`${IEMB}/cgi-bin/request/asos.py?station=${sid.slice(1)}&data=metar&sts=${z(m0)}&ets=${z(past?m1:new Date())}&tz=Etc/UTC&format=onlycomma&latlon=no&report_type=3&report_type=4`,{signal:ac.signal}).then(r=>r.ok?r.text():'').then(tx=>{const L=PL.slice();tx.split('\n').slice(1).forEach(l=>{const m=l.match(/^[^,]*,(\d{4}-\d\d-\d\d \d\d:\d\d),.*\sP(\d{4})(\s|$)/);if(!m)return;const t=Date.parse(m[1].replace(' ','T')+':00Z');if(t>=m0.getTime()&&t<m1.getTime())L.push([t,(+m[2])/100])});const p2=pSum(L);if(p2!=null&&p2!==R.pr){R.pr=p2;queueThumbs();softInspect('almanac')}}).catch(()=>{})}})
