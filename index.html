@@ -264,7 +264,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span><button id="netHealth" hidden style="padding:2px 10px;font-size:12px;border-color:#ffb21e;color:#ffb21e" title="Data sources that have kept failing. Click for details."></button>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-23 · 442</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-23 · 443</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -1472,8 +1472,10 @@ function loadShow(){try{const s=JSON.parse(localStorage.getItem(STORE)||'null');
 const CACHE_PREFIX=/^(wgs-z2-|wgs-cty-|wgs-pt-|wgs-pt2-|wgs-geo|wgs-us|wgs-world|wgs-ocean|wgs-ak|wgs-st|wgs-nwspt|wgs-fc)/;
 function lsFree(){let n=0;try{const ks=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k!==STORE&&k!=='wgs-om-key'&&k!=='wgs-dirty'&&k!=='wgs-fclog'&&k!=='wgs-show-pa-backup'&&(CACHE_PREFIX.test(k)||(localStorage.getItem(k)||'').length>20000))ks.push(k)}ks.forEach(k=>{localStorage.removeItem(k);n++})}catch(e){}return n}
 let saveWarned=false,saveT,appReady=false,lastSavedStr=null;
+/* when localStorage is full the rundown goes to IndexedDB (wgs-show-safe, with the time), and the next load takes it if it is newer than the last normal save (wgs-show-at), so zooms and edits are never lost to a full browser storage */
 function saveNow(){clearTimeout(saveT);saveT=null;const str=JSON.stringify(show);let ok=false;try{localStorage.setItem(STORE,str);ok=true}catch(e){lsFree();try{localStorage.setItem(STORE,str);ok=true}catch(e2){}}
-  if(ok){lastSavedStr=str;saveWarned=false}else if(!saveWarned){saveWarned=true;if(typeof toast==='function')toast('Could not save the rundown in this browser. Use File > Save to keep a copy.')}return ok}
+  if(ok){lastSavedStr=str;saveWarned=false;try{localStorage.setItem('wgs-show-at',String(Date.now()))}catch(e){try{idb.set('wgs-show-safe',{t:Date.now(),s:str})}catch(x){}}}
+  else{try{idb.set('wgs-show-safe',{t:Date.now(),s:str});lastSavedStr=str;ok=true}catch(e){}if(!saveWarned){saveWarned=true;if(typeof toast==='function')toast(ok?'Browser storage is full, so the rundown was saved to backup storage. Data sources shows what is using the space.':'Could not save the rundown in this browser. Use File > Save to keep a copy.')}}return ok}
 function save(){if(appReady&&!fileDirty){fileDirty=true;try{localStorage.setItem('wgs-dirty','1')}catch(e){}updSaveBtn()}clearTimeout(saveT);saveT=setTimeout(()=>{saveNow();if(typeof snapShow==='function')snapShow();if(typeof ensureCoverage==='function')ensureCoverage()},400)}
 /* never lose the last change to a quick refresh or a closed tab */
 /* a zoom or pan still settling (pendingView, 320 ms) is committed first, so a quick refresh keeps it */
@@ -3335,9 +3337,10 @@ function nearestPlace(lon,lat){let best=null,bd=1e9;const chk=p=>{const d=(p.lon
 function idwCity(lon,lat,fn){let ws=0,vs=0;for(const k of CITY_KEYS){const v=fn(k);if(v==null)continue;const d2=(CITIES[k][2]-lon)**2*.55+(CITIES[k][1]-lat)**2+.003;const w=1/(d2*d2);ws+=w;vs+=w*v}return ws?vs/ws:null}
 
 /* Show tab: the last connection problems, newest first, so "it isn't updating" can be traced to a source */
+function storeNote(){try{let all=0,r=0;for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i),n=(k.length+(localStorage.getItem(k)||'').length)*2;all+=n;if(k===STORE)r=n}const mb=x=>(x/1048576).toFixed(1)+' MB';return`<p class="note">Browser storage: rundown ${mb(r)}, everything else ${mb(all-r)}, of about 5 MB.${all>4.5*1048576?' Nearly full: the rundown also saves to backup storage.':''}</p>`}catch(e){return''}}
 function netLogSec(){const L=NETLOG.slice().reverse().slice(0,12),q=window.imgQueueState?imgQueueState():null;
   return`<div class="sec"><h3>Connection problems</h3>${L.length?`<table style="width:100%;font-size:12px;border-collapse:collapse">${L.map(e=>`<tr><td style="white-space:nowrap;padding:2px 6px 2px 0;opacity:.7">${fmtTime(e.t)}</td><td style="padding:2px 6px;word-break:break-all">${esc(e.src)}</td><td style="padding:2px 0">${esc(e.msg)}${e.n>1?' ×'+e.n:''}</td></tr>`).join('')}</table>`:'<p class="note">No connection problems since the studio opened.</p>'}
-  ${q?`<p class="note">Iowa State images: ${q.active} loading, ${q.waiting} waiting. They load 4 at a time so data requests are never stuck behind them.</p>`:''}<button class="btn" id="netlog-clear">Clear the list</button></div>`}
+  ${storeNote()}${q?`<p class="note">Iowa State images: ${q.active} loading, ${q.waiting} waiting. They load 4 at a time so data requests are never stuck behind them.</p>`:''}<button class="btn" id="netlog-clear">Clear the list</button></div>`}
 document.addEventListener('click',e=>{if(e.target&&e.target.id==='netlog-clear'){NETLOG.length=0;renderInspector()}});
 function softInspect(type){const a=document.activeElement;if(a&&a.closest&&a.closest('#insp, .inspector')&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return;if(scene()&&scene().type===type)renderInspector()}
 const isoDay=d=>{const x=new Date(d);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
@@ -6964,6 +6967,8 @@ $('#fileIn').addEventListener('change',async e=>{const f=e.target.files[0];if(!f
 $('#bSaveTop').addEventListener('click',exportShow);$('#bOpenTop').addEventListener('click',()=>$('#fileIn').click());
 $('#bUndoOpen').addEventListener('click',()=>{if(!undoShow)return;const s=JSON.parse(undoShow);s.scenes=s.scenes.map(x=>newScene(x.type,x));show=ensureShow(s);undoShow=null;$('#bUndoOpen').hidden=true;cur=0;save();goTo(0);renderRundown();renderInspector();queueThumbs();toast('Back to the show you had before.')});
 updSaveBtn();setTimeout(()=>appReady=true,1500);
+/* a rundown saved to backup storage while localStorage was full wins when it is newer than the last normal save */
+idb.get('wgs-show-safe').then(v=>{let at=0,cur=null;try{at=+(localStorage.getItem('wgs-show-at')||0);cur=localStorage.getItem(STORE)}catch(e){}if(v&&v.s&&v.t>at&&v.s!==cur){try{applySnap(v.s);toast('Restored your latest rundown changes from backup storage.')}catch(e){}}}).catch(()=>{});
 
 /* ---------- Tools & canvas interaction ---------- */
 const SWATCHES=['#ffd60a','#ff3b30','#ffffff','#3ee0ff','#5cff6a','#ff7ad9'];
