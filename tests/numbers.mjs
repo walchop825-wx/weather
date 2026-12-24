@@ -85,6 +85,7 @@ const fails = await page.evaluate(() => {
   eq('snow ranges', [0.05, 0.1, 1, 3, 6, 12, 18].map(snowIdx), [-1, 0, 1, 2, 3, 4, 5]);
   { const keep = JSON.stringify(FAV); FAV.types = []; FAV.scenes = []; eq('favorites: merge counts new only', [favMerge({ types: ['radar'], scenes: [{ id: 'fx', sc: { type: 'forecast7' } }] }), favMerge({ types: ['radar'], scenes: [{ id: 'fx', sc: { type: 'forecast7' } }] })], [2, 0]); Object.assign(FAV, JSON.parse(keep)); }
   { const mr = window.modelRange; window.modelRange = () => ({ lo: 0, hi: 2.1 }); eq('snow range: UP TO that repeats the chip is dropped', snowRangeTxt('harrisburg', 48, 2), null); window.modelRange = () => ({ lo: 0, hi: 3.9 }); eq('snow range: UP TO above the chip', snowRangeTxt('harrisburg', 48, 3), 'UP TO 4"'); window.modelRange = mr; }
+  eq('SPS card: details and impact from plain paragraphs', JSON.stringify(alertDetails({event:'Special Weather Statement',desc:'Strong winds gusting 40 to 50 mph will continue through early this evening across south central Pennsylvania. Winds will diminish after sunset.\n\nScattered power outages are possible.',params:{NWSheadline:['STRONG WINDS THROUGH EARLY THIS EVENING']},area:''}).rows.map(r=>r[0])), '["HEADLINE","DETAILS","IMPACT"]');
   eq('Totals: named airport keeps Airport', totName('JOE ZERBEY AIRPORT'), 'Joe Zerbey Airport');
   eq('Totals: town airport drops Airport', totName('LANCASTER AIRPORT'), 'Lancaster');
   eq('FAA: metering in plain words', faaWhy('TM Initiatives:Metering:INDIVIDUAL RELEASES'), 'Departures released one at a time');

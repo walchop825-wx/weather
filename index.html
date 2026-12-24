@@ -268,7 +268,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span><button id="chkDot" hidden style="padding:2px 10px;font-size:12px;border-color:#ffb21e;color:#ffb21e" title="Channel scenes on sample data. Click for the pre-show check."></button><button id="netHealth" hidden style="padding:2px 10px;font-size:12px;border-color:#ffb21e;color:#ffb21e" title="Data sources that have kept failing. Click for details."></button>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-24 · 458</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-24 · 459</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -2659,6 +2659,15 @@ function alertDetails(a){
   const bul=k=>{const m=d.match(new RegExp('\\* '+k+'\\.\\.\\.([\\s\\S]*?)(?:\\n\\n|\\n\\*|$)'));return m?clean(m[1]):null};
   const rows=[];const hz=grab('HAZARD'),src=grab('SOURCE'),imp=grab('IMPACT'),what=bul('WHAT'),when=bul('WHEN'),imps=bul('IMPACTS');
   if(hz)rows.push(['HAZARD',hz]);if(what)rows.push(['WHAT',what]);if(when)rows.push(['WHEN',when]);if(src)rows.push(['SOURCE',src]);if(imp||imps)rows.push(['IMPACT',imp||imps]);
+  /* Special Weather Statements (and any alert without the HAZARD or WHAT bullets) carry their information in plain paragraphs: show the NWS headline, the first paragraph (where the storm is and where it is going, or what to expect), the towns it names, and the first lines of what to do */
+  if(a.event==='Special Weather Statement'||!rows.length){const P0=a.params||{},hl0=P0.NWSheadline&&P0.NWSheadline[0];const [body,act]=d.split(/PRECAUTIONARY\/PREPAREDNESS ACTIONS\.\.\./);
+    let head=hl0?clean(hl0):null,det=null,loc=null,more=null;
+    String(body||'').split(/\n\s*\n/).map(clean).filter(Boolean).forEach(pg=>{const wrap=pg.match(/^\.\.\.(.+?)\.\.\.$/);if(wrap){if(!head)head=wrap[1];return}
+      if(/^(HAZARD|SOURCE|IMPACT)\.\.\./.test(pg)||/^\*/.test(pg))return;const lm=pg.match(/^Locations impacted include\.{0,3}\s*(.*)$/i);if(lm){loc=lm[1].replace(/\.$/,'');return}
+      if(!det)det=pg;else if(det.length<140&&!/^This includes/i.test(pg))det+=' '+pg;else if(!more&&!/^This includes/i.test(pg))more=pg});
+    const extra=[];/* NWS headlines come in capitals: title case reads cleaner, with times and zones kept in capitals */if(head)extra.push(['HEADLINE',head.toLowerCase().replace(/\b([a-z])([a-z']*)/g,(m,c,r,i)=>i>0&&/^(a|an|and|at|by|for|in|of|on|or|the|to|through|until|with)$/.test(m)?m:c.toUpperCase()+r).replace(/\b(Am|Pm|Est|Edt|Cst|Cdt|Mph)\b/g,x=>x.toUpperCase())]);if(det)extra.push(['DETAILS',det]);
+    const tail=[];if(more&&!rows.some(r=>r[0]==='IMPACT'))tail.push(['IMPACT',more]);if(loc)tail.push(['LOCATIONS',loc]);const todo=clean(act);if(todo)tail.push(['WHAT TO DO',todo]);
+    /* a storm statement already says where the storm is: its headline and SOURCE (Radar indicated) give way to the hazard, impact, and towns on a card with little room */const storm=rows.some(r=>r[0]==='HAZARD');const keep=rows.filter(r=>r[0]!=='DETAILS'&&!(storm&&r[0]==='SOURCE'));rows.length=0;rows.push(...extra.filter(r=>!(storm&&det&&r[0]==='HEADLINE')),...keep,...tail)}
   if(!rows.length&&a.headline)rows.push(['DETAILS',a.headline]);
   const P=a.params||{},one=k=>P[k]&&P[k][0];const chips=[];
   if(one('tornadoDetection'))chips.push(['TORNADO',one('tornadoDetection')]);
@@ -2700,7 +2709,7 @@ function drawAlertCard(g,sc,t){
   const block=(label,body,maxL)=>{if(yy+60>room)return;text(g,label,x+28,yy+22,`700 20px ${FD}`,'#ffb21e','left','alphabetic',2.5);yy+=30;
     const lines=wrapLines(g,body,`500 26px ${FB}`,w-56,Math.max(1,Math.min(maxL,Math.floor((room-yy)/33))));lines.forEach(l=>{text(g,l,x+28,yy+24,`500 26px ${FB}`,'#e7ecf6');yy+=33});yy+=14};
   if(D.areas.length)block(a.rings?'COUNTIES':'AREAS',D.areas.join(' · ').toUpperCase(),3);
-  D.rows.forEach(([k,v])=>block(k,v,k==='IMPACT'?4:3));
+  D.rows.forEach(([k,v])=>block(k,v,k==='IMPACT'||k==='DETAILS'?4:k==='WHAT TO DO'||k==='HEADLINE'?2:3));
   g.restore();return true;
 }
 function drawAlertHighlight(g,sc,t){const a=findAlert(sc.alertSel);if(!a)return;const P=proj(sc.region);const p=new Path2D();[...(a.rings||[]),...(a.zrings||[])].forEach(r=>polyPath(P,r,p));
