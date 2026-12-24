@@ -3,8 +3,14 @@
 - GOES GLM lightning flashes from the last 15 minutes (netCDF on AWS) -> JSON points
 Runs in GitHub Actions; output goes to the data branch with the other relay files."""
 import urllib.request, gzip, json, re, os, io, datetime, traceback
-import numpy as np
-from PIL import Image
+# numpy and Pillow are needed only for the MRMS PNGs: without them the pass skips MRMS (each product keeps its
+# last good PNG, marked stale, below) and still writes lightning and radar-extras.json, instead of crashing
+try:
+    import numpy as np
+    from PIL import Image
+    IMG_ERR = None
+except Exception as e:
+    np = Image = None; IMG_ERR = 'numpy/Pillow: ' + str(e)[:150]
 OUT = 'out'; os.makedirs(OUT, exist_ok=True)
 UA = {'User-Agent': 'weather graphics relay'}
 def get(u, t=90):
@@ -28,6 +34,7 @@ PRODUCTS = {
 PTYPE = {1: '#3ec23e', 10: '#3ec23e', 91: '#3ec23e', 6: '#1f8f1f', 96: '#1f8f1f', 3: '#4d9bff', 7: '#ff3b3b'}
 def hexrgb(h): return tuple(int(h[i:i+2], 16) for i in (1, 3, 5))
 try:
+    if IMG_ERR: raise ImportError(IMG_ERR)
     import pygrib
     for key, (prod, scale) in PRODUCTS.items():
         try:
@@ -52,7 +59,7 @@ try:
         except Exception as e:
             meta['mrms'][key] = {'status': 'error', 'error': str(e)[:150]}
 except Exception as e:
-    meta['mrms']['error'] = 'pygrib: ' + str(e)[:150]
+    meta['mrms']['error'] = IMG_ERR or 'pygrib: ' + str(e)[:150]
 
 # ---------- GLM lightning ----------
 try:

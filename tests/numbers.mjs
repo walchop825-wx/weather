@@ -41,6 +41,20 @@ const fails = await page.evaluate(() => {
   { const mr = window.modelRange; window.modelRange = () => ({ lo: 0, hi: 2.1 }); eq('snow range: UP TO that repeats the chip is dropped', snowRangeTxt('harrisburg', 48, 2), null); window.modelRange = () => ({ lo: 0, hi: 3.9 }); eq('snow range: UP TO above the chip', snowRangeTxt('harrisburg', 48, 3), 'UP TO 4"'); window.modelRange = mr; }
   eq('FAA: metering in plain words', faaWhy('TM Initiatives:Metering:INDIVIDUAL RELEASES'), 'Departures released one at a time');
   eq('FAA: wind runway change', faaWhy('WX:Wind / Ry Config'), 'Wind forcing a runway change');
+  // Build 450 data fixes
+  eq('cut-ins: flash flood emergency outranks severe thunderstorm', brkRank({ event: 'Flash Flood Warning', headline: 'Flash Flood Emergency for Harrisburg' }) < brkRank({ event: 'Severe Thunderstorm Warning', headline: '' }), true);
+  eq('cut-ins: tornado still first', brkRank({ event: 'Tornado Warning', headline: '' }) < brkRank({ event: 'Flash Flood Warning', headline: 'Flash Flood Emergency' }), true);
+  eq('records: span on the first day', recSpan({ start: 'Jul 1', thru: '2026-07-01' }), 'Jul 1');
+  eq('records: span in one month', recSpan({ start: 'Dec 1', thru: '2026-12-09' }), 'Dec 1–9');
+  { /* season snow so far, matched by calendar date: snow on Mar 4 counts in every past season, leap years too */
+    const iso = x => x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'), season = {};
+    for (let y = 1990; y <= 2026; y++) { const dd = [], days = []; for (let x = new Date(y, 6, 1, 12); x < new Date(y + 1, 6, 1, 12) && (y < 2026 || iso(x) <= '2027-03-04'); x.setDate(x.getDate() + 1)) { const s = iso(x); dd.push(s); days.push(s.slice(5) === '03-04' ? 1 : 0) } season[y] = { dd, days } }
+    const c = recCur({ today: '2027-03-05', season, SN: [], D: [] }, 'snowS', null);
+    eq('records: season so far through Mar 4', c && c.thru, '2027-03-04');
+    eq('records: leap-year seasons matched by date', c && [...new Set(c.peers)], [1]); }
+  eq('tempFill: zoomed views get their own field', (() => { const n0 = Object.keys(tfC).length, P = proj('paonly'); tempFill(document.createElement('canvas').getContext('2d'), { region: 'paonly' }, P); tempFill(document.createElement('canvas').getContext('2d'), { region: 'paonly', view: { cx: 0.4, cy: 0.5, z: 2 } }, P); return Object.keys(tfC).length - n0 >= 2 || Object.keys(tfC).length >= 2 })(), true);
+  eq('relay age: current data has no note', rxOld({ at: new Date().toISOString() }, 30), '');
+  eq('relay age: stale data says when', /^DATA FROM /.test(rxOld({ at: new Date(Date.now() - 3 * 3600e3).toISOString(), stale: true }, 30)), true);
   const lang = show.settings.lang; show.settings.lang = 'es'; trMemo.clear();
   eq('Spanish: rain starting', tr('RAIN STARTING AROUND 7:15 PM'), 'LLUVIA DESDE ALREDEDOR DE LAS 7:15 PM');
   eq('Spanish: title', tr('FORECAST CONFIDENCE'), 'CONFIANZA DEL PRONÓSTICO');
@@ -48,6 +62,54 @@ const fails = await page.evaluate(() => {
   return out;
 });
 errors.push(...fails);
+// Network helpers with stand-in responses: one Iowa State METAR request shared by the almanac and Past hours, a failure that reaches the connection log, and an NWS point looked up again after a 404
+errors.push(...await page.evaluate(async () => {
+  const out = [], eq = (name, got, want) => { if (JSON.stringify(got) !== JSON.stringify(want)) out.push(`${name}: got ${JSON.stringify(got)}, want ${JSON.stringify(want)}`); };
+  const f0 = window.fetch, calls = []; const now = Date.now(), ts = new Date(now - 3600e3).toISOString().slice(0, 16).replace('T', ' ');
+  window.fetch = async (u) => { calls.push(String(u)); if (/station=ZZZ/.test(u)) return new Response('x', { status: 503 }); return new Response('station,valid,metar\nMDT,' + ts + ',KMDT 241354Z 00000KT 10SM OVC010 02/01 A3000 P0012\n') };
+  for (const k in IEMM) delete IEMM[k];
+  const a = await iemMetars('KMDT', new Date(now - 6 * 3600e3), new Date()), b = await iemMetars('KMDT', new Date(now - 24 * 3600e3), new Date());
+  eq('IEM METARs: one request for two callers', [calls.length, a.length, b.length, /sts=\d{4}-\d\d-\d\dT\d\d%3A\d\dZ/.test(calls[0])], [1, 1, 1, true]);
+  const n0 = NETLOG.length; let failed = false; try { await iemMetars('KZZZ', new Date(now - 3600e3), new Date()) } catch (e) { failed = true }
+  eq('IEM METARs: a failure rejects and is logged', [failed, NETLOG.some(L => /iastate/.test(L.src) && /503/.test(L.msg))], [true, true]);
+  window.fetch = f0;
+  const fj = window.fetchJSON, seen = []; let pts = 0;
+  window.fetchJSON = async (u) => { seen.push(u); if (/\/points\//.test(u)) { pts++; return { properties: { forecast: 'https://api.weather.gov/gridpoints/CTP/' + (pts > 1 ? 'NEW' : 'OLD') + '/forecast', forecastHourly: 'h', forecastGridData: 'g' } } } if (/OLD/.test(u)) throw new Error('HTTP 404'); return { ok: 1 } };
+  await idb.del('wgs-pt2-testcity'); CITIES.testcity = ['Test', 40.1, -76.9];
+  const r = await nwsGrid('testcity', P => P.forecast, '?units=us', 1000);
+  eq('NWS point: looked up again after a 404', [r.ok, pts, /NEW\/forecast\?units=us$/.test(seen[seen.length - 1])], [1, 2, true]);
+  window.fetchJSON = fj; delete CITIES.testcity; await idb.del('wgs-pt2-testcity');
+  { /* a tab that isn't the Open-Meteo leader doesn't call Open-Meteo, keeps it out of the connection log, and tries again in a minute */
+    const L0 = omLeader; omLeader = false; const n0 = NETLOG.length; const st = {}; const R = cacheLoad(st, 'x', 3600e3, 24 * 3600e3, async () => { await omGet('https://api.open-meteo.com/v1/forecast?latitude=1&longitude=1', 1000) });
+    await new Promise(r => setTimeout(r, 2000)); eq('leader gate: waits, not fails', [R.status, R.wait, NETLOG.length - n0], ['wait', true, 0]); omLeader = L0; }
+  return out;
+}));
+// City-local time (Build 450): the same checks in an Eastern browser and a Pacific one
+for (const tz of ['America/New_York', 'America/Los_Angeles']) {
+  const ctx = await browser.newContext({ timezoneId: tz }), pg = await ctx.newPage();
+  pg.on('pageerror', e => errors.push(`Page error (${tz}): ` + e.message));
+  await pg.goto(pathToFileURL(resolve('index.html')).href);
+  await pg.waitForTimeout(2000);
+  const f2 = await pg.evaluate(() => {
+    const out = [], eq = (name, got, want) => { if (JSON.stringify(got) !== JSON.stringify(want)) out.push(`${name}: got ${JSON.stringify(got)}, want ${JSON.stringify(want)}`); };
+    setCityTZ('losangeles', 'America/Los_Angeles'); setCityTZ('harrisburg', 'America/New_York');
+    const day = new Date(2026, 11, 24, 12);
+    eq('local time: Harrisburg midnight', cityDay0('harrisburg', day), Date.UTC(2026, 11, 24, 5));
+    eq('local time: Los Angeles midnight', cityDay0('losangeles', day), Date.UTC(2026, 11, 24, 8));
+    eq('local time: Paris 7 AM', cityAt('paris', day, 7), Date.UTC(2026, 11, 24, 6));
+    eq('local time: Los Angeles hour', cityHour('losangeles', Date.UTC(2026, 11, 24, 17)), 9);
+    eq('local time: Harrisburg hour', cityHour('harrisburg', Date.UTC(2026, 11, 24, 17)), 12);
+    eq('local time: July offset', cityHour('losangeles', Date.UTC(2026, 6, 4, 17)), 10);
+    /* rain 6 to 10 AM on each city's own clock reads as morning rain */
+    const src = data.source; data.source = 'live'; const fs = show.settings.forecastSource; show.settings.forecastSource = 'om';
+    const d2 = new Date(); d2.setDate(d2.getDate() + 2); d2.setHours(12, 0, 0, 0);
+    const mk = k => { const a = cityDay0(k, d2) / 1000, time = [], z = n => new Array(48).fill(n); for (let i = 0; i < 48; i++) time.push(a + i * 3600); const code = z(3), pop = z(0); for (let h = 6; h < 10; h++) { code[h] = 63; pop[h] = 90 } evCache[k] = { status: 'ok', t: Date.now(), h: { time, temperature_2m: z(40), wind_gusts_10m: z(10), weather_code: code, precipitation_probability: pop, precipitation: z(0), snowfall: z(0) } } };
+    for (const k of ['harrisburg', 'losangeles']) { mk(k); const X = dayDetail(k, d2); const parts = X && X.parts; eq('local time: morning rain at ' + k, parts && [parts.am, parts.pm, parts.night], [4, 0, 0]) }
+    data.source = src; show.settings.forecastSource = fs;
+    return out;
+  });
+  errors.push(...f2); await ctx.close();
+}
 await browser.close();
 if (errors.length) { console.error(errors.join('\n')); process.exit(1); }
 console.log('All number checks passed.');
