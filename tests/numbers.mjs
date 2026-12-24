@@ -1,6 +1,6 @@
 // Checks a few of the studio's numbers and words, not just that scenes draw: Oxford-comma lists, school days for the snow day predictor,
 // the football season, key-file reading, blend weights by lead time, hourly precipitation totals, snow ranges, Spanish sentences, wind chill and frostbite,
-// black ice, the changeover rule and hour, and the forecast change headline.
+// black ice, the changeover rule and hour, the forecast change headline, river flood categories and crests, and scene suggestions.
 import { chromium } from 'playwright';
 import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
@@ -53,6 +53,35 @@ const fails = await page.evaluate(() => {
     eq('forecast change: snow added', fcHead(fcDiff([{ date: new Date(2026, 11, 26, 12), hi: 30, lo: 20, pop: 70, snow: 2, code: 73 }], [['2026-12-26', 31, 20, 60, 0, 0]]), 'SINCE YESTERDAY', {}, now), 'SNOW ADDED FOR SATURDAY: 1–3"');
     eq('forecast change: little change', fcHead(fcDiff([{ date: new Date(2026, 11, 27, 12), hi: 30, lo: 20, pop: 70, snow: 0, code: 3 }], [['2026-12-27', 31, 21, 60, 0, 0]]), 'SINCE MONDAY', {}, now), 'LITTLE CHANGE SINCE MONDAY');
     eq('forecast change: saved day', fcSince({ '2026-12-21': [], '2026-12-22': [], '2026-12-24': [] }, 1, now), '2026-12-22'); }
+  /* Build 454: river flood categories, crest, trend, and headline; scene suggestions from injected forecasts and alerts; the pre-show check */
+  { const C = { action: 11, minor: 17, moderate: 20, major: 23 }, at = (h, v) => ({ t: new Date(2026, 11, 24, 15 + h), v });
+    eq('river: flood categories', [10.9, 11, 17.2, 20, 23.5].map(v => rfCat(v, C)), ['none', 'action', 'minor', 'moderate', 'major']);
+    eq('river: no action stage set', rfCat(15, { action: null, minor: 14, moderate: null, major: null }), 'minor');
+    eq('river: missing readings dropped', rfSeries({ data: [{ validTime: '2026-12-24T12:00:00Z', primary: -999 }, { validTime: '2026-12-24T13:00:00Z', primary: 3.2 }] }).map(p => p.v), [3.2]);
+    eq('river: crest ahead', rfCrest([at(6, 8), at(30, 9.5), at(48, 7)], 7.5), { v: 9.5, t: at(30, 0).t, ahead: true });
+    eq('river: falling, no crest ahead', rfCrest([at(6, 6), at(12, 5)], 6.2).ahead, false);
+    eq('river: trend', [rfTrend([at(-3, 5), at(-2, 5.1), at(-1, 5.3), at(0, 5.5)]), rfTrend([at(-3, 5), at(0, 5.05)]), rfTrend([at(-4, 6), at(-3, 5.9), at(0, 5.7)])].map(x => x.w), ['RISING', 'STEADY', 'FALLING']);
+    const now = new Date(2026, 11, 24, 15, 10), R = { cats: C, obs: [at(-3, 9.6), at(-2, 9.9), at(-1, 10.1), at(0, 10.4)], fc: [at(5, 12.2), at(23, 18.4), at(47, 12)] }, V = rfView(R, now);
+    eq('river: headline', [V.head, V.maxLv, V.nowCat, V.crestCat], ['CREST 18.4 FT FRI 2 PM · MINOR FLOOD', 2, 'none', 'minor']);
+    eq('river: falling headline', rfView({ cats: C, obs: [at(-3, 12.4), at(0, 12)], fc: [at(5, 11.5), at(11, 11)] }, now).head, 'FALLING · ACTION STAGE');
+    eq('river: no forecast', rfView({ cats: C, obs: [at(0, 3)], fc: [] }, now).head, 'NO NWS FORECAST FOR THIS GAUGE');
+    eq('river: Pennsylvania gauge moves to Hartford', [/P1$/.test('HRSP1'), /P1$/.test('HFDC3')], [true, false]); }
+  { const mk = (now, n, f) => { const H = { time: [], temp: [], dew: [], wind: [], gust: [], precip: [], code: [], pop: [] }; for (let i = 0; i < n; i++) { const o = f(i); H.time.push(new Date(+now + i * 3600e3)); for (const k of ['temp', 'dew', 'wind', 'gust', 'precip', 'code', 'pop']) H[k].push(o[k] ?? null) } return H },
+      days = (now, a) => a.map((o, i) => { const d = new Date(now); d.setDate(d.getDate() + i); d.setHours(12, 0, 0, 0); return Object.assign({ date: d, hi: 45, lo: 30, pop: 10, snow: 0, code: 3 }, o) }), keys = R => R.items.map(x => x.key);
+    const n1 = new Date(2026, 11, 24, 15), wet = mk(n1, 72, i => ({ temp: 50, dew: 48, wind: 10, gust: 20, precip: i < 30 ? .06 : 0, code: i < 30 ? 63 : 3, pop: 90 }));
+    eq('suggest: flood watch', keys(sugRules({ now: n1, alerts: ['Flood Watch'], days: days(n1, [{}, {}, {}]), hrs: wet })).slice(0, 4), ['rainfall', 'radar:none', 'riverfc', 'next2h']);
+    eq('suggest: heavy rain alone', keys(sugRules({ now: n1, alerts: [], days: days(n1, [{}, {}, {}]), hrs: wet })).slice(0, 3), ['rainfall', 'riverfc', 'next2h']);
+    const n2 = new Date(2027, 0, 12, 15), snow = mk(n2, 72, i => ({ temp: 40 - i * .5, dew: 37 - i * .5, wind: 8, gust: 15, precip: i < 30 ? .05 : 0, code: i < 30 ? 63 : 3, pop: 90 }));
+    const S2 = sugRules({ now: n2, alerts: [], days: days(n2, [{ snow: 3 }, { snow: 2 }, {}]), hrs: snow });
+    eq('suggest: snow and changeover', ['snowfall', 'changeover', 'snowline', 'snowday'].map(k => keys(S2).includes(k)), [true, true, true, true]);
+    eq('suggest: changeover reason', S2.items.find(x => x.key === 'changeover').why, 'Rain changes to snow tomorrow around 3 AM');
+    const quiet = mk(n1, 72, () => ({ temp: 45, dew: 30, wind: 5, gust: 10, precip: 0, code: 1, pop: 0 }));
+    eq('suggest: quiet day', keys(sugRules({ now: n1, alerts: [], days: days(n1, [{}, {}, {}]), hrs: quiet })), ['forecast7', 'almanac', 'hourly']);
+    eq('suggest: cold', sugRules({ now: n1, alerts: [], days: days(n1, [{ lo: 2 }, {}, {}]), hrs: mk(n1, 72, () => ({ temp: 5, dew: -5, wind: 20, gust: 30, precip: 0, code: 1 })) }).items[0].why, 'Wind chills to -15° today');
+    eq('suggest: wind', keys(sugRules({ now: n1, alerts: ['High Wind Warning'], days: days(n1, [{}, {}, {}]), hrs: mk(n1, 72, () => ({ temp: 45, dew: 30, wind: 30, gust: 62, precip: 0, code: 3 })) })).slice(0, 3), ['radar:none', 'wxmap:gusts', 'outages']);
+    eq('suggest: holiday', sugRules({ now: n1, alerts: [], days: days(n1, [{}, {}, {}]), hrs: quiet, hol: { name: 'Christmas', i: 1 } }).items[0].why, 'Christmas is tomorrow: the forecast for the holiday');
+    eq('suggest: alert list uses the Oxford comma', sugRules({ now: n1, alerts: ['Flood Watch', 'Wind Advisory', 'Winter Storm Watch'], days: [], hrs: {} }).items.find(x => x.key === 'radar:none').why, 'Flood Watch, Wind Advisory, and Winter Storm Watch in effect: show where'); }
+  if (data.source === 'sample') eq('pre-show check: sample data flagged', sceneIssues(newScene('forecast7', { city: 'harrisburg' }), true).some(x => x[0] === 'bad' && /^On sample data/.test(x[1])), true);
   eq('snow ranges', [0.05, 0.1, 1, 3, 6, 12, 18].map(snowIdx), [-1, 0, 1, 2, 3, 4, 5]);
   { const keep = JSON.stringify(FAV); FAV.types = []; FAV.scenes = []; eq('favorites: merge counts new only', [favMerge({ types: ['radar'], scenes: [{ id: 'fx', sc: { type: 'forecast7' } }] }), favMerge({ types: ['radar'], scenes: [{ id: 'fx', sc: { type: 'forecast7' } }] })], [2, 0]); Object.assign(FAV, JSON.parse(keep)); }
   { const mr = window.modelRange; window.modelRange = () => ({ lo: 0, hi: 2.1 }); eq('snow range: UP TO that repeats the chip is dropped', snowRangeTxt('harrisburg', 48, 2), null); window.modelRange = () => ({ lo: 0, hi: 3.9 }); eq('snow range: UP TO above the chip', snowRangeTxt('harrisburg', 48, 3), 'UP TO 4"'); window.modelRange = mr; }
@@ -107,10 +136,10 @@ errors.push(...await page.evaluate(async () => {
 // the way the rundown draws a thumbnail, and check that no request to those sources starts; then draw one normally and check that it does (so the check can fail)
 errors.push(...await page.evaluate(async () => {
   const out = [], f0 = window.fetch, calls = [];
-  const mine = /ensemble-api|previous-runs-api|marine-api|climate-api|rcc-acis|hourly=cape|wind_gusts_10m&models|minutely_15|wet_bulb|sunshine_duration|hourly=wind_speed_10m|air-quality-api|current=dew_point|hourly=precipitation,rain,showers/;
+  const mine = /water\.noaa\.gov|ensemble-api|previous-runs-api|marine-api|climate-api|rcc-acis|hourly=cape|wind_gusts_10m&models|minutely_15|wet_bulb|sunshine_duration|hourly=wind_speed_10m|air-quality-api|current=dew_point|hourly=precipitation,rain,showers/;
   window.fetch = (u, o) => { calls.push(String(u)); return f0(u, o) };
   const scs = [['wxmap', { kind: 'gusts' }], ['wxmap', { kind: 'outage' }], ['wxmap', { kind: 'cape' }], ['wxmap', { kind: 'fwind' }], ['wxmap', { kind: 'snowprob' }], ['wxmap', { kind: 'dew' }], ['wxmap', { kind: 'aqi' }],
-    ['confidence', {}], ['modelscore', {}], ['history', {}], ['almanac', {}], ['climo', { src: 'records' }], ['snowline', {}], ['next2h', {}], ['myverif', {}], ['heatsafe', {}], ['coldsafe', {}], ['fcchange', {}], ['changeover', {}], ['sunshine', {}], ['beach', {}], ['climate', {}], ['conditions', {}], ['radar', { snowSplit: true }]]
+    ['confidence', {}], ['modelscore', {}], ['history', {}], ['almanac', {}], ['climo', { src: 'records' }], ['snowline', {}], ['next2h', {}], ['myverif', {}], ['heatsafe', {}], ['coldsafe', {}], ['fcchange', {}], ['changeover', {}], ['sunshine', {}], ['beach', {}], ['climate', {}], ['riverfc', {}], ['conditions', {}], ['radar', { snowSplit: true }]]
     .map(([t, o]) => newScene(t, Object.assign({ region: 'paonly', city: 'lancaster' }, o)));
   const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
   for (const sc of scs) { calls.length = 0; try { noFetchDraw(() => renderScene(g, sc, 99, { thumb: true })) } catch (e) { out.push(`thumbnail ${sc.type}: ${e.message}`) }
