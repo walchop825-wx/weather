@@ -1,5 +1,6 @@
 // Checks a few of the studio's numbers and words, not just that scenes draw: Oxford-comma lists, school days for the snow day predictor,
-// the football season, key-file reading, blend weights by lead time, hourly precipitation totals, snow ranges, and Spanish sentences.
+// the football season, key-file reading, blend weights by lead time, hourly precipitation totals, snow ranges, Spanish sentences, wind chill and frostbite,
+// black ice, the changeover rule and hour, and the forecast change headline.
 import { chromium } from 'playwright';
 import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
@@ -36,6 +37,22 @@ const fails = await page.evaluate(() => {
   eq('blend: HGEFS rain', bWt('ncep_hgefs025_ensemble_mean', 'qpf', 10), 0);
   eq('blend: ECMWF later temps', BLEND_W.pat.l.ecmwf_ifs025, 3);
   if (typeof pSum === 'function') { const t0 = Date.UTC(2026, 11, 14, 5, 0); eq('hourly precip: special in the hour counted once', +pSum([[t0 + 53 * 60e3, .10], [t0 + 20 * 60e3, .05], [t0 + 113 * 60e3, .20]]).toFixed(2), .30); }
+  /* Build 453: wind chill (NWS 2001 formula), frostbite bands, black ice, the changeover rule and hour, and the forecast change headline */
+  eq('wind chill: 0° and 15 mph', Math.round(wcNWS(0, 15)), -19);
+  eq('wind chill: -10° and 20 mph', Math.round(wcNWS(-10, 20)), -35);
+  eq('wind chill: calm or warm', [wcNWS(40, 2), wcNWS(55, 20)], [40, 55]);
+  eq('frostbite bands', [-17, -18, -34, -35, -47, -48].map(frostMin), [null, 30, 30, 10, 10, 5]);
+  eq('black ice', [csIce([35, 34, 33, 31], [.05, 0, 0, 0], 3), csIce([35, 34, 33, 31], [0, 0, 0, 0], 3), csIce([36, 30], [0, 0], 1), csIce([40, 40, 30], [.2, 0, 0], 2)], [true, false, false, true]);
+  eq('changeover type', [coType(38, 30, 61, .1, 80), coType(34, 28, null, .05, null), coType(35, 33, 61, .05, 90), coType(31, 30, 66, .05, 90), coType(40, 30, 3, 0, 10), coType(30, 20, 71, null, 80)], ['rain', 'snow', 'mix', 'ice', 'dry', 'snow']);
+  eq('changeover hour', coChanges(['dry', 'rain', 'rain', 'mix', 'snow', 'snow', 'snow']).changes, [{ i: 4, from: 'rain', to: 'snow' }]);
+  eq('changeover through mix', coChanges(['rain', 'mix', 'mix', 'snow', 'snow']).changes.map(c => c.to + c.i), ['mix1', 'snow3']);
+  eq('changeover: one mix hour is not a change', coChanges(['rain', 'mix', 'rain', 'rain']).changes, []);
+  eq('changeover column', [coCol(['rain', 'snow', 'snow']), coCol(['rain', 'snow']), coCol(['dry', 'ice', 'rain']), coCol(['dry', 'dry'])], ['snow', 'snow', 'ice', 'dry']);
+  { const now = new Date(2026, 11, 24, 15); eq('changeover times', [coWhen(new Date(2026, 11, 24, 22), now), coWhen(new Date(2026, 11, 25, 2), now), coWhen(new Date(2026, 11, 26, 0), now), coWhen(new Date(2026, 11, 25, 14), now)], ['10 PM', '2 AM', 'FRI MIDNIGHT', 'FRI 2 PM']);
+    eq('forecast change headline', fcHead(fcDiff([{ date: new Date(2026, 11, 25, 12), hi: 38, lo: 25, pop: 20, snow: 0, code: 3 }], [['2026-12-25', 44, 27, 20, 0, 0]]), 'SINCE YESTERDAY', {}, now), 'CHRISTMAS HIGH DOWN 6° SINCE YESTERDAY');
+    eq('forecast change: snow added', fcHead(fcDiff([{ date: new Date(2026, 11, 26, 12), hi: 30, lo: 20, pop: 70, snow: 2, code: 73 }], [['2026-12-26', 31, 20, 60, 0, 0]]), 'SINCE YESTERDAY', {}, now), 'SNOW ADDED FOR SATURDAY: 1–3"');
+    eq('forecast change: little change', fcHead(fcDiff([{ date: new Date(2026, 11, 27, 12), hi: 30, lo: 20, pop: 70, snow: 0, code: 3 }], [['2026-12-27', 31, 21, 60, 0, 0]]), 'SINCE MONDAY', {}, now), 'LITTLE CHANGE SINCE MONDAY');
+    eq('forecast change: saved day', fcSince({ '2026-12-21': [], '2026-12-22': [], '2026-12-24': [] }, 1, now), '2026-12-22'); }
   eq('snow ranges', [0.05, 0.1, 1, 3, 6, 12, 18].map(snowIdx), [-1, 0, 1, 2, 3, 4, 5]);
   { const keep = JSON.stringify(FAV); FAV.types = []; FAV.scenes = []; eq('favorites: merge counts new only', [favMerge({ types: ['radar'], scenes: [{ id: 'fx', sc: { type: 'forecast7' } }] }), favMerge({ types: ['radar'], scenes: [{ id: 'fx', sc: { type: 'forecast7' } }] })], [2, 0]); Object.assign(FAV, JSON.parse(keep)); }
   { const mr = window.modelRange; window.modelRange = () => ({ lo: 0, hi: 2.1 }); eq('snow range: UP TO that repeats the chip is dropped', snowRangeTxt('harrisburg', 48, 2), null); window.modelRange = () => ({ lo: 0, hi: 3.9 }); eq('snow range: UP TO above the chip', snowRangeTxt('harrisburg', 48, 3), 'UP TO 4"'); window.modelRange = mr; }
@@ -58,6 +75,8 @@ const fails = await page.evaluate(() => {
   const lang = show.settings.lang; show.settings.lang = 'es'; trMemo.clear();
   eq('Spanish: rain starting', tr('RAIN STARTING AROUND 7:15 PM'), 'LLUVIA DESDE ALREDEDOR DE LAS 7:15 PM');
   eq('Spanish: title', tr('FORECAST CONFIDENCE'), 'CONFIANZA DEL PRONÓSTICO');
+  eq('Spanish: changeover', [tr('SNOW BY 2 AM'), tr('SNOW BY FRI MIDNIGHT'), tr('RAIN TO MIX TO SNOW')], ['NIEVE PARA LAS 2 AM', 'NIEVE PARA EL VIE MEDIANOCHE', 'LLUVIA A MEZCLA A NIEVE']);
+  eq('Spanish: forecast change', tr('CHRISTMAS HIGH DOWN 6° SINCE YESTERDAY'), 'MÁXIMA DE NAVIDAD BAJA 6° DESDE AYER');
   show.settings.lang = lang; trMemo.clear();
   return out;
 });
@@ -91,7 +110,7 @@ errors.push(...await page.evaluate(async () => {
   const mine = /ensemble-api|previous-runs-api|marine-api|climate-api|rcc-acis|hourly=cape|wind_gusts_10m&models|minutely_15|wet_bulb|sunshine_duration|hourly=wind_speed_10m|air-quality-api|current=dew_point|hourly=precipitation,rain,showers/;
   window.fetch = (u, o) => { calls.push(String(u)); return f0(u, o) };
   const scs = [['wxmap', { kind: 'gusts' }], ['wxmap', { kind: 'outage' }], ['wxmap', { kind: 'cape' }], ['wxmap', { kind: 'fwind' }], ['wxmap', { kind: 'snowprob' }], ['wxmap', { kind: 'dew' }], ['wxmap', { kind: 'aqi' }],
-    ['confidence', {}], ['modelscore', {}], ['history', {}], ['almanac', {}], ['climo', { src: 'records' }], ['snowline', {}], ['next2h', {}], ['myverif', {}], ['heatsafe', {}], ['sunshine', {}], ['beach', {}], ['climate', {}], ['conditions', {}], ['radar', { snowSplit: true }]]
+    ['confidence', {}], ['modelscore', {}], ['history', {}], ['almanac', {}], ['climo', { src: 'records' }], ['snowline', {}], ['next2h', {}], ['myverif', {}], ['heatsafe', {}], ['coldsafe', {}], ['fcchange', {}], ['changeover', {}], ['sunshine', {}], ['beach', {}], ['climate', {}], ['conditions', {}], ['radar', { snowSplit: true }]]
     .map(([t, o]) => newScene(t, Object.assign({ region: 'paonly', city: 'lancaster' }, o)));
   const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
   for (const sc of scs) { calls.length = 0; try { noFetchDraw(() => renderScene(g, sc, 99, { thumb: true })) } catch (e) { out.push(`thumbnail ${sc.type}: ${e.message}`) }
