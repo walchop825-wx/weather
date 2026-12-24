@@ -268,7 +268,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span><button id="chkDot" hidden style="padding:2px 10px;font-size:12px;border-color:#ffb21e;color:#ffb21e" title="Channel scenes on sample data. Click for the pre-show check."></button><button id="netHealth" hidden style="padding:2px 10px;font-size:12px;border-color:#ffb21e;color:#ffb21e" title="Data sources that have kept failing. Click for details."></button>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-24 · 455</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-24 · 456</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -4467,14 +4467,20 @@ function gustData(rk,days){const key=rk+'|'+days.map(isoDay).join(',');let G=gus
 function gustShown(sc,rk,P){const days=gustDays(sc),base=sc.baseRegion||rk,G=gustData(base,days),R=REGIONS[rk]||{},src=sc.gSrc||'all',mn=+sc.gMin||0;
   const fp=R.isolate&&R.focus&&R.focus.length?focusPath(rk):null;
   const pts=G.pts.filter(r=>(src==='all'||(src==='asos')===!r.lsr)&&r.v>=mn).filter(r=>{const x=P.x(r.lon),y=P.y(r.lat);return x>10&&x<W-10&&y>10&&y<H-10&&(!fp||hitG().isPointInPath(fp,x,y))}).sort((a,b)=>b.v-a.v);return{G,pts}}
+/* station names the way viewers know them: a city's NWS station takes the city's name (MDT reads Harrisburg), others are trimmed by totName() (HARRISBURG/CAPITAL -> Harrisburg);
+   when two shown reports would share a name, the one that isn't the city's station keeps its airport word (Harrisburg Capital) */
+function gustNames(pts){const base=r=>{const k=!r.lsr&&r.id?stnCity(r.id):null;return k?CITIES[k][0]:totName(r.name||r.id||'')},cnt={};pts.forEach(r=>{const b=base(r);cnt[b]=(cnt[b]||0)+1});const memo=new Map();
+  return r=>{if(memo.has(r))return memo.get(r);let b=base(r);const own=!r.lsr&&r.id&&stnCity(r.id);if(cnt[b]>1&&!own){const q=String(r.name||'').split('/')[1];if(q)b=b+' '+totName(q).replace(/\b(Fld|Field|Intl|Arpt|Apt)\b\.?/ig,'').trim()}memo.set(r,b);return b}}
 function renderGusts(g,sc,t,o){const rk=sc.region,P=proj(rk);g.drawImage(mapBase(rk),0,0);g.drawImage(mapOverlay(rk),0,0);drawCounties(g,sc);
   let msg=isEU(rk)?'GUST REPORTS COVER THE US ONLY':null;const{G,pts}=isEU(rk)?{G:{status:'ok',pts:[]},pts:[]}:gustShown(sc,rk,P);
-  const listOn=sc.gList!==false,LW=420,LX=W-70-LW,LY=196,LN=Math.min(5,pts.length),LH=58+LN*52;
-  const busy=[{x:0,y:0,w:700,h:205},{x:W-560,y:H-(tickOn()?64:0)-160,w:560,h:200}];if(listOn&&LN)busy.push({x:LX-10,y:LY-10,w:LW+20,h:LH+20});busy.push({x:W-480,y:40,w:430,h:130});
+  /* the MAX box sits at hudY() (below the flat title bar) and the Highest gusts list starts under it, so the two never overlap; chips keep clear of the title bar, both boxes, and the bug */
+  const listOn=sc.gList!==false,LW=420,LX=W-70-LW,HY=hudY(),LY=HY+110+16,LN=Math.min(5,pts.length),LH=58+LN*52;
+  const busy=[flatBarOn()?{x:0,y:0,w:W,h:HY-8}:{x:0,y:0,w:700,h:205},{x:W-560,y:H-(tickOn()?64:0)-160,w:560,h:200},{x:W-70-LW-10,y:HY-10,w:LW+20,h:130}];if(listOn&&LN)busy.push({x:LX-10,y:LY-10,w:LW+20,h:LH+20});
+  const nmOf=gustNames(pts);
   const hit=b=>busy.some(a=>b.x<a.x+a.w&&b.x+b.w>a.x&&b.y<a.y+a.h&&b.y+b.h>a.y);
   const dp=ease((t-.4)/.5);if(dp>0){g.save();g.globalAlpha=dp;[...pts].reverse().forEach(r=>{const x=P.x(r.lon),y=P.y(r.lat);g.fillStyle=rgb(gustRGB(r.v));g.strokeStyle='#0a1a3a';g.lineWidth=2;g.beginPath();g.arc(x,y,r.lsr?5:6,0,7);g.fill();g.stroke()});g.restore()}
   const lim=+sc.gN||14;let n=0;const placed=[];
-  for(const r of pts){if(n>=lim)break;const x=P.x(r.lon),y=P.y(r.lat),s=String(r.v),f=`800 30px ${FD}`,bw=Math.max(56,measure(g,s,f)+22),bh=40,nm=String(r.name||'').toUpperCase().slice(0,22),nw=Math.max(bw,measure(g,nm,`700 15px ${FD}`,1)+10),th=bh+20;
+  for(const r of pts){if(n>=lim)break;const x=P.x(r.lon),y=P.y(r.lat),s=String(r.v),f=`800 30px ${FD}`,bw=Math.max(56,measure(g,s,f)+22),bh=40,nm=nmOf(r).toUpperCase().slice(0,22),nw=Math.max(bw,measure(g,nm,`700 15px ${FD}`,1)+10),th=bh+20;
     const spot=[[0,-10-20-bh/2],[0,10+bh/2],[nw/2+12,-8],[-nw/2-12,-8]].map(([dx,dy])=>[x+dx,y+dy]).find(([cx,cy])=>{const b={x:cx-nw/2,y:cy-bh/2,w:nw,h:th};return b.x>8&&b.x+b.w<W-8&&b.y>8&&b.y+b.h<H-8&&!hit(b)&&!placed.some(a=>b.x<a.x+a.w+6&&b.x+b.w+6>a.x&&b.y<a.y+a.h+4&&b.y+b.h+4>a.y)});if(!spot)continue;
     const b={x:spot[0]-nw/2,y:spot[1]-bh/2,w:nw,h:th};placed.push(b);n++;const q=easeBack(clamp((t-.8-n*.05)/.4));if(q<=0)continue;const col=gustRGB(r.v);
     g.save();g.translate(spot[0],spot[1]);g.scale(q,q);g.shadowColor='rgba(0,0,0,.45)';g.shadowBlur=10;g.fillStyle=rgb(col);rr(g,-bw/2,-bh/2,bw,bh,9);g.fill();g.shadowBlur=0;g.strokeStyle='rgba(10,26,58,.85)';g.lineWidth=2;g.stroke();text(g,s,0,11,f,lum(col)>150?'#0b1a38':'#ffffff','center');
@@ -4482,9 +4488,9 @@ function renderGusts(g,sc,t,o){const rk=sc.region,P=proj(rk);g.drawImage(mapBase
   if(!msg&&G.status==='loading'&&!G.pts.length)msg='LOADING GUST REPORTS';else if(!msg&&G.status==='fail'&&!G.pts.length)msg='GUST REPORTS DID NOT LOAD';else if(!msg&&!pts.length)msg='NO GUSTS'+(+sc.gMin?' OF '+sc.gMin+' MPH OR MORE':'')+' REPORTED';
   const lq=ease((t-.6)/.5);if(lq>0&&listOn&&LN){g.save();g.globalAlpha=lq;glass(g,LX,LY,LW,LH,12);text(g,'HIGHEST GUSTS',LX+26,LY+38,`800 22px ${FD}`,'#ffb21e','left','alphabetic',2.5);
     pts.slice(0,LN).forEach((r,i)=>{const y=LY+58+i*52,col=gustRGB(r.v);g.fillStyle=rgb(col);rr(g,LX+22,y+4,74,40,8);g.fill();text(g,String(r.v),LX+59,y+33,`800 28px ${FD}`,lum(col)>150?'#0b1a38':'#ffffff','center');
-      let nm=String(r.name||'').toUpperCase();const nf=`700 22px ${FD}`;if(measure(g,nm,nf,1)>LW-130){while(nm.length>4&&measure(g,nm+'…',nf,1)>LW-130)nm=nm.slice(0,-1);nm=nm.trim()+'…'}text(g,nm,LX+112,y+24,nf,'#ffffff','left','alphabetic',1);
+      let nm=nmOf(r).toUpperCase();const nf=`700 22px ${FD}`;if(measure(g,nm,nf,1)>LW-130){while(nm.length>4&&measure(g,nm+'…',nf,1)>LW-130)nm=nm.slice(0,-1);nm=nm.trim()+'…'}text(g,nm,LX+112,y+24,nf,'#ffffff','left','alphabetic',1);
       const sub=[r.st,r.at&&isFinite(r.at)?untilText(r.at):'',r.lsr?'NWS report':''].filter(Boolean).join(' · ').toUpperCase();text(g,sub,LX+112,y+44,`600 15px ${FD}`,'#9fb4d8','left','alphabetic',1.5)});g.restore()}
-  const mx=pts.length?pts[0].v:null,L1='MEASURED GUSTS · MPH',L2=G.status==='loading'&&!G.pts.length?'LOADING':mx!=null?'MAX '+mx+' MPH':'NONE';const bw=Math.max(380,measure(g,L2,`800 40px ${FD}`)+60);const bx=W-70-bw,by=hudY();
+  const mx=pts.length?pts[0].v:null,L1='MEASURED GUSTS · MPH',L2=G.status==='loading'&&!G.pts.length?'LOADING':mx!=null?'MAX '+mx+' MPH':'NONE';const bw=listOn&&LN?LW:Math.max(380,measure(g,L2,`800 40px ${FD}`)+60);const bx=W-70-bw,by=hudY();
   glass(g,bx,by,bw,110,12);text(g,L1,bx+30,by+40,`700 18px ${FD}`,'#7cc4ff','left','alphabetic',2.5);text(g,L2,bx+30,by+88,`800 40px ${FD}`,'#ffffff');
   if(msg)centerMsg(g,msg);
   drawHeader(g,sc.title||DEF_TITLES.gusts,sc.sub||autoSub(sc),t)}
