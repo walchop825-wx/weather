@@ -268,7 +268,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span><button id="chkDot" hidden style="padding:2px 10px;font-size:12px;border-color:#ffb21e;color:#ffb21e" title="Channel scenes on sample data. Click for the pre-show check."></button><button id="netHealth" hidden style="padding:2px 10px;font-size:12px;border-color:#ffb21e;color:#ffb21e" title="Data sources that have kept failing. Click for details."></button>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-24 · 459</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-24 · 460</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -2170,7 +2170,9 @@ function impactItems(sc){const T=TH();const k=sc.city||'harrisburg',f7=show.scen
     const snowC=c>=71&&c<=86,tm=X?dayTiming(X.parts):null,when=w=>tm==='AM'?'Morning '+w:tm==='PM'?'Afternoon '+w:tm==='Late'||tm==='Night'?w+' Late':tm==='Early'?'Early '+w:w;
     /* an NWS day whose rain or snow ends by morning reads like the 7-day (Early Snow), not as a rain day from its sky code */
     if(d.early&&!d.myCode&&d.snow<.5){const kd=d.early;sc2=25+d.pop/5;wx='Early '+kd;/* no chance number: the calendar day's highest chance can come from the night before (Christmas 2026: 95% from rain at midnight, 60% once it was snow) */det.push((kd==='Rain/Snow'?'Rain and snow':kd)+' ends by morning');if(/Snow/.test(kd))det.push('Little or no accumulation')}
-    else if(d.snow>=.5){sc2=50+d.snow*10;wx=d.snow>=6?'Heavy Snow':d.snow>=2?'Accumulating Snow':when('Snow');det.push(d.snow<1?'Under an inch of snow':'Up to '+snowAmt(d.snow)+' of snow')}
+    else if(d.snow>=.5){sc2=50+d.snow*10;wx=d.snow>=6?'Heavy Snow':d.snow>=2?'Accumulating Snow':when('Snow');
+      /* a soaking rain before the snow leads the headline (Christmas Eve 2026: flood watch rain, then under an inch of snow had read only Snow Late): rain is the day's precipitation less the snow's water (10 to 1) */const R0=dayRain(k,d.date),rn=R0?Math.max(0,R0.tot-d.snow/10):0;if(rn>=.25&&d.snow<2){wx=(rn>=1?'Heavy Rain, ':'Rain, ')+when('Snow');sc2+=rn*20;det.push((rn>=1?'Over '+Math.floor(rn)+'" of rain':'Around '+(Math.round(rn*4)/4).toFixed(2).replace(/0$/,'')+'" of rain')+', then '+(d.snow<1?'under an inch of snow':'up to '+snowAmt(d.snow)+' of snow'))}
+      else det.push(d.snow<1?'Under an inch of snow':'Up to '+snowAmt(d.snow)+' of snow')}
     else if([56,57,66,67,79].includes(c)){sc2=70;wx='Icy Mix';det.push('Slick spots possible')}
     else if(c>=95&&d.pop>=40){sc2=60;wx=when('Storms');det.push(d.pop+'% chance of storms')}
     else if(d.pop>=60){sc2=30+d.pop/5;wx=when(snowC?'Snow':'Rain');det.push(Math.round(d.pop/10)*10+'% chance of '+(snowC?'snow':'rain'))}
@@ -2188,9 +2190,9 @@ function impactItems(sc){const T=TH();const k=sc.city||'harrisburg',f7=show.scen
 function renderImpactCards(g,sc,t){const T=TH();thBg(g,sc);const L=impactItems(sc),navy=T.ink,blue=T.ink2;const n=Math.max(1,L.length),top=196,bot=H-(tickOn()?64:0)-(show.settings.showBug!==false?150:60),gap=n<=3?28:18,rh=Math.min(n<=2?300:n===3?220:170,(bot-top-(n-1)*gap)/n),x=110,w=W-220,top0=top+Math.max(0,(bot-top-n*rh-(n-1)*gap)/2*(n<=3?.6:0));/* few headlines: taller cards, the block sits nearer the middle so the screen isn't 60% empty */
   L.forEach((it,i)=>{const p=ease((t-.3-i*.12)/.45);if(p<=0)return;const y=top0+i*(rh+gap);g.save();g.globalAlpha=p;g.translate(50*(1-p),0);thCard(g,x,y,w,rh);
     const pw=Math.round(rh*1.9),kind=+it.day.code===1?'msun':iconKind(it.day.code);thSky(g,kind,it.day.code,x,y,pw,rh,t,i,skyLvl(it.day,sc.city),sc.tempMood===false?null:skyTemp(it.day),false);
-    const AI=it.day.date&&dayAlertInfo(it.day.date,sc.city||'harrisburg');if(AI){const AC=lvlCol(AI.lvl);g.fillStyle=AC;g.fillRect(x+pw,y,14,rh);const al=lvlTag(AI,it.day.date),af=`800 ${Math.round(Math.min(22,rh*.14))}px ${T.F}`,aw=measure(g,al,af,1)+28,ah=Math.min(34,rh*.22);g.fillStyle=AC;g.fillRect(x+w-aw-22,y+rh*.8-ah*.74,aw,ah);text(g,al,x+w-22-aw/2,y+rh*.8-ah*.74+ah*.7,af,'#ffffff','center','alphabetic',1)}
+    const AI=it.day.date&&dayAlertInfo(it.day.date,sc.city||'harrisburg');let tagW=0;if(AI){const AC=lvlCol(AI.lvl);g.fillStyle=AC;g.fillRect(x+pw,y,14,rh);const al=lvlTag(AI,it.day.date),af=`800 ${Math.round(Math.min(22,rh*.14))}px ${T.F}`,aw=measure(g,al,af,1)+28;tagW=aw+30;const ah=Math.min(34,rh*.22);g.fillStyle=AC;g.fillRect(x+w-aw-22,y+rh*.8-ah*.74,aw,ah);text(g,al,x+w-22-aw/2,y+rh*.8-ah*.74+ah*.7,af,'#ffffff','center','alphabetic',1)}
     const tx=x+pw+40,tw=w-pw-70;let hf=Math.min(rh>200?80:64,rh*.4);const hd=it.head.toUpperCase();while(hf>26&&measure(g,hd,`800 ${hf}px ${T.F}`)>tw)hf-=2;text(g,hd,tx,y+rh*.46,`800 ${hf}px ${T.F}`,navy,'left');
-    if(it.detail){let df=Math.min(rh>200?40:34,rh*.22);while(df>16&&measure(g,it.detail,`600 ${df}px ${T.F}`)>tw)df--;text(g,it.detail,tx,y+rh*.8,`600 ${df}px ${T.F}`,blue,'left')}g.restore()});
+    if(it.detail){/* the impact tag sits at the right end of the detail line, so the detail stops short of it */const dw=tw-tagW;let df=Math.min(rh>200?40:34,rh*.22);while(df>16&&measure(g,it.detail,`600 ${df}px ${T.F}`)>dw)df--;text(g,it.detail,tx,y+rh*.8,`600 ${df}px ${T.F}`,blue,'left')}g.restore()});
   thTitle(g,sc.title||'Weather Headlines',sc.sub||(CITIES[sc.city]?CITIES[sc.city][0]:''),t)}
 /* ---------- When, impact, need: three panels for an impact or alert stretch ---------- */
 const WN_HZ={heat:['Dangerous Heat','Heat Wave'],cold:['Bitter Cold','Arctic Cold'],snow:['Accumulating Snow','Winter Storm'],ice:['Icy Mix','Icy Mix'],storm:['Strong Storms','Stormy Stretch'],wind:['Damaging Wind','Windy Stretch'],rain:['Soaking Rain','Rainy Stretch']};
