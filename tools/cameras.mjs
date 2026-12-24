@@ -10,11 +10,13 @@ let prev = null;
 try {
   let p = null;
   try { p = JSON.parse(fs.readFileSync('prev-cams.json', 'utf8')); } catch (e) {}
-  if (!p || !p.cams || !p.cams.length) p = await (await fetch(PREV + '?t=' + Date.now())).json();
+  if (!p || !p.cams || !p.cams.length) p = await (await fetch(PREV + '?t=' + Date.now(), { signal: AbortSignal.timeout(15000) })).json();
   // Last resort: the snapshot kept in the repository (tools/cams-fallback.json), so a blocked run never leaves the studio with no cameras
   if (!p || !p.cams || p.cams.length < 100) { try { p = JSON.parse(fs.readFileSync('tools/cams-fallback.json', 'utf8')); } catch (e) {} }
   if (p && p.cams && p.cams.length > 100) prev = p;
-  if (prev && Date.now() - Date.parse(p.at) < 6 * 3600e3) { fs.writeFileSync('out/cams.json', JSON.stringify(p)); console.log('cams: reused', p.cams.length); process.exit(0); }
+  // st: when each state's list was last fetched (older files have only `at`); reuse only while both are under 6 hours
+  const age = st => Date.now() - Date.parse((p.st && p.st[st]) || p.at);
+  if (prev && age('PA') < 6 * 3600e3 && age('CT') < 6 * 3600e3) { fs.writeFileSync('out/cams.json', JSON.stringify(p)); console.log('cams: reused', p.cams.length); process.exit(0); }
 } catch (e) {}
 const SRC = [['PA', 'https://www.511pa.com'], ['CT', 'https://ctroads.org']];
 const cams = [];
@@ -37,10 +39,16 @@ const per = st => cams.filter(c => c.s === st).length;
 if (prev && (per('PA') < 100 || per('CT') < 50)) {
   // Keep each state's last good cameras when this run could not reach that site
   const keep = st => (per(st) < (st === 'PA' ? 100 : 50) ? prev.cams.filter(c => c.s === st) : cams.filter(c => c.s === st));
-  const merged = [...keep('PA'), ...keep('CT')];
-  fs.writeFileSync('out/cams.json', JSON.stringify({ at: prev.at, tried: new Date().toISOString(), cams: merged }));
+  const merged = [...keep('PA'), ...keep('CT')], now = new Date().toISOString();
+  // Each state's own time: a kept state keeps its old time, a fetched one gets now. `at` is when the list last got
+  // fresh cameras (the newer of the two); the 6-hour reuse check reads st, so the failed state is retried next pass.
+  const st = {}; for (const s0 of ['PA', 'CT']) st[s0] = per(s0) < (s0 === 'PA' ? 100 : 50) ? ((prev.st && prev.st[s0]) || prev.at) : now;
+  fs.writeFileSync('out/cams.json', JSON.stringify({ at: [st.PA, st.CT].sort()[1], st, tried: now, cams: merged }));
   console.log('cams: kept last good list', merged.length, '(this run got PA', per('PA'), 'CT', per('CT') + ')');
+} else if (cams.length < 100) {
+  console.log('cams: too few cameras and no last good list; leaving out/cams.json alone', cams.length);
 } else {
-  fs.writeFileSync('out/cams.json', JSON.stringify({ at: new Date().toISOString(), cams }));
+  const now = new Date().toISOString();
+  fs.writeFileSync('out/cams.json', JSON.stringify({ at: now, st: { PA: now, CT: now }, cams }));
   console.log('cams:', cams.length);
 }

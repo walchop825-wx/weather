@@ -1,6 +1,7 @@
 // Relay for Eversource Connecticut outages by town. Eversource's outage map files block
 // browser requests from other sites, so this runs in GitHub Actions and writes a slim JSON file.
 import fs from 'node:fs';
+import { readPrev, keepLast } from './keep.mjs';
 const UA = 'Mozilla/5.0 (weather graphics relay)';
 const B = 'https://outagemap.eversource.com/resources/data/external/interval_generation_data/';
 const out = { at: new Date().toISOString(), status: 'ok', source: 'Eversource', towns: [] };
@@ -16,5 +17,6 @@ try {
   if (!out.towns.length) throw new Error('no towns');
 } catch (e) { out.status = 'error'; out.error = String(e.message || e).slice(0, 200); }
 fs.mkdirSync('out', { recursive: true });
-fs.writeFileSync('out/ct-outages.json', JSON.stringify(out));
-console.log(out.status, out.towns.length, out.error || '');
+const prev = readPrev('out/ct-outages.json');
+if (out.status === 'error' && keepLast('out/ct-outages.json', prev, out.error)) console.log('ct-outages: kept last good file from', prev.at, '-', out.error);
+else { fs.writeFileSync('out/ct-outages.json', JSON.stringify(out)); console.log(out.status, out.towns.length, out.error || ''); }

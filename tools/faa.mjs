@@ -1,11 +1,13 @@
 // FAA NAS Status relay: ground stops, ground delay programs, arrival and departure delays and closures for U.S. airports.
 // nasstatus.faa.gov sends no CORS header, so the studio reads this file from the data branch instead.
 import fs from 'node:fs';
+import { readPrev, keepLast } from './keep.mjs';
 fs.mkdirSync('out', { recursive: true });
 const UA = { 'User-Agent': 'Mozilla/5.0 (weather graphics relay)' };
 const get = async (u, kind) => { const r = await fetch(u, { headers: UA, signal: AbortSignal.timeout(20000) }); if (!r.ok) throw new Error(u + ' HTTP ' + r.status); return kind === 'json' ? r.json() : r.text(); };
 const tag = (s, n) => { const m = s.match(new RegExp(`<${n}[^>]*>([\\s\\S]*?)</${n}>`)); return m ? m[1].trim() : null; };
 const all = (s, n) => [...s.matchAll(new RegExp(`<${n}[^>]*>([\\s\\S]*?)</${n}>`, 'g'))].map(m => m[1]);
+const prev = readPrev('out/faa.json');
 const out = { at: new Date().toISOString(), status: 'ok', updated: null, airports: {} };
 const A = k => out.airports[k] || (out.airports[k] = { id: k });
 try {
@@ -37,5 +39,6 @@ try {
   }
   out.events = ev.length;
 } catch (e) { out.eventsError = String(e.message || e).slice(0, 200); }
-fs.writeFileSync('out/faa.json', JSON.stringify(out));
-console.log(JSON.stringify(out).slice(0, 1500));
+// The status feed failed: keep the last good file (its own `at`, so the airport scene reads NOT CURRENT after an hour)
+if (out.status === 'error' && keepLast('out/faa.json', prev, out.error)) console.log('faa: kept last good file from', prev.at, '-', out.error);
+else { fs.writeFileSync('out/faa.json', JSON.stringify(out)); console.log(JSON.stringify(out).slice(0, 1500)); }

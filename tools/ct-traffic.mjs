@@ -1,6 +1,7 @@
 // Relay for CT Roads traffic events. Runs in GitHub Actions with the CTROADS_KEY secret,
 // writes a slim public JSON file (no key) that the studio reads from the `data` branch.
 import fs from 'node:fs';
+import { readPrev, keepLast } from './keep.mjs';
 const key = process.env.CTROADS_KEY || '';
 const out = { at: new Date().toISOString(), status: 'ok', events: [] };
 let sample = [];
@@ -28,6 +29,11 @@ else {
   } catch (e) { out.status = 'error'; out.error = String(e.message || e).split(key).join('***').slice(0, 200); }
 }
 fs.mkdirSync('out', { recursive: true });
-fs.writeFileSync('out/ct-traffic.json', JSON.stringify(out));
-fs.writeFileSync('out/ct-traffic-sample.json', JSON.stringify(sample, null, 1).split(key).join('***'));
-console.log(out.status, out.events.length, out.error || '');
+const prev = readPrev('out/ct-traffic.json');
+// A failed request keeps the last good events (and the last sample); a missing key is written as nokey
+if (out.status === 'error' && keepLast('out/ct-traffic.json', prev, out.error)) console.log('ct-traffic: kept last good file from', prev.at, '-', out.error);
+else {
+  fs.writeFileSync('out/ct-traffic.json', JSON.stringify(out));
+  if (out.status === 'ok' || !fs.existsSync('out/ct-traffic-sample.json')) fs.writeFileSync('out/ct-traffic-sample.json', JSON.stringify(sample, null, 1).split(key).join('***'));
+  console.log(out.status, out.events.length, out.error || '');
+}

@@ -3,9 +3,11 @@
 import fs from 'node:fs';
 fs.mkdirSync('out', { recursive: true });
 const PREV = 'https://raw.githubusercontent.com/walchop825-wx/weather/data/launches.json';
+// Last file: out/ (seeded from the data branch by relay-cycle.sh), else raw.githubusercontent.com
 let prev = null;
-try { prev = await (await fetch(PREV + '?t=' + Date.now())).json(); } catch (e) {}
-if (prev && prev.launches && Date.now() - Date.parse(prev.at) < 30 * 60e3) { fs.writeFileSync('out/launches.json', JSON.stringify(prev)); console.log('launches: reused'); process.exit(0); }
+try { prev = JSON.parse(fs.readFileSync('out/launches.json', 'utf8')); } catch (e) {}
+if (!prev || !prev.launches) try { prev = await (await fetch(PREV + '?t=' + Date.now(), { signal: AbortSignal.timeout(15000) })).json(); } catch (e) {}
+if (prev && prev.launches && !prev.stale && Date.now() - Date.parse(prev.at) < 30 * 60e3) { fs.writeFileSync('out/launches.json', JSON.stringify(prev)); console.log('launches: reused'); process.exit(0); }
 try {
   const r = await fetch('https://ll.thespacedevs.com/2.2.0/launch/upcoming/?limit=12&mode=normal&hide_recent_previous=true', { headers: { 'User-Agent': 'weather graphics relay' }, signal: AbortSignal.timeout(25000) });
   if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -19,6 +21,6 @@ try {
   fs.writeFileSync('out/launches.json', JSON.stringify({ at: new Date().toISOString(), status: 'ok', launches }));
   console.log('launches:', launches.length);
 } catch (e) {
-  if (prev && prev.launches) { prev.stale = true; fs.writeFileSync('out/launches.json', JSON.stringify(prev)); }
+  if (prev && prev.launches) { prev.stale = true; prev.error = String(e.message || e).slice(0, 200); prev.tried = new Date().toISOString(); fs.writeFileSync('out/launches.json', JSON.stringify(prev)); }
   console.log('launches error', e.message);
 }

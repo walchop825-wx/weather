@@ -1,6 +1,7 @@
 // Spaghetti tracks: NHC ATCF a-decks for active storms (Atlantic, East and Central Pacific) -> tracks.json.
 // Keeps the newest run of each guidance model. Set TROP_TEST=al092025 to build from an archived storm.
 import fs from 'node:fs'; import zlib from 'node:zlib';
+import { readPrev, young } from './keep.mjs';
 fs.mkdirSync('out', { recursive: true });
 const UA = { headers: { 'User-Agent': 'weather graphics relay' } };
 const AIDS = { OFCL: 'NHC official', AVNO: 'GFS', EMXI: 'European', EMX: 'European', CMC: 'Canadian', UKX: 'UK Met', UKM: 'UK Met', NVGM: 'Navy', HFSA: 'HAFS-A', HFSB: 'HAFS-B', HWRF: 'HWRF', HMON: 'HMON', TVCN: 'Consensus', AEMN: 'GFS ensemble mean', CLP5: 'Climatology', BAMM: 'Beta-advection', LBAR: 'LBAR' };
@@ -37,7 +38,13 @@ for (const f of files) {
     const ms = s => Date.UTC(+s.slice(0, 4), +s.slice(4, 6) - 1, +s.slice(6, 8), +s.slice(8, 10));
     for (const t in aids) if (ms(latest) - ms(aids[t].init) > 18 * 3600e3 || aids[t].pts.length < 3) delete aids[t];
     if (Object.keys(aids).length) out.storms.push({ id, name: names[id] || id.toUpperCase(), latest, aids, labels: Object.fromEntries(Object.keys(aids).map(t => [t, AIDS[t]])) });
-  } catch (e) { console.log('tropical', f, e.message); }
+  } catch (e) {
+    console.log('tropical', f, e.message);
+    // keep this storm's last good tracks (up to 12 hours) rather than dropping it from the file
+    const id = (/a(\w{8})\.dat/.exec(f) || [])[1], P = readPrev('out/tracks.json');
+    const old = P && (P.storms || []).find(x => x.id === id), since = old && (old.since || P.at);
+    if (old && young(since, 12 * 3600e3)) out.storms.push(Object.assign({}, old, { stale: true, since }));
+  }
 }
 fs.writeFileSync('out/tracks.json', JSON.stringify(out));
 console.log('tropical storms:', out.storms.length);

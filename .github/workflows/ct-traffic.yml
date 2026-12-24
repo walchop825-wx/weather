@@ -31,22 +31,30 @@ jobs:
         run: pip install -q pygrib netCDF4 numpy pillow
         continue-on-error: true
       - name: Relay every 10 minutes for about 5 hours 40 minutes
+        # A pass is capped at 25 minutes (its steps add up to about 20 at worst), and no pass starts unless it
+        # can finish by `end`, so the loop ends well inside the job's 355 minutes and the handover always runs.
+        # The step timeout is a last guard: a timed-out step fails (the job is not cancelled), so the next step still runs.
+        timeout-minutes: 340
         env:
           CTROADS_KEY: ${{ secrets.CTROADS_KEY }}
           GH_TOKEN: ${{ github.token }}
         run: |
-          end=$(( $(date +%s) + 340*60 ))
+          pass=$(( 25*60 ))
+          end=$(( $(date +%s) + 335*60 ))
           while :; do
             start=$(date +%s)
             echo "::group::pass at $(date -u +%T)"
-            bash tools/relay-cycle.sh
+            timeout "$pass" bash tools/relay-cycle.sh || echo "pass failed or ran over $(( pass/60 )) minutes"
             echo "::endgroup::"
             next=$(( start + 600 ))
-            [ "$next" -ge "$end" ] && break
+            [ $(( next + pass )) -ge "$end" ] && break
             now=$(date +%s); [ "$next" -gt "$now" ] && sleep $(( next - now ))
           done
       - name: Start the next relay job
+        # Runs after a failed or timed-out relay step too (only a manual cancel skips it). One dispatch per job, and the
+        # concurrency group queues it behind this job, so there is still only one chain.
         if: ${{ !cancelled() }}
+        timeout-minutes: 5
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run ct-traffic.yml --repo "$GITHUB_REPOSITORY" --ref main || echo "could not start the next job; the schedule will"

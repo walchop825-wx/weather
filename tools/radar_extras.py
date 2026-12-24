@@ -86,5 +86,17 @@ try:
     json.dump({'at': now.isoformat(), 'newest': newest.isoformat() if newest else None, 'window_min': 15, 'flashes': flashes}, open(f'{OUT}/lightning.json', 'w'), separators=(',', ':'))
 except Exception as e:
     meta['glm']['error'] = traceback.format_exc()[-300:]
+# A product that failed this pass (or every product, when pygrib is missing) keeps its last good PNG and entry
+# for up to 3 hours, marked stale, with its own valid time
+try: prev = json.load(open(f'{OUT}/radar-extras.json')).get('mrms', {})
+except Exception: prev = {}
+for key in PRODUCTS:
+    P = prev.get(key)
+    if (meta['mrms'].get(key) or {}).get('status') == 'ok' or not P or P.get('status') != 'ok' or not os.path.exists(f'{OUT}/mrms-{key}.png'): continue
+    try: age = (datetime.datetime.now(datetime.timezone.utc) - datetime.datetime.fromisoformat(P['valid'].replace('Z', '+00:00'))).total_seconds()
+    except Exception: continue
+    if age < 3 * 3600:
+        err = (meta['mrms'].get(key) or {}).get('error') or meta['mrms'].get('error') or 'not updated'
+        meta['mrms'][key] = dict(P, stale=True, error=str(err)[:150])
 json.dump(meta, open(f'{OUT}/radar-extras.json', 'w'))
 print(json.dumps(meta)[:800])

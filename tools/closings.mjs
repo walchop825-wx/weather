@@ -2,6 +2,7 @@
 // 28/22 News (Scranton, Wilkes-Barre), WFSB and WTNH (Connecticut).
 // Station pages block browser requests from other sites, so this runs in GitHub Actions and writes slim JSON.
 import fs from 'node:fs';
+import { readPrev, young } from './keep.mjs';
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36';
 const out = { at: new Date().toISOString(), sources: {}, items: [] };
 const get = async u => { const r = await fetch(u, { headers: { 'User-Agent': UA } }); if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); };
@@ -58,6 +59,18 @@ await nexstar('abc27', 'abc27.com', 'PA');
 await nexstar('wbre', '2822news.com', 'PA');
 await nexstar('wtnh', 'wtnh.com', 'CT');
 await gray('wfsb', 'https://webpubcontent.gray.tv/wfsb/xml/WFSBclosings.html', 'CT');
+// A station that failed keeps its last good list for up to 3 hours (closings change through the morning, and
+// yesterday's must never carry into today), marked stale with that list's own time in sources[key].at
 fs.mkdirSync('out', { recursive: true });
+const prev = readPrev('out/closings.json');
+for (const [key, S] of Object.entries(out.sources)) {
+  if (S.status === 'ok') { S.at = out.at; continue; }
+  const P = prev && prev.sources && prev.sources[key], pAt = P && (P.at || prev.at);
+  if (P && P.status === 'ok' && young(pAt, 3 * 3600e3) && new Date(pAt).toDateString() === new Date().toDateString()) {
+    const items = (prev.items || []).filter(x => x.src === key);
+    out.items.push(...items);
+    out.sources[key] = Object.assign({}, P, { at: pAt, stale: true, error: S.error, count: items.length });
+  }
+}
 fs.writeFileSync('out/closings.json', JSON.stringify(out));
 console.log(JSON.stringify(out.sources), out.items.length);
