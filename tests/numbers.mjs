@@ -114,10 +114,11 @@ errors.push(...fails);
 errors.push(...await page.evaluate(async () => {
   const out = [], eq = (name, got, want) => { if (JSON.stringify(got) !== JSON.stringify(want)) out.push(`${name}: got ${JSON.stringify(got)}, want ${JSON.stringify(want)}`); };
   const f0 = window.fetch, calls = []; const now = Date.now(), ts = new Date(now - 3600e3).toISOString().slice(0, 16).replace('T', ' ');
-  window.fetch = async (u) => { calls.push(String(u)); if (/station=ZZZ/.test(u)) return new Response('x', { status: 503 }); return new Response('station,valid,metar\nMDT,' + ts + ',KMDT 241354Z 00000KT 10SM OVC010 02/01 A3000 P0012\n') };
+  window.fetch = async (u) => { calls.push(String(u)); if (/station=ZZZ/.test(u)) return new Response('x', { status: 503 }); return new Response('station,valid,metar\nQQQ,' + ts + ',KQQQ 241354Z 00000KT 10SM OVC010 02/01 A3000 P0012\n') };
   for (const k in IEMM) delete IEMM[k];
-  const a = await iemMetars('KMDT', new Date(now - 6 * 3600e3), new Date()), b = await iemMetars('KMDT', new Date(now - 24 * 3600e3), new Date());
-  eq('IEM METARs: one request for two callers', [calls.length, a.length, b.length, /sts=\d{4}-\d\d-\d\dT\d\d%3A\d\dZ/.test(calls[0])], [1, 1, 1, true]);
+  const a = await iemMetars('KQQQ', new Date(now - 6 * 3600e3), new Date()), b = await iemMetars('KQQQ', new Date(now - 24 * 3600e3), new Date());
+  /* count only this test's requests: with open network (GitHub's runner) the page's own loaders fetch at the same time */
+  eq('IEM METARs: one request for two callers', [calls.filter(u => /QQQ/.test(u)).length, a.length, b.length, /sts=\d{4}-\d\d-\d\dT\d\d%3A\d\dZ/.test(calls.find(u => /QQQ/.test(u)) || '')], [1, 1, 1, true]);
   const n0 = NETLOG.length; let failed = false; try { await iemMetars('KZZZ', new Date(now - 3600e3), new Date()) } catch (e) { failed = true }
   eq('IEM METARs: a failure rejects and is logged', [failed, NETLOG.some(L => /iastate/.test(L.src) && /503/.test(L.msg))], [true, true]);
   window.fetch = f0;
@@ -144,7 +145,8 @@ errors.push(...await page.evaluate(async () => {
   const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
   for (const sc of scs) { calls.length = 0; try { noFetchDraw(() => renderScene(g, sc, 99, { thumb: true })) } catch (e) { out.push(`thumbnail ${sc.type}: ${e.message}`) }
     await new Promise(r => setTimeout(r, 300)); const bad = calls.filter(u => mine.test(u)); if (bad.length) out.push(`thumbnail ${sc.type}${sc.kind ? ' ' + sc.kind : ''} started a load: ${bad[0].slice(0, 90)}`) }
-  calls.length = 0; renderScene(g, scs[2], 99, {}); await new Promise(r => setTimeout(r, 2500));
+  /* a region no earlier step loaded, so a cache filled over open network can't hide the load */
+  calls.length = 0; renderScene(g, newScene('wxmap', { kind: 'cape', region: 'scpa', city: 'york' }), 99, {}); await new Promise(r => setTimeout(r, 2500));
   if (!calls.some(u => /hourly=cape/.test(u))) out.push('thumbnail check: drawing the scene normally started no load, so the check proves nothing');
   window.fetch = f0; return out;
 }));
