@@ -268,7 +268,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span><button id="chkDot" hidden style="padding:2px 10px;font-size:12px;border-color:#ffb21e;color:#ffb21e" title="Channel scenes on sample data. Click for the pre-show check."></button><button id="netHealth" hidden style="padding:2px 10px;font-size:12px;border-color:#ffb21e;color:#ffb21e" title="Data sources that have kept failing. Click for details."></button>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-24 · 454</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-24 · 455</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -6410,18 +6410,17 @@ function renderChangeover(g,sc,t){const T=TH();thBg(g,sc);const B=coBuild(sc),bo
   drawHeader(g,sc.title||DEF_TITLES.changeover,sub,t)}
 
 /* ---------- River forecast (Build 454): one gauge's hydrograph from the NWS National Water Prediction Service ---------- */
-/* Gauges offered in the scene panel. v:1 = an ID the studio already used before this build (Rivers scene default, GAUGE_NAMES). The others could not be checked here (no network when this was built, Dec 2026):
+/* Gauges offered in the scene panel. v:1 = an ID the studio already used before this build (Rivers scene default, GAUGE_NAMES). The others could not be checked here (no network when this was built, Dec 2026); HERP1, HGSP1, CPHP1, NPTP1, and TARC3 were checked against NWS hydrograph listings on Dec 24, 2026 (the first guesses HRSP1, HOGP1, CAMP1, and TRFC3 were wrong, and the Park River guess was dropped):
    if one does not load (HTTP 404 in Connection problems), the scene shows labeled sample data and the panel says so; look the gauge up at water.noaa.gov and type its 5-character ID. The NWS name replaces ours once a gauge loads. */
 const RF_GAUGES={
   HARP1:{n:'Susquehanna River at Harrisburg',st:'PA',v:1},
-  HRSP1:{n:'Swatara Creek near Hershey',st:'PA'},           /* unverified */
-  HOGP1:{n:'Conodoguinet Creek near Hogestown',st:'PA'},    /* unverified */
-  CAMP1:{n:'Yellow Breeches Creek near Camp Hill',st:'PA'}, /* unverified */
-  NPTP1:{n:'Juniata River at Newport',st:'PA'},             /* unverified */
+  HERP1:{n:'Swatara Creek near Hershey',st:'PA',v:1},
+  HGSP1:{n:'Conodoguinet Creek near Hogestown',st:'PA',v:1},
+  CPHP1:{n:'Yellow Breeches Creek near Camp Hill',st:'PA',v:1},
+  NPTP1:{n:'Juniata River at Newport',st:'PA',v:1},
   WBRP1:{n:'Susquehanna River at Wilkes-Barre',st:'PA',v:1},
   HFDC3:{n:'Connecticut River at Hartford',st:'CT',v:1},
-  TRFC3:{n:'Farmington River at Tariffville',st:'CT'},      /* unverified */
-  PRKC3:{n:'Park River at Hartford',st:'CT'}                /* unverified */
+  TARC3:{n:'Farmington River at Tariffville',st:'CT',v:1}
 };
 /* the home area's state: Connecticut once the home region or bug city is there (after ctSwitch()), else Pennsylvania */
 function rfHomeST(){const s=stSafe(),r=s.homeRegion;return r==='ct'||r==='hfdspr'||(s.bugCity&&CITIES[s.bugCity]&&cityST(s.bugCity)==='CT')?'CT':'PA'}

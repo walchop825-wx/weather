@@ -65,7 +65,7 @@ const fails = await page.evaluate(() => {
     eq('river: headline', [V.head, V.maxLv, V.nowCat, V.crestCat], ['CREST 18.4 FT FRI 2 PM · MINOR FLOOD', 2, 'none', 'minor']);
     eq('river: falling headline', rfView({ cats: C, obs: [at(-3, 12.4), at(0, 12)], fc: [at(5, 11.5), at(11, 11)] }, now).head, 'FALLING · ACTION STAGE');
     eq('river: no forecast', rfView({ cats: C, obs: [at(0, 3)], fc: [] }, now).head, 'NO NWS FORECAST FOR THIS GAUGE');
-    eq('river: Pennsylvania gauge moves to Hartford', [/P1$/.test('HRSP1'), /P1$/.test('HFDC3')], [true, false]); }
+    eq('river: Pennsylvania gauge moves to Hartford', [/P1$/.test('HERP1'), /P1$/.test('HFDC3')], [true, false]); }
   { const mk = (now, n, f) => { const H = { time: [], temp: [], dew: [], wind: [], gust: [], precip: [], code: [], pop: [] }; for (let i = 0; i < n; i++) { const o = f(i); H.time.push(new Date(+now + i * 3600e3)); for (const k of ['temp', 'dew', 'wind', 'gust', 'precip', 'code', 'pop']) H[k].push(o[k] ?? null) } return H },
       days = (now, a) => a.map((o, i) => { const d = new Date(now); d.setDate(d.getDate() + i); d.setHours(12, 0, 0, 0); return Object.assign({ date: d, hi: 45, lo: 30, pop: 10, snow: 0, code: 3 }, o) }), keys = R => R.items.map(x => x.key);
     const n1 = new Date(2026, 11, 24, 15), wet = mk(n1, 72, i => ({ temp: 50, dew: 48, wind: 10, gust: 20, precip: i < 30 ? .06 : 0, code: i < 30 ? 63 : 3, pop: 90 }));
