@@ -84,6 +84,30 @@ errors.push(...await page.evaluate(async () => {
     await new Promise(r => setTimeout(r, 2000)); eq('leader gate: waits, not fails', [R.status, R.wait, NETLOG.length - n0], ['wait', true, 0]); omLeader = L0; }
   return out;
 }));
+// Thumbnails never start data loads (Build 451, every loader on cacheLoad() since Build 452): draw each scene whose data comes from a cacheLoad() loader
+// the way the rundown draws a thumbnail, and check that no request to those sources starts; then draw one normally and check that it does (so the check can fail)
+errors.push(...await page.evaluate(async () => {
+  const out = [], f0 = window.fetch, calls = [];
+  const mine = /ensemble-api|previous-runs-api|marine-api|climate-api|rcc-acis|hourly=cape|wind_gusts_10m&models|minutely_15|wet_bulb|sunshine_duration|hourly=wind_speed_10m|air-quality-api|current=dew_point|hourly=precipitation,rain,showers/;
+  window.fetch = (u, o) => { calls.push(String(u)); return f0(u, o) };
+  const scs = [['wxmap', { kind: 'gusts' }], ['wxmap', { kind: 'outage' }], ['wxmap', { kind: 'cape' }], ['wxmap', { kind: 'fwind' }], ['wxmap', { kind: 'snowprob' }], ['wxmap', { kind: 'dew' }], ['wxmap', { kind: 'aqi' }],
+    ['confidence', {}], ['modelscore', {}], ['history', {}], ['almanac', {}], ['climo', { src: 'records' }], ['snowline', {}], ['next2h', {}], ['myverif', {}], ['heatsafe', {}], ['sunshine', {}], ['beach', {}], ['climate', {}], ['conditions', {}], ['radar', { snowSplit: true }]]
+    .map(([t, o]) => newScene(t, Object.assign({ region: 'paonly', city: 'lancaster' }, o)));
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  for (const sc of scs) { calls.length = 0; try { noFetchDraw(() => renderScene(g, sc, 99, { thumb: true })) } catch (e) { out.push(`thumbnail ${sc.type}: ${e.message}`) }
+    await new Promise(r => setTimeout(r, 300)); const bad = calls.filter(u => mine.test(u)); if (bad.length) out.push(`thumbnail ${sc.type}${sc.kind ? ' ' + sc.kind : ''} started a load: ${bad[0].slice(0, 90)}`) }
+  calls.length = 0; renderScene(g, scs[2], 99, {}); await new Promise(r => setTimeout(r, 2500));
+  if (!calls.some(u => /hourly=cape/.test(u))) out.push('thumbnail check: drawing the scene normally started no load, so the check proves nothing');
+  window.fetch = f0; return out;
+}));
+// TODAY on day cards is the city's own date (Build 452): at 6:30 PM in Pennsylvania it is already Dec 25 in Paris
+{ const ctx = await browser.newContext({ timezoneId: 'America/New_York' }), pg = await ctx.newPage();
+  await pg.clock.setFixedTime(Date.UTC(2026, 11, 24, 23, 30)); await pg.goto(pathToFileURL(resolve('index.html')).href); await pg.waitForTimeout(1500);
+  errors.push(...await pg.evaluate(() => { const out = [], eq = (name, got, want) => { if (JSON.stringify(got) !== JSON.stringify(want)) out.push(`${name}: got ${JSON.stringify(got)}, want ${JSON.stringify(want)}`); };
+    eq('today: Paris is on Dec 25', [isToday(new Date(2026, 11, 25, 12), 'paris'), isToday(new Date(2026, 11, 24, 12), 'paris')], [true, false]);
+    eq('today: Harrisburg is still Dec 24', [isToday(new Date(2026, 11, 24, 12), 'harrisburg'), isToday(new Date(2026, 11, 24, 12))], [true, true]);
+    eq('today: 7-day shift reads the city clock', [cityHour('harrisburg', Date.now()), cityHour('paris', Date.now())], [18, 0]);
+    return out })); await ctx.close() }
 // City-local time (Build 450): the same checks in an Eastern browser and a Pacific one
 for (const tz of ['America/New_York', 'America/Los_Angeles']) {
   const ctx = await browser.newContext({ timezoneId: tz }), pg = await ctx.newPage();
