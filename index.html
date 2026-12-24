@@ -264,7 +264,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span><button id="netHealth" hidden style="padding:2px 10px;font-size:12px;border-color:#ffb21e;color:#ffb21e" title="Data sources that have kept failing. Click for details."></button>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-23 · 446</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-23 · 447</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -4772,7 +4772,7 @@ function renderHistory(g,sc,t){const k=sc.city,HM=!!(sc.hHol&&HOL_DEF.some(h=>h[
     g.setLineDash([8,6]);g.strokeStyle=FL?T.ink:'rgba(255,255,255,.6)';g.lineWidth=2;const ya=yv(avg);g.beginPath();g.moveTo(ix,ya);g.lineTo(ix+iw,ya);g.stroke();g.setLineDash([]);
     if(nShow>=hs.length){const L=hs[hs.length-1];g.strokeStyle=FL?T.ink:'#ffffff';g.lineWidth=2.5;g.strokeRect(xv(L.y)-bw/2-3,yv(L.hi)-3,bw+6,iy+ih-yv(L.hi)+3)}
     const step=(y1r-y0r)>80?20:10;for(let y=Math.ceil(y0r/step)*step;y<=y1r;y+=step)text(g,String(y),xv(y),iy+ih+24,`700 16px ${FN}`,fcol('#9fb4d8'),'center');g.restore();cy0+=chH+30+16}else cy0+=0}
-  /* the title bar already says since <year>, so the source line names only the source; it fades in last, once the chart's last bar is drawn (2.6 s; or, without a chart, the rows and snow line) has finished building */{const chartOn=cOn&&chH>=80&&R.filter(r=>r.hi!=null).length>=10,pf=ease((t-(chartOn?2.6:1.4))/.4);if(pf>0){g.save();g.globalAlpha=pf;text(g,String(A.src||'').toUpperCase(),x0,footY,`600 16px ${FN}`,FL?'#dfe8f7':'#9fb4d8','left','alphabetic',1.5);g.restore()}}
+  /* the title bar already says since <year>, so the source line names only the source; it fades in while the chart's bars draw in (1.6 to 2.4 s; without a chart, once the rows and snow line are done) */{const chartOn=cOn&&chH>=80&&R.filter(r=>r.hi!=null).length>=10,pf=ease((t-(chartOn?1.6:1.4))/.8);if(pf>0){g.save();g.globalAlpha=pf;text(g,String(A.src||'').toUpperCase(),x0,footY,`600 16px ${FN}`,FL?'#dfe8f7':'#9fb4d8','left','alphabetic',1.5);g.restore()}}
   drawHeader(g,ttl,sc.sub||(HM?CITIES[k][0]+' · since '+R[0].y:dn+' · '+CITIES[k][0]),t)}
 /* ---------- Garden and farm ---------- */
 const gardCache={};
