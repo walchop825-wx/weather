@@ -264,7 +264,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span><button id="netHealth" hidden style="padding:2px 10px;font-size:12px;border-color:#ffb21e;color:#ffb21e" title="Data sources that have kept failing. Click for details."></button>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-23 · 443</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-23 · 444</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -4762,6 +4762,7 @@ function renderHistory(g,sc,t){const k=sc.city,HM=!!(sc.hHol&&HOL_DEF.some(h=>h[
   const p=ease((t-1)/.5),fy=ry+rows.length*rS+(cOn?0:10);if(p>0&&snN&&sc.hSnowLine!==false&&snowYrs>0){g.save();g.globalAlpha=p;text(g,HM?`SNOW HAS FALLEN ON ${sc.hHol.toUpperCase()} IN ${snowYrs} OF ${snN} YEARS`:`SNOW HAS FALLEN ON THIS DATE IN ${snowYrs} OF ${snN} YEARS`,x0,fy+30,`800 26px ${FN}`,'#ffffff','left','alphabetic',2);g.restore()}
   /* chart of the high temperature every year, filling the space under the rows */
   let cy0=fy+(snN&&sc.hSnowLine!==false&&snowYrs>0?(cOn?50:62):(cOn?8:16));const cBot=FL?H-(tickOn()?64:0)-(show.settings.showBug!==false?150:60)+10:H-(tickOn()?64:0)-96,cw2=FL?TW:TW-440,chH=cBot-cy0-40;
+  /* the source line sits where it will end up from the first frame, under the chart, so it doesn't start under the rows and jump down when the chart fades in */const footY=cOn&&chH>=80&&R.filter(r=>r.hi!=null).length>=10?Math.max(fy+70,cy0+chH+70):Math.max(fy+70,cy0+24);
   if(cOn&&chH>=80){const pc=ease((t-1.2)/.8),hs=R.filter(r=>r.hi!=null);if(pc>0&&hs.length>=10){g.save();g.globalAlpha=pc;thCard(g,x0,cy0,cw2,chH+30);
     const ix=x0+70,iw=cw2-100,iy=cy0+(FL?58:44),ih=chH-(FL?60:46),mnH=Math.min(...hs.map(r=>r.hi)),mxH=Math.max(...hs.map(r=>r.hi)),lo=Math.floor((mnH-3)/10)*10,hi2=Math.ceil((mxH+3)/10)*10,yv=v=>iy+ih-(v-lo)/(hi2-lo)*ih,y0r=hs[0].y,y1r=hs[hs.length-1].y,xv=y=>ix+(y-y0r)/Math.max(1,y1r-y0r)*iw,bw=Math.max(2,Math.min(14,iw/(y1r-y0r+1)-2));
     const avg=hs.reduce((a,r)=>a+r.hi,0)/hs.length;text(g,(HM?sc.hHol.toUpperCase()+' HIGH TEMPERATURE':'HIGH TEMPERATURE ON THIS DATE')+' EVERY YEAR',x0+24,cy0+30,`800 20px ${FN}`,fcol('#ffb21e'),'left','alphabetic',2);{/* the average goes in the header, so its label never covers bars */const at='AVERAGE '+Math.round(avg)+'°',gap=y1r-y0r+1>hs.length+3,af=`800 18px ${FN}`,aw=measure(g,at,af,1.5),ax=x0+cw2-24-aw;text(g,at,x0+cw2-24,cy0+30,af,FL?T.ink:'#ffffff','right','alphabetic',1.5);g.setLineDash([8,6]);g.strokeStyle=FL?T.ink:'rgba(255,255,255,.75)';g.lineWidth=2;g.beginPath();g.moveTo(ax-56,cy0+24);g.lineTo(ax-12,cy0+24);g.stroke();g.setLineDash([]);if(gap)text(g,'GAPS ARE YEARS WITH NO RECORD',ax-72,cy0+30,`700 16px ${FN}`,fcol('#9fb4d8'),'right','alphabetic',1.5);}
@@ -4771,7 +4772,7 @@ function renderHistory(g,sc,t){const k=sc.city,HM=!!(sc.hHol&&HOL_DEF.some(h=>h[
     g.setLineDash([8,6]);g.strokeStyle=FL?T.ink:'rgba(255,255,255,.6)';g.lineWidth=2;const ya=yv(avg);g.beginPath();g.moveTo(ix,ya);g.lineTo(ix+iw,ya);g.stroke();g.setLineDash([]);
     if(nShow>=hs.length){const L=hs[hs.length-1];g.strokeStyle=FL?T.ink:'#ffffff';g.lineWidth=2.5;g.strokeRect(xv(L.y)-bw/2-3,yv(L.hi)-3,bw+6,iy+ih-yv(L.hi)+3)}
     const step=(y1r-y0r)>80?20:10;for(let y=Math.ceil(y0r/step)*step;y<=y1r;y+=step)text(g,String(y),xv(y),iy+ih+24,`700 16px ${FN}`,fcol('#9fb4d8'),'center');g.restore();cy0+=chH+30+16}else cy0+=0}
-  text(g,(A.src+' · since '+R[0].y).toUpperCase(),x0,Math.max(fy+70,cy0+24),`600 16px ${FN}`,FL?'#dfe8f7':'#9fb4d8','left','alphabetic',1.5);
+  text(g,(A.src+' · since '+R[0].y).toUpperCase(),x0,footY,`600 16px ${FN}`,FL?'#dfe8f7':'#9fb4d8','left','alphabetic',1.5);
   drawHeader(g,ttl,sc.sub||(HM?CITIES[k][0]+' · since '+R[0].y:dn+' · '+CITIES[k][0]),t)}
 /* ---------- Garden and farm ---------- */
 const gardCache={};
