@@ -146,8 +146,11 @@ errors.push(...await page.evaluate(async () => {
   for (const sc of scs) { calls.length = 0; try { noFetchDraw(() => renderScene(g, sc, 99, { thumb: true })) } catch (e) { out.push(`thumbnail ${sc.type}: ${e.message}`) }
     await new Promise(r => setTimeout(r, 300)); const bad = calls.filter(u => mine.test(u)); if (bad.length) out.push(`thumbnail ${sc.type}${sc.kind ? ' ' + sc.kind : ''} started a load: ${bad[0].slice(0, 90)}`) }
   /* a region no earlier step loaded, so a cache filled over open network can't hide the load */
+  /* and with nothing holding Open-Meteo back: on GitHub's runner a 429 from Open-Meteo, or the tab not yet holding the leader lock, would otherwise stop the load */
+  const L0 = omLeader, B0 = omBlockUntil; omLeader = true; omBlockUntil = 0;
   calls.length = 0; renderScene(g, newScene('wxmap', { kind: 'cape', region: 'scpa', city: 'york' }), 99, {}); await new Promise(r => setTimeout(r, 2500));
-  if (!calls.some(u => /hourly=cape/.test(u))) out.push('thumbnail check: drawing the scene normally started no load, so the check proves nothing');
+  omLeader = L0; omBlockUntil = Math.max(omBlockUntil, B0);
+  if (!calls.some(u => /open-meteo\.com.*cape/.test(u))) out.push('thumbnail check: drawing the scene normally started no load, so the check proves nothing');
   window.fetch = f0; return out;
 }));
 // TODAY on day cards is the city's own date (Build 452): at 6:30 PM in Pennsylvania it is already Dec 25 in Paris
