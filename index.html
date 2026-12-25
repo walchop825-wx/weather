@@ -268,7 +268,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span><button id="chkDot" hidden style="padding:2px 10px;font-size:12px;border-color:#ffb21e;color:#ffb21e" title="Channel scenes on sample data. Click for the pre-show check."></button><button id="netHealth" hidden style="padding:2px 10px;font-size:12px;border-color:#ffb21e;color:#ffb21e" title="Data sources that have kept failing. Click for details."></button>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-24 · 465</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-24 · 466</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -1390,7 +1390,7 @@ function drawEuCard(g,sc,t){
   const q=ease(Math.min(t-.6,performance.now()/1000-alertSelStart)/.5);if(q<=0)return true;const mx=euMax(l);const col=AW_LV[mx][1];
   const name=(worldGeo&&worldGeo[sc.euSel]&&MA_NAME[sc.euSel])||MA_NAME[sc.euSel]||sc.euSel;
   const x=W-690,y=210,w=620,bottom=H-(tickOn()?64:0)-(show.settings.showBug?128:20)-(data.source==='sample'&&show.settings.sampleTag?46:0),h=bottom-y;
-  g.save();g.globalAlpha=q;g.translate(60*(1-q),0);glass(g,x,y,w,h,14);g.save();rr(g,x,y,w,h,14);g.clip();g.fillStyle=col;g.fillRect(x,y,w,96);g.restore();
+  g.save();g.globalAlpha=q;g.translate(60*(1-q),0);glass(g,x,y,w,h,14);g.save();if(!flatLook()){rr(g,x,y,w,h,14);g.clip()}/* flat panels are square; a rounded clip let the accent bar show in the top corners */g.fillStyle=col;g.fillRect(x,y,w,96);g.restore();
   text(g,`${AW_LV[mx][0]} WARNING`,x+28,y+44,`800 26px ${FD}`,'#0b1a38','left','alphabetic',2);let fs=48;const nm=name.toUpperCase();while(measure(g,nm,`800 ${fs}px ${FD}`,1.5)>w-56&&fs>28)fs-=2;text(g,nm,x+28,y+84,`800 ${fs}px ${FD}`,'#0b1a38','left','alphabetic',1.5);
   let yy=y+124;const room=bottom-20;
   l.slice().sort((a,b)=>b.level-a.level||a.expires-b.expires).forEach(wn=>{if(yy+70>room)return;g.fillStyle=AW_LV[wn.level][1];rr(g,x+28,yy+4,14,52,4);g.fill();
@@ -2696,7 +2696,7 @@ function drawAlertCard(g,sc,t){
   const q=ease(Math.min(t-.6,performance.now()/1000-alertSelStart)/.5);if(q<=0)return true;
   const D=alertDetails(a);const col=alertColor(a.event);const x=W-690,y=210,w=620,bottom=H-(tickOn()?64:0)-(show.settings.showBug?128:20)-(data.source==='sample'&&show.settings.sampleTag?46:0),h=bottom-y;
   g.save();g.globalAlpha=q;g.translate(60*(1-q),0);glass(g,x,y,w,h,14);
-  g.save();rr(g,x,y,w,h,14);g.clip();g.fillStyle=col;g.fillRect(x,y,w,96);g.restore();
+  g.save();if(!flatLook()){rr(g,x,y,w,h,14);g.clip()}/* flat panels are square; a rounded clip let the accent bar show in the top corners */g.fillStyle=col;g.fillRect(x,y,w,96);g.restore();
   const dark=lum(col.slice(1).match(/../g).map(v=>parseInt(v,16)))>.6;let name=a.event.toUpperCase();const nf=`800 50px ${FD}`;let fs=50;while(measure(g,name,`800 ${fs}px ${FD}`,1.5)>w-56&&fs>30)fs-=2;
   text(g,name,x+28,y+66,`800 ${fs}px ${FD}`,dark?'#0b1a38':'#ffffff','left','alphabetic',1.5);void nf;
   let yy=y+136;text(g,'UNTIL '+untilText(a.expires),x+28,yy,`800 34px ${FD}`,'#ffffff','left','alphabetic',2);
@@ -2708,12 +2708,12 @@ function drawAlertCard(g,sc,t){
   yy+=20;
   if(D.chips.length){let cx=x+28;yy+=12;D.chips.forEach(([k,v])=>{const lab=k+' ',f1=`700 20px ${FD}`,f2=`800 24px ${FD}`;const wd=measure(g,lab,f1,1.5)+measure(g,String(v).toUpperCase(),f2,1)+28;
       if(cx+wd>x+w-28){cx=x+28;yy+=50}g.fillStyle='rgba(255,255,255,.1)';rr(g,cx,yy,wd,40,8);g.fill();text(g,lab,cx+14,yy+27,f1,'#ffb21e','left','alphabetic',1.5);text(g,String(v).toUpperCase(),cx+14+measure(g,lab,f1,1.5),yy+28,f2,'#ffffff','left','alphabetic',1);cx+=wd+10});yy+=58}
-  const room=bottom-24;
+  const room=bottom-16;
   /* the text steps down in size (26 to 22 px; areas a step smaller) until every row fits whole, so IMPACT isn't cut to one line under a long county list (Build 465) */
   const items=[];if(D.areas.length)items.push([a.rings?'COUNTIES':'AREAS',D.areas.join(' · ').toUpperCase(),3,1]);D.rows.forEach(([k,v])=>items.push([k,v,k==='IMPACT'||k==='DETAILS'||k==='WHAT'?4:k==='WHAT TO DO'||k==='HEADLINE'?2:3,0]));
-  const lay=(fs,draw)=>{let y2=yy;for(const [label,body,maxL,ar] of items){const f=ar?Math.round(fs*.88):fs,lh=Math.round(f*1.27);if(y2+30+lh>room)return draw?y2:1e9;
-      if(draw)text(g,label,x+28,y2+22,`700 20px ${FD}`,'#ffb21e','left','alphabetic',2.5);y2+=30;const fit=Math.max(1,Math.min(maxL,Math.floor((room-y2)/lh)));const all=wrapLines(g,body,`500 ${f}px ${FB}`,w-56,maxL),lines=draw?wrapLines(g,body,`500 ${f}px ${FB}`,w-56,fit):all;
-      if(!draw&&all.length>fit)return 1e9;lines.forEach(l=>{if(draw)text(g,l,x+28,y2+Math.round(f*.92),`500 ${f}px ${FB}`,'#e7ecf6');y2+=lh});y2+=14}return y2};
+  const lay=(fs,draw)=>{let y2=yy;for(const [label,body,maxL,ar] of items){const f=ar?Math.round(fs*.88):fs,lh=Math.round(f*1.22);if(y2+26+lh>room)return draw?y2:1e9;
+      if(draw)text(g,label,x+28,y2+20,`700 20px ${FD}`,'#ffb21e','left','alphabetic',2.5);y2+=26;const fit=Math.max(1,Math.min(maxL,Math.floor((room-y2)/lh)));const all=wrapLines(g,body,`500 ${f}px ${FB}`,w-56,maxL),lines=draw?wrapLines(g,body,`500 ${f}px ${FB}`,w-56,fit):all;
+      if(!draw&&all.length>fit)return 1e9;lines.forEach(l=>{if(draw)text(g,l,x+28,y2+Math.round(f*.92),`500 ${f}px ${FB}`,'#e7ecf6');y2+=lh});y2+=10}return y2-10};
   /* smallest text is 22 px for TV; when even that can't hold every row whole, the last rows drop (DETAILS first) rather than shrinking further */
   let bfs=22,full=items.slice();find:for(let n=full.length;n>0;n--){items.length=0;items.push(...full.slice(0,n));for(let f=26;f>=22;f-=2)if(lay(f,false)<=room){bfs=f;break find}if(n===1){items.length=0;items.push(...full)}}lay(bfs,true);
   g.restore();return true;
