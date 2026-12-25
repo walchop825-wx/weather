@@ -88,6 +88,9 @@ const fails = await page.evaluate(() => {
   eq('SPS card: details and impact from plain paragraphs', JSON.stringify(alertDetails({event:'Special Weather Statement',desc:'Strong winds gusting 40 to 50 mph will continue through early this evening across south central Pennsylvania. Winds will diminish after sunset.\n\nScattered power outages are possible.',params:{NWSheadline:['STRONG WINDS THROUGH EARLY THIS EVENING']},area:''}).rows.map(r=>r[0])), '["HEADLINE","DETAILS","IMPACT"]');
   eq('Snow depth gain: peak above the start', depthGain([1,1.5,3,2.5,2]), 2);
   eq('Snow depth gain: melting only reads 0', depthGain([4,3,2,1]), 0);
+  eq('Airport gets its town', /^Joe Zerbey Airport \(.+\)$/.test(airTown('Joe Zerbey Airport',40.706,-76.374)), true);
+  eq('Airport with a town stays', airTown('Lancaster Airport',40.12,-76.29), 'Lancaster Airport');
+  eq('Not an airport stays', airTown('Fairfield',39.79,-77.37), 'Fairfield');
   eq('Totals: named airport keeps Airport', totName('JOE ZERBEY AIRPORT'), 'Joe Zerbey Airport');
   eq('Totals: town airport drops Airport', totName('LANCASTER AIRPORT'), 'Lancaster');
   eq('FAA: metering in plain words', faaWhy('TM Initiatives:Metering:INDIVIDUAL RELEASES'), 'Departures released one at a time');
