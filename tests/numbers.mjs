@@ -91,6 +91,14 @@ const fails = await page.evaluate(() => {
   eq('Airport gets its town', /^Joe Zerbey Airport \(.+\)$/.test(airTown('Joe Zerbey Airport',40.706,-76.374)), true);
   eq('Airport with a town stays', airTown('Lancaster Airport',40.12,-76.29), 'Lancaster Airport');
   eq('Not an airport stays', airTown('Fairfield',39.79,-77.37), 'Fairfield');
+  {const J={events:[{id:'9',date:'2026-12-25T21:30Z',competitions:[{status:{period:3,displayClock:'6:42',type:{state:'in',name:'STATUS_IN_PROGRESS'}},venue:{fullName:'Acrisure Stadium',indoor:false,address:{city:'Pittsburgh',state:'PA'}},broadcasts:[{names:['Netflix']}],
+     notes:[{headline:'Citrus Bowl Presented by Cheez-It'}],situation:{possession:'23',shortDownDistanceText:'2nd & 7 at CLE 34',isRedZone:false},
+     competitors:[{homeAway:'home',score:'17',team:{id:'23',abbreviation:'PIT',shortDisplayName:'Steelers',color:'000000'},curatedRank:{current:99},records:[{summary:'10-5'}]},{homeAway:'away',score:'10',team:{id:'5',abbreviation:'CLE',shortDisplayName:'Browns',color:'311d00'},curatedRank:{current:12}}]}]}]};
+   const G=scParse(J)[0];eq('Scores: away team first', G.tm.map(x=>x.ab).join(' '), 'CLE PIT');eq('Scores: unranked 99 dropped', G.tm.map(x=>x.rk).join(' '), '12 0');
+   eq('Scores: sponsor dropped from bowl name', G.note, 'Citrus Bowl');eq('Scores: live status', scStatus(G), 'Q3 6:42');
+   eq('Scores: final in overtime', scStatus({state:'post',per:5,name:'STATUS_FINAL'}), 'FINAL/OT');eq('Scores: halftime', scStatus({state:'in',per:2,name:'STATUS_HALFTIME'}), 'HALFTIME');
+   eq('Scores: college URL by conference', scURL('cfb','5'), 'https://site.api.espn.com/apis/site/v2/sports/football/college-football/scoreboard?groups=5&limit=300');
+   eq('Scores: favorites', scFavs({}).join(','), 'PIT,PSU');}
   {const cg=document.createElement('canvas').getContext('2d'),F='500 22px sans-serif';
    const A=cardFit(cg,['ADAMS','YORK','LANCASTER','DAUPHIN','LEBANON','PERRY','CUMBERLAND','FRANKLIN','FULTON','BEDFORD','BLAIR','HUNTINGDON','MIFFLIN','JUNIATA','SNYDER','UNION','CENTRE','CLINTON','LYCOMING','TIOGA'],F,560,2);
    eq('Area list ends with + N MORE', / · \+ \d+ MORE$/.test(A)&&wrapLines(cg,A,F,560,99).length<=2, true);
@@ -150,10 +158,10 @@ errors.push(...await page.evaluate(async () => {
 // the way the rundown draws a thumbnail, and check that no request to those sources starts; then draw one normally and check that it does (so the check can fail)
 errors.push(...await page.evaluate(async () => {
   const out = [], f0 = window.fetch, calls = [];
-  const mine = /water\.noaa\.gov|ensemble-api|previous-runs-api|marine-api|climate-api|rcc-acis|hourly=cape|wind_gusts_10m&models|minutely_15|wet_bulb|sunshine_duration|hourly=wind_speed_10m|air-quality-api|current=dew_point|hourly=precipitation,rain,showers/;
+  const mine = /site\.api\.espn\.com|water\.noaa\.gov|ensemble-api|previous-runs-api|marine-api|climate-api|rcc-acis|hourly=cape|wind_gusts_10m&models|minutely_15|wet_bulb|sunshine_duration|hourly=wind_speed_10m|air-quality-api|current=dew_point|hourly=precipitation,rain,showers/;
   window.fetch = (u, o) => { calls.push(String(u)); return f0(u, o) };
   const scs = [['wxmap', { kind: 'gusts' }], ['wxmap', { kind: 'outage' }], ['wxmap', { kind: 'cape' }], ['wxmap', { kind: 'fwind' }], ['wxmap', { kind: 'snowprob' }], ['wxmap', { kind: 'dew' }], ['wxmap', { kind: 'aqi' }],
-    ['confidence', {}], ['modelscore', {}], ['history', {}], ['almanac', {}], ['climo', { src: 'records' }], ['snowline', {}], ['next2h', {}], ['myverif', {}], ['heatsafe', {}], ['coldsafe', {}], ['fcchange', {}], ['changeover', {}], ['sunshine', {}], ['beach', {}], ['climate', {}], ['riverfc', {}], ['conditions', {}], ['radar', { snowSplit: true }]]
+    ['confidence', {}], ['modelscore', {}], ['history', {}], ['almanac', {}], ['climo', { src: 'records' }], ['snowline', {}], ['next2h', {}], ['myverif', {}], ['heatsafe', {}], ['coldsafe', {}], ['fcchange', {}], ['changeover', {}], ['sunshine', {}], ['beach', {}], ['climate', {}], ['riverfc', {}], ['scores', {}], ['scores', { src: 'cfb' }], ['conditions', {}], ['radar', { snowSplit: true }]]
     .map(([t, o]) => newScene(t, Object.assign({ region: 'paonly', city: 'lancaster' }, o)));
   const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
   for (const sc of scs) { calls.length = 0; try { noFetchDraw(() => renderScene(g, sc, 99, { thumb: true })) } catch (e) { out.push(`thumbnail ${sc.type}: ${e.message}`) }
