@@ -268,7 +268,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span><button id="chkDot" hidden style="padding:2px 10px;font-size:12px;border-color:#ffb21e;color:#ffb21e" title="Channel scenes on sample data. Click for the pre-show check."></button><button id="netHealth" hidden style="padding:2px 10px;font-size:12px;border-color:#ffb21e;color:#ffb21e" title="Data sources that have kept failing. Click for details."></button>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-25 · 470</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-25 · 471</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -6506,9 +6506,11 @@ function scParse(j){return((j&&j.events)||[]).map(ev=>{const c=(ev.competitions|
     odds:(()=>{const o=(c.odds||[])[0];if(!o)return null;const d=String(o.details||'').trim(),ou=o.overUnder!=null&&isFinite(+o.overUnder)?+o.overUnder:null;return d||ou!=null?{d,ou}:null})(),indoor:!!v.indoor,venue:v.fullName||'',city:ad.city||'',stt:ad.state||'',note:scBowl((c.notes&&c.notes[0]&&c.notes[0].headline)||'')}}).filter(g=>g.tm.length===2)}
 /* bowl names without sponsors (Build 470): Liberty Mutual Music City Bowl -> Music City Bowl, College Football Playoff Quarterfinal at the Rose Bowl Game -> CFP Quarterfinal · Rose Bowl; names that are the sponsor (ReliaQuest Bowl) stay */
 const SC_SPONSORS=['Liberty Mutual','The Onion','Valero','TaxSlayer','Old El Paso',"Duke's Mayo",'Cheez-It','Capital One','Goodyear','Allstate','Chick-fil-A','Vrbo','SRS Distribution',"Kinder's",'Bad Boy Mowers','Radiance Technologies','Union Home Mortgage','Isleta',"Scooter's Coffee",'StaffDNA','Wasabi','TransPerfect','Lockheed Martin','Avocados from Mexico','68 Ventures','Guaranteed Rate','Rate','DirecTV','SERVPRO','AutoZone','Pop-Tarts','Xbox','Snoop Dogg Arizona','Tony the Tiger','Barstool Sports','Mercari','EasyPost','Jimmy Kimmel','Famous Toastery','Wasabi Fenway','Gronk','Bush\'s','Lending Tree','LendingTree','Holiday'].filter(x=>x!=='Holiday');
-function scBowl(n){n=String(n||'').replace(/\s+(presented|powered|hosted)\s+by\s+.*$/i,'').replace(/\s+-\s+.*$/,'').replace(/\s+Game$/i,'').trim();
+const SC_BOWL_RE=/(?:^|\s)((?:Music City|Las Vegas|New Mexico|New Orleans|Myrtle Beach|Boca Raton|First Responder|Armed Forces|Salute to Veterans|Famous Idaho Potato|Rose|Sugar|Orange|Cotton|Peach|Fiesta|Citrus|Alamo|Gator|Sun|Holiday|Pinstripe|Fenway|Liberty|Texas|Military|Independence|Birmingham|Gasparilla|Arizona|Hawai.i|LA|Frisco|Camellia|Cure|Bahamas) Bowl)\b/i;
+function scBowl(n){n=String(n||'').replace(/\s+(presented|pres\.?|powered|hosted)\s+by\s+.*$/i,'').replace(/\s+-\s+.*$/,'').replace(/\s+Game$/i,'').trim();
   const cfp=n.match(/^College Football Playoff\s+(First Round|Quarterfinal|Semifinal|National Championship)(?:\s+(?:at|in)\s+(?:the\s+)?(.+))?$/i);
   if(cfp){const b=(cfp[2]||'').replace(/\s+Game$/i,'');return'CFP '+cfp[1].replace(/\b\w/g,m=>m.toUpperCase())+(b?' · '+scBowl(b):'')}
+  {const m=n.match(SC_BOWL_RE);if(m)return m[1].replace(/^la /i,'LA ')}
   for(const sp of SC_SPONSORS){if(n.toLowerCase().startsWith(sp.toLowerCase()+' ')){const r=n.slice(sp.length+1).trim();if(/\bbowl\b/i.test(r)&&!/^bowl$/i.test(r))return r}}return n}
 function scLoad(sc){const lg=scLg(sc),grp=lg==='cfb'?(sc.scGrp||'top25'):'',key=lg+':'+grp,R0=SC8.scores[key],now=Date.now();
   const live=R0&&R0.games&&R0.games.some(g=>g.state==='in'),soon=R0&&R0.games&&R0.games.some(g=>g.state==='pre'&&+g.t-now<15*60e3&&+g.t-now>-60*60e3);
