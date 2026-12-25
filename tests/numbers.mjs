@@ -99,6 +99,12 @@ const fails = await page.evaluate(() => {
    eq('Scores: final in overtime', scStatus({state:'post',per:5,name:'STATUS_FINAL'}), 'FINAL/OT');eq('Scores: halftime', scStatus({state:'in',per:2,name:'STATUS_HALFTIME'}), 'HALFTIME');
    eq('Scores: college URL by conference', scURL('cfb','5'), 'https://site.api.espn.com/apis/site/v2/sports/football/college-football/scoreboard?groups=5&limit=300');
    eq('Scores: favorites', scFavs({}).join(','), 'PIT,PSU');}
+  {const o=scObsParse({timestamp:new Date().toISOString(),temperature:{value:-0.6},windSpeed:{value:22.2},windDirection:{value:290},windGust:{value:44.4},textDescription:'Light Snow and Fog/Mist'});
+   eq('Scores: airport report', scObsTxt(o), 'NOW 31°  ·  WNW 14 MPH  ·  GUSTS 28  ·  LIGHT SNOW');
+   eq('Scores: old airport report left off', scObsTxt(Object.assign({},o,{at:new Date(Date.now()-2*3600e3)})), '');
+   eq('Scores: live game reads the airport', scWx(null,{state:'in',city:'Pittsburgh',stt:'PA'},{status:'ok',v:{'Pittsburgh|PA':o}}).slice(0,7), 'NOW 31°');
+   const J2={events:[{id:'1',date:'2026-12-26T01:15Z',competitions:[{status:{type:{state:'pre'}},odds:[{details:'DAL -3.5',overUnder:44.5}],competitors:[{homeAway:'home',team:{id:'1',abbreviation:'WSH'}},{homeAway:'away',team:{id:'2',abbreviation:'DAL'}}]}]}]};
+   eq('Scores: betting line', JSON.stringify(scParse(J2)[0].odds), '{"d":"DAL -3.5","ou":44.5}');}
   {const cg=document.createElement('canvas').getContext('2d'),F='500 22px sans-serif';
    const A=cardFit(cg,['ADAMS','YORK','LANCASTER','DAUPHIN','LEBANON','PERRY','CUMBERLAND','FRANKLIN','FULTON','BEDFORD','BLAIR','HUNTINGDON','MIFFLIN','JUNIATA','SNYDER','UNION','CENTRE','CLINTON','LYCOMING','TIOGA'],F,560,2);
    eq('Area list ends with + N MORE', / · \+ \d+ MORE$/.test(A)&&wrapLines(cg,A,F,560,99).length<=2, true);
