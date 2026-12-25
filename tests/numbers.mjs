@@ -99,6 +99,8 @@ const fails = await page.evaluate(() => {
    eq('Scores: final in overtime', scStatus({state:'post',per:5,name:'STATUS_FINAL'}), 'FINAL/OT');eq('Scores: halftime', scStatus({state:'in',per:2,name:'STATUS_HALFTIME'}), 'HALFTIME');
    eq('Scores: college URL by conference', scURL('cfb','5'), 'https://site.api.espn.com/apis/site/v2/sports/football/college-football/scoreboard?groups=5&limit=300');
    eq('Scores: favorites', scFavs({}).join(','), 'PIT,PSU');}
+  for(const [a2,b2] of [['Liberty Mutual Music City Bowl','Music City Bowl'],['TaxSlayer Gator Bowl','Gator Bowl'],['Old El Paso Sun Bowl','Sun Bowl'],['Valero Alamo Bowl','Alamo Bowl'],['ReliaQuest Bowl','ReliaQuest Bowl'],['Las Vegas Bowl','Las Vegas Bowl'],
+    ['College Football Playoff Quarterfinal at the Rose Bowl Game Presented by Prudential','CFP Quarterfinal · Rose Bowl'],['College Football Playoff Quarterfinal at the Capital One Orange Bowl','CFP Quarterfinal · Orange Bowl'],['College Football Playoff National Championship','CFP National Championship']]) eq('Scores: bowl '+a2, scBowl(a2), b2);
   {const o=scObsParse({timestamp:new Date().toISOString(),temperature:{value:-0.6},windSpeed:{value:22.2},windDirection:{value:290},windGust:{value:44.4},textDescription:'Light Snow and Fog/Mist'});
    eq('Scores: airport report', scObsTxt(o), 'NOW 31°  ·  WNW 14 MPH  ·  GUSTS 28  ·  LIGHT SNOW');
    eq('Scores: old airport report left off', scObsTxt(Object.assign({},o,{at:new Date(Date.now()-2*3600e3)})), '');
