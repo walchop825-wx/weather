@@ -268,7 +268,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span><button id="chkDot" hidden style="padding:2px 10px;font-size:12px;border-color:#ffb21e;color:#ffb21e" title="Channel scenes on sample data. Click for the pre-show check."></button><button id="netHealth" hidden style="padding:2px 10px;font-size:12px;border-color:#ffb21e;color:#ffb21e" title="Data sources that have kept failing. Click for details."></button>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-24 · 466</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-24 · 467</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -2691,6 +2691,10 @@ function wrapLines(g,s,font,w,max){g.font=font;const words=String(s).split(' ');
   if(lines.length===max&&words.join(' ').length>lines.join(' ').length){let l=lines[max-1];while(g.measureText(l+'…').width>w&&l.length)l=l.slice(0,-1);lines[max-1]=l+'…'}return lines}
 function alertIssued(a){return a.issued||(alerts.sample||a.sample||String(a.id).startsWith('s')?new Date(Date.now()-95*60e3):null)}
 function untilText(d){const now=new Date();const tm=d.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}).toUpperCase();return d.toDateString()===now.toDateString()?tm:DOW[d.getDay()]+' '+tm}
+/* alert card text that runs past its lines ends cleanly (Build 467): an area list keeps whole names and ends with + N MORE; a paragraph keeps the whole sentences that fit, so DETAILS never stops mid-sentence with an ellipsis (only when even the first sentence can't fit) */
+function cardFit(g,body,font,w,maxL){const n=L=>wrapLines(g,L,font,w,99).length;
+  if(Array.isArray(body)){const all=body.join(' · ');if(n(all)<=maxL)return all;for(let k=body.length-1;k>0;k--){const t=body.slice(0,k).join(' · ')+' · + '+(body.length-k)+' MORE';if(n(t)<=maxL)return t}return all}
+  if(n(body)<=maxL)return body;const S=String(body).split(/(?<=[.!?])\s+(?=[A-Z0-9"(])/);let acc='';for(const x of S){const t=acc?acc+' '+x:x;if(n(t)>maxL)break;acc=t}return acc||body}
 function drawAlertCard(g,sc,t){
   const a=findAlert(sc.alertSel);if(!a||sc.showCard===false)return false;
   const q=ease(Math.min(t-.6,performance.now()/1000-alertSelStart)/.5);if(q<=0)return true;
@@ -2710,9 +2714,9 @@ function drawAlertCard(g,sc,t){
       if(cx+wd>x+w-28){cx=x+28;yy+=50}g.fillStyle='rgba(255,255,255,.1)';rr(g,cx,yy,wd,40,8);g.fill();text(g,lab,cx+14,yy+27,f1,'#ffb21e','left','alphabetic',1.5);text(g,String(v).toUpperCase(),cx+14+measure(g,lab,f1,1.5),yy+28,f2,'#ffffff','left','alphabetic',1);cx+=wd+10});yy+=58}
   const room=bottom-16;
   /* the text steps down in size (26 to 22 px; areas a step smaller) until every row fits whole, so IMPACT isn't cut to one line under a long county list (Build 465) */
-  const items=[];if(D.areas.length)items.push([a.rings?'COUNTIES':'AREAS',D.areas.join(' · ').toUpperCase(),3,1]);D.rows.forEach(([k,v])=>items.push([k,v,k==='IMPACT'||k==='DETAILS'||k==='WHAT'?4:k==='WHAT TO DO'||k==='HEADLINE'?2:3,0]));
-  const lay=(fs,draw)=>{let y2=yy;for(const [label,body,maxL,ar] of items){const f=ar?Math.round(fs*.88):fs,lh=Math.round(f*1.22);if(y2+26+lh>room)return draw?y2:1e9;
-      if(draw)text(g,label,x+28,y2+20,`700 20px ${FD}`,'#ffb21e','left','alphabetic',2.5);y2+=26;const fit=Math.max(1,Math.min(maxL,Math.floor((room-y2)/lh)));const all=wrapLines(g,body,`500 ${f}px ${FB}`,w-56,maxL),lines=draw?wrapLines(g,body,`500 ${f}px ${FB}`,w-56,fit):all;
+  const items=[];if(D.areas.length)items.push([a.rings?'COUNTIES':'AREAS',D.areas.map(v=>String(v).toUpperCase()),3,1]);D.rows.forEach(([k,v])=>items.push([k,v,k==='IMPACT'||k==='DETAILS'||k==='WHAT'?4:k==='WHAT TO DO'||k==='HEADLINE'?2:3,0]));
+  const lay=(fs,draw)=>{let y2=yy;for(let [label,body,maxL,ar] of items){const f=ar?Math.round(fs*.88):fs,lh=Math.round(f*1.22);if(y2+26+lh>room)return draw?y2:1e9;
+      if(draw)text(g,label,x+28,y2+20,`700 20px ${FD}`,'#ffb21e','left','alphabetic',2.5);y2+=26;const fit=Math.max(1,Math.min(maxL,Math.floor((room-y2)/lh)));body=cardFit(g,body,`500 ${f}px ${FB}`,w-56,maxL);const all=wrapLines(g,body,`500 ${f}px ${FB}`,w-56,maxL),lines=draw?wrapLines(g,body,`500 ${f}px ${FB}`,w-56,fit):all;
       if(!draw&&all.length>fit)return 1e9;lines.forEach(l=>{if(draw)text(g,l,x+28,y2+Math.round(f*.92),`500 ${f}px ${FB}`,'#e7ecf6');y2+=lh});y2+=10}return y2-10};
   /* smallest text is 22 px for TV; when even that can't hold every row whole, the last rows drop (DETAILS first) rather than shrinking further */
   let bfs=22,full=items.slice();find:for(let n=full.length;n>0;n--){items.length=0;items.push(...full.slice(0,n));for(let f=26;f>=22;f-=2)if(lay(f,false)<=room){bfs=f;break find}if(n===1){items.length=0;items.push(...full)}}lay(bfs,true);

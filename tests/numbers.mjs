@@ -91,6 +91,11 @@ const fails = await page.evaluate(() => {
   eq('Airport gets its town', /^Joe Zerbey Airport \(.+\)$/.test(airTown('Joe Zerbey Airport',40.706,-76.374)), true);
   eq('Airport with a town stays', airTown('Lancaster Airport',40.12,-76.29), 'Lancaster Airport');
   eq('Not an airport stays', airTown('Fairfield',39.79,-77.37), 'Fairfield');
+  {const cg=document.createElement('canvas').getContext('2d'),F='500 22px sans-serif';
+   const A=cardFit(cg,['ADAMS','YORK','LANCASTER','DAUPHIN','LEBANON','PERRY','CUMBERLAND','FRANKLIN','FULTON','BEDFORD','BLAIR','HUNTINGDON','MIFFLIN','JUNIATA','SNYDER','UNION','CENTRE','CLINTON','LYCOMING','TIOGA'],F,560,2);
+   eq('Area list ends with + N MORE', / · \+ \d+ MORE$/.test(A)&&wrapLines(cg,A,F,560,99).length<=2, true);
+   const P=cardFit(cg,'Rain this evening will end as a period of snow starting as early as 9PM along the I-99 corridor and shift east overnight. Snow will continue into the pre-dawn hours of Christmas morning, with a coating to an inch on grassy surfaces.',F,560,3);
+   eq('Paragraph cut at a sentence end', P, 'Rain this evening will end as a period of snow starting as early as 9PM along the I-99 corridor and shift east overnight.');}
   eq('Totals: named airport keeps Airport', totName('JOE ZERBEY AIRPORT'), 'Joe Zerbey Airport');
   eq('Totals: town airport drops Airport', totName('LANCASTER AIRPORT'), 'Lancaster');
   eq('FAA: metering in plain words', faaWhy('TM Initiatives:Metering:INDIVIDUAL RELEASES'), 'Departures released one at a time');
