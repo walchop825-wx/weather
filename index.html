@@ -1,5 +1,5 @@
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -154,11 +154,13 @@ button.pill{cursor:pointer;background:transparent}
 .frow{display:flex;gap:8px;align-items:center;margin:6px 0}.frow span{flex:1;min-width:0}.frow input{width:120px}.frow.on span{color:#ffb21e;font-weight:700}
 #radCtl{display:inline-flex;align-items:center;gap:6px}#radCtl[hidden]{display:none}#radSlider{width:170px;accent-color:#ffb21e}#radTime{font-size:13px;color:#ffb21e;min-width:64px;font-variant-numeric:tabular-nums}
 
+/* Phones never scroll sideways (Build 481): on an iPhone the page came out a little wider than the screen and slid left and right. clip, not hidden, on body keeps the sticky rundown working; hidden on html applies to the window itself. */
+html{overflow-x:hidden;overscroll-behavior-x:none}body{overflow-x:clip;max-width:100%}
 /* Touch screens (iPhone, iPad): bigger targets, no tap zoom or flash, no keyboard-only hints. */
 button,summary,label.btn,select,a{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 @media (pointer:coarse){
  button,label.btn,.menu>summary{min-height:40px}
- select,input[type=text],input[type=number],input[type=search],input[type=password],textarea{font-size:16px;min-height:40px}
+ select,input:not([type]),input[type=text],input[type=number],input[type=search],input[type=password],input[type=email],input[type=url],input[type=tel],input[type=date],input[type=time],textarea{font-size:16px!important;min-height:40px}
  input[type=checkbox],input[type=radio]{width:20px;height:20px}
  label.chk{min-height:32px}
  .kbd-only{display:none!important}
@@ -169,6 +171,7 @@ button,summary,label.btn,select,a{touch-action:manipulation;-webkit-tap-highligh
  .top .grp{gap:6px}
  .live canvas{width:100%;height:auto;aspect-ratio:16/9}
 }
+html,body{max-width:100%;overflow-x:hidden;overscroll-behavior-x:none}@supports (overflow:clip){html,body{overflow-x:clip}}
 @media (display-mode:standalone){html{overscroll-behavior-y:none}}
 </style>
 
@@ -298,7 +301,7 @@ button,summary,label.btn,select,a{touch-action:manipulation;-webkit-tap-highligh
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span><button id="chkDot" hidden style="padding:2px 10px;font-size:12px;border-color:#ffb21e;color:#ffb21e" title="Channel scenes on sample data. Click for the pre-show check."></button><button id="netHealth" hidden style="padding:2px 10px;font-size:12px;border-color:#ffb21e;color:#ffb21e" title="Data sources that have kept failing. Click for details."></button>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-26 · 480</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-26 · 482</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -7523,7 +7526,7 @@ function renderInspector(){syncClrTrack();
   if(sc.type==='cams')h+=camSec(sc);
   if(sc.type==='totals')h+=totSec(sc);
   if(sc.type==='tides'){const sel=sc.tideSt||[];h+=`<div class="sec"><h3>Tide stations</h3><p class="note">Pick up to 4. NOAA predictions for the next two days, plus the latest water temperature where the station measures it.</p><div style="display:grid;gap:2px">${TIDE_ST.map(([id,nm])=>`<label class="chk"><input type="checkbox" data-tide="${id}"${sel.includes(id)?' checked':''}${!sel.includes(id)&&sel.length>=4?' disabled':''}>${esc(nm)}</label>`).join('')}</div></div>`}
-  if(sc.type==='snowday'){const R=snowDayCalc(sc);h+=`<div class="sec"><h3>Snow day predictor</h3><p class="note">${R?`For ${DAYN[R.day.getDay()]}: about ${R.snow.toFixed(1)}" of snow and ${R.ice.toFixed(2)}" of ice from 6 PM to 9 AM, from the hourly forecast. `:''}Snow and ice timing, bus-time snowfall, and wind chill drive the number. If you set snow for that day in My forecast, it counts. Weekends are skipped${sc.sdHol===false?'':', and so are common school breaks'}.${R&&!R.away?'':R&&R.away?' Next school day: '+R.day.toLocaleDateString([],{weekday:'long',month:'short',day:'numeric'})+'.':''}</p><label class="chk"><input type="checkbox" data-k="sdHol"${sc.sdHol===false?'':' checked'}>Skip common breaks (winter break Dec 24 to Jan 1, Thanksgiving, Monday holidays, Easter, and summer)</label><label class="f">Other days off<input data-k="sdOff" value="${esc(sc.sdOff||'')}" placeholder="12/23, 2/16-2/20, or 12/23-1/3"></label><label class="f">Your call (leave blank for the estimate)<input type="number" min="0" max="100" step="5" data-k="sdCall" value="${esc(sc.sdCall??'')}" placeholder="${R?R.close:''}"></label></div>`}
+  if(sc.type==='snowday'){const R=snowDayCalc(sc);h+=`<div class="sec"><h3>Snow day predictor</h3><p class="note">${R&&!R.away&&R.snow!=null?`For ${DAYN[R.day.getDay()]}: about ${(+R.snow).toFixed(1)}" of snow and ${(+R.ice||0).toFixed(2)}" of ice from 6 PM to 9 AM, from the hourly forecast. `:''}Snow and ice timing, bus-time snowfall, and wind chill drive the number. If you set snow for that day in My forecast, it counts. Weekends are skipped${sc.sdHol===false?'':', and so are common school breaks'}.${R&&!R.away?'':R&&R.away?' Next school day: '+R.day.toLocaleDateString([],{weekday:'long',month:'short',day:'numeric'})+'.':''}</p><label class="chk"><input type="checkbox" data-k="sdHol"${sc.sdHol===false?'':' checked'}>Skip common breaks (winter break Dec 24 to Jan 1, Thanksgiving, Monday holidays, Easter, and summer)</label><label class="f">Other days off<input data-k="sdOff" value="${esc(sc.sdOff||'')}" placeholder="12/23, 2/16-2/20, or 12/23-1/3"></label><label class="f">Your call (leave blank for the estimate)<input type="number" min="0" max="100" step="5" data-k="sdCall" value="${esc(sc.sdCall??'')}" placeholder="${R?R.close:''}"></label></div>`}
   if(sc.type==='spaghetti'){const D=trkLoad();h+=`<div class="sec"><h3>Spaghetti models</h3>${D.storms.length?`<label class="f">Storm<select data-k="storm">${opts(D.storms.map(x=>[x.id,x.name]),sc.storm||D.storms[0].id)}</select></label><label class="chk"><input type="checkbox" data-k="trkLabels"${sc.trkLabels!==false?' checked':''}>Label each track</label><label class="chk"><input type="checkbox" data-k="trkFit"${sc.trkFit!==false?' checked':''}>Fit the map to the tracks (zooming or panning turns this off)</label>`:`<p class="note">${D.status==='ok'?'No active storms right now. Tracks show up here when NHC is tracking a named storm or depression.':'Loading tracks.'}</p>`}<p class="note">Guidance tracks from NHC's ATCF feed, through your relay every 10 minutes. The white line with dots every 24 hours is the official NHC forecast. Pick the map to match the basin.</p></div>`}
   if(sc.type==='meteo')h+=`<div class="sec"><h3>Meteogram</h3><label class="f">Length<select data-k="mgHours">${opts([[48,'48 hours'],[72,'3 days'],[120,'5 days'],[168,'7 days']],sc.mgHours||72)}</select></label><label class="chk"><input type="checkbox" data-k="mgFeels"${sc.mgFeels!==false?' checked':''}>Feels-like temperature</label><label class="chk"><input type="checkbox" data-k="mgDew"${sc.mgDew!==false?' checked':''}>Dew point</label><label class="chk"><input type="checkbox" data-k="mgNight"${sc.mgNight!==false?' checked':''}>Shade nighttime</label><p class="note">Open-Meteo hourly forecast for the city. Daily highs and lows are marked on the temperature line, and the precip row shows each day's total.</p></div>`;
   if(sc.type==='hourly')h+=`<div class="sec"><h3>Hour by hour</h3><label class="f">Spacing<select id="i-hst" data-k="step">${opts([[1,'Every hour (12 hours)'],[2,'Every 2 hours (24 hours)'],[3,'Every 3 hours (36 hours)']],sc.step)}</select></label><p class="note">Open-Meteo hourly forecast: sky, temperature, precip chance, and wind.</p></div>`;
