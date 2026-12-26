@@ -1,4 +1,9 @@
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="format-detection" content="telephone=no">
 <title>Weather Graphics Studio</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -21,7 +26,7 @@
 }
 html,body{background:var(--bg);color:var(--fg)}
 [hidden]{display:none!important}
-body{font-family:var(--body);font-size:14px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:12px 20px}
+body{font-family:var(--body);font-size:14px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-top:max(12px,env(safe-area-inset-top,0px));padding-bottom:max(20px,env(safe-area-inset-bottom,0px))}
 *{box-sizing:border-box}
 button,select,input,textarea{font:inherit;color:inherit}
 button,label.btn{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:7px 11px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
@@ -38,8 +43,7 @@ label.chk{display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer}
 .tcd{margin:4px 0 6px}.tcd summary{cursor:pointer;font-size:13px;padding:4px 0}.tcg{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;max-height:220px;overflow:auto;padding:6px 2px}.tcg label.chk{font-size:12px}
 .top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding-bottom:12px;border-bottom:1px solid var(--line);margin-bottom:12px}
 .brand{display:flex;align-items:center;gap:10px;margin-right:auto;min-width:0}
-.brand .mark{width:34px;height:34px;border-radius:7px;background:conic-gradient(from 200deg,#1e5bd8,#3ee0ff,#ffb21e,#1e5bd8);position:relative;flex:none}
-.brand .mark::after{content:"";position:absolute;inset:7px;border-radius:50%;background:var(--bg);box-shadow:inset 0 0 0 3px #3ee0ff}
+.brand .mark{width:34px;height:34px;border-radius:8px;background:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMDAiIGhlaWdodD0iMzAwIiB2aWV3Qm94PSIwIDAgMzAwIDMwMCI+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMCwwKSBzY2FsZSgxLjApIj4KICA8ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9ImJnMCIgeDE9IjAiIHkxPSIwIiB4Mj0iMCIgeTI9IjEiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzFkNGZiOCIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzBiMWM0NiIvPjwvbGluZWFyR3JhZGllbnQ+CiAgPGNsaXBQYXRoIGlkPSJjcDAiPjxyZWN0IHdpZHRoPSIzMDAiIGhlaWdodD0iMzAwIi8+PC9jbGlwUGF0aD48L2RlZnM+CiAgPHJlY3Qgd2lkdGg9IjMwMCIgaGVpZ2h0PSIzMDAiIGZpbGw9InVybCgjYmcwKSIvPgogIDxnIGNsaXAtcGF0aD0idXJsKCNjcDApIj4KICAgIDxjaXJjbGUgY3g9IjIxNCIgY3k9IjkyIiByPSI1OCIgZmlsbD0iI2ZmYjIxZSIvPgogICAgPGcgc3Ryb2tlPSIjZmZiMjFlIiBzdHJva2Utd2lkdGg9IjkiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCI+PGxpbmUgeDE9IjE0My4xIiB5MT0iNzkuNSIgeDI9IjEyMy40IiB5Mj0iNzYuMCIvPjxsaW5lIHgxPSIxNjAuNSIgeTE9IjQzLjgiIHgyPSIxNDUuNiIgeTI9IjMwLjQiLz48bGluZSB4MT0iMTk0LjIiIHkxPSIyMi44IiB4Mj0iMTg4LjYiIHkyPSIzLjYiLz48bGluZSB4MT0iMjMzLjgiIHkxPSIyMi44IiB4Mj0iMjM5LjQiIHkyPSIzLjYiLz48bGluZSB4MT0iMjY3LjUiIHkxPSI0My44IiB4Mj0iMjgyLjQiIHkyPSIzMC40Ii8+PGxpbmUgeDE9IjI4NC45IiB5MT0iNzkuNSIgeDI9IjMwNC42IiB5Mj0iNzYuMCIvPjwvZz4KICAgIDxwYXRoIGQ9Ik0tMjAgMzAwIEwtMjAgMjYyIFE2MCAyMzAgMTQwIDI1NCBUMzAwIDI0MCBMMzAwIDMwMCBaIiBmaWxsPSIjMGIxYzQ2IiBvcGFjaXR5PSIuNTUiLz4KICA8L2c+CiAgPHBhdGggZD0iTTUyIDAgSDc4IEwyNiAzMDAgSDAgWiIgZmlsbD0iI2ZmYjIxZSIvPgogIDxwYXRoIGQ9Ik0yOS45ODA0Njg3NSAwLjBINzQuNjA5Mzc1TDEwMi4yNDYwOTM3NSAtNjcuMTg3NUMxMDQuMjk2ODc1IC03Mi4yNjU2MjUgMTA2LjU0Mjk2ODc1IC03OC40MTc5Njg3NSAxMDkuMjc3MzQzNzUgLTg2LjAzNTE1NjI1QzEwOS41NzAzMTI1IC03OC40MTc5Njg3NSAxMDkuODYzMjgxMjUgLTcyLjI2NTYyNSAxMTAuMjUzOTA2MjUgLTY3LjE4NzVMMTE1LjYyNSAwLjBIMTYwLjI1MzkwNjI1TDIyMi45NDkyMTg3NSAtMTQ1LjUwNzgxMjVIMTc4LjgwODU5Mzc1TDE1Ny43MTQ4NDM3NSAtODkuMDYyNUMxNTIuOTI5Njg3NSAtNzYuMzY3MTg3NSAxNDguNTM1MTU2MjUgLTYzLjY3MTg3NSAxNDQuMTQwNjI1IC01MC45NzY1NjI1QzE0My43NSAtNjMuNjcxODc1IDE0My4yNjE3MTg3NSAtNzYuMzY3MTg3NSAxNDIuNDgwNDY4NzUgLTg5LjA2MjVMMTM4Ljk2NDg0Mzc1IC0xNDUuNTA3ODEyNUg5OS41MTE3MTg3NUw3Ny4yNDYwOTM3NSAtODkuMDYyNUM3Mi4xNjc5Njg3NSAtNzYuMjY5NTMxMjUgNjcuNDgwNDY4NzUgLTYzLjQ3NjU2MjUgNjIuODkwNjI1IC01MC42ODM1OTM3NUM2Mi42OTUzMTI1IC02My40NzY1NjI1IDYyLjQwMjM0Mzc1IC03Ni4yNjk1MzEyNSA2MS45MTQwNjI1IC04OS4wNjI1TDU5LjY2Nzk2ODc1IC0xNDUuNTA3ODEyNUgxNS41MjczNDM3NVoiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDM0LjI4OTA2MjUsMjY4KSIgZmlsbD0iI2ZmZmZmZiIgc3Ryb2tlPSIjMGIxYzQ2IiBzdHJva2Utd2lkdGg9IjciIHBhaW50LW9yZGVyPSJzdHJva2UiLz4KPC9nPjwvc3ZnPg==") center/cover;position:relative;flex:none}
 .brand h1{font-family:var(--display);font-weight:800;font-size:24px;letter-spacing:.04em;text-transform:uppercase;margin:0;line-height:1}
 .brand small{display:block;color:var(--muted);font-size:12px;letter-spacing:.06em;text-transform:uppercase}
 .pill{display:inline-flex;align-items:center;gap:7px;padding:5px 10px;border-radius:999px;font-family:var(--display);font-weight:700;letter-spacing:.08em;font-size:13px;text-transform:uppercase;border:1px solid var(--line);background:#0c1220}
@@ -51,11 +55,12 @@ label.chk{display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer}
 @keyframes blink{50%{opacity:.25}}
 .grp{display:flex;gap:6px;flex-wrap:wrap}
 .app{display:grid;grid-template-columns:270px minmax(0,1fr) 310px;gap:12px;align-items:start}
-@media (max-width:1180px){.app{grid-template-columns:minmax(0,1fr)}.rundown{order:2}.insp{order:3}}
+@media (max-width:900px){.app{grid-template-columns:minmax(0,1fr)}.rundown{order:2}.insp{order:3}}
+@media (min-width:901px) and (max-width:1180px){.app{grid-template-columns:280px minmax(0,1fr)}.insp{grid-column:1/-1}.rundown{position:sticky;top:12px;align-self:start}}
 .col{background:var(--panel);border:1px solid var(--line);border-radius:10px;min-width:0}
 .col h2{font-family:var(--display);font-weight:700;font-size:15px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0;padding:12px 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:8px}
 .rundown ol{list-style:none;margin:0;padding:8px;display:grid;gap:6px;max-height:calc(100vh - 230px);overflow:auto}
-@media (max-width:1180px){.rundown ol{max-height:none;grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}}
+@media (max-width:900px){.rundown ol{max-height:none;grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}}
 .item{display:grid;grid-template-columns:22px 96px minmax(0,1fr);gap:8px;align-items:center;padding:6px;border-radius:8px;border:1px solid transparent;background:#0d1424;cursor:pointer}
 .item:hover{border-color:var(--line)}
 .item.sel{border-color:var(--accent);background:#1a2238}
@@ -104,7 +109,7 @@ label.chk{display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer}
 .testclr{background:#d7263d!important;border-color:#ff6b7a!important;color:#fff!important;font-weight:700}
 .live{display:flex;gap:14px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:10px}
 .live canvas{width:240px;height:135px;border-radius:5px;background:#000;max-width:100%;box-shadow:0 0 0 2px #2e7d32}
-.lvc{display:grid;gap:6px;min-width:0;flex:1}
+.lvc{display:grid;gap:6px;min-width:min(220px,100%);flex:1}
 .pvn{font-family:var(--display);font-weight:700;font-size:20px;letter-spacing:.04em;text-transform:uppercase}
 .insp .body>*,.insp .sec>*{min-width:0}
 .insp button{white-space:normal;text-align:left}
@@ -148,6 +153,23 @@ button.pill{cursor:pointer;background:transparent}
 .srsel{display:flex;flex-direction:column;gap:4px;margin-top:8px;padding:10px;border-radius:10px;background:rgba(255,255,255,.06)}.srsel span{font-size:13px;color:#c9d6ec}.srsel button{align-self:flex-start;margin-top:6px}
 .frow{display:flex;gap:8px;align-items:center;margin:6px 0}.frow span{flex:1;min-width:0}.frow input{width:120px}.frow.on span{color:#ffb21e;font-weight:700}
 #radCtl{display:inline-flex;align-items:center;gap:6px}#radCtl[hidden]{display:none}#radSlider{width:170px;accent-color:#ffb21e}#radTime{font-size:13px;color:#ffb21e;min-width:64px;font-variant-numeric:tabular-nums}
+
+/* Touch screens (iPhone, iPad): bigger targets, no tap zoom or flash, no keyboard-only hints. */
+button,summary,label.btn,select,a{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+@media (pointer:coarse){
+ button,label.btn,.menu>summary{min-height:40px}
+ select,input[type=text],input[type=number],input[type=search],input[type=password],textarea{font-size:16px;min-height:40px}
+ input[type=checkbox],input[type=radio]{width:20px;height:20px}
+ label.chk{min-height:32px}
+ .kbd-only{display:none!important}
+}
+@media (max-width:600px){
+ .brand h1{font-size:20px}
+ .top{gap:8px 8px}
+ .top .grp{gap:6px}
+ .live canvas{width:100%;height:auto;aspect-ratio:16/9}
+}
+@media (display-mode:standalone){html{overscroll-behavior-y:none}}
 </style>
 
 <header class="top">
@@ -261,7 +283,7 @@ button.pill{cursor:pointer;background:transparent}
       <button data-tool="probe" data-map title="Click the map for a point forecast card (P)">Probe</button>
       <button id="bClrProbe" hidden title="Remove the point forecast card from this scene">Clear probe</button>
     </div>
-    <div class="live"><canvas id="pv" width="480" height="270" aria-label="Preview of the next scene"></canvas><div class="lvc"><div class="note" style="letter-spacing:.1em">PREVIEW · NEXT UP</div><div id="pvName" class="pvn"></div><div class="grp"><button id="bTake" class="primary" title="Take the next scene to air (Enter)">Take</button><button id="bCueClear">Clear cue</button></div><p class="note">Press 1–9 to cue a scene, then Enter to take it to air.</p></div></div>
+    <div class="live"><canvas id="pv" width="480" height="270" aria-label="Preview of the next scene"></canvas><div class="lvc"><div class="note" style="letter-spacing:.1em">PREVIEW · NEXT UP</div><div id="pvName" class="pvn"></div><div class="grp"><button id="bTake" class="primary" title="Take the next scene to air (Enter)">Take</button><button id="bCueClear">Clear cue</button></div><p class="note kbd-only">Press 1–9 to cue a scene, then Enter to take it to air.</p></div></div>
   </section>
 
   <aside class="col insp" aria-label="Inspector">
@@ -273,7 +295,7 @@ button.pill{cursor:pointer;background:transparent}
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span><button id="chkDot" hidden style="padding:2px 10px;font-size:12px;border-color:#ffb21e;color:#ffb21e" title="Channel scenes on sample data. Click for the pre-show check."></button><button id="netHealth" hidden style="padding:2px 10px;font-size:12px;border-color:#ffb21e;color:#ffb21e" title="Data sources that have kept failing. Click for details."></button>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-26 · 476</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-26 · 477</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
