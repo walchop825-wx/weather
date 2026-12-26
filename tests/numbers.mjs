@@ -33,7 +33,9 @@ const fails = await page.evaluate(() => {
   eq('key file: spaces and BOM', keyFromText('\uFEFF  abcDEF123456  \r\n'), 'abcDEF123456');
   eq('key file: rich text', keyFromText('{\\rtf1\\ansi x}'), '');
   eq('blend: HRRR after hour 36', bWt('gfs_hrrr', 'qpf', 40), 0);
-  eq('blend: RRFS after hour 60', bWt('ncep_rrfs_conus', 'qpf', 61), 0);
+  eq('blend: RRFS after hour 48', bWt('ncep_rrfs_conus', 'qpf', 49), 0);
+  eq('blend: RRFS rain first 48 h', BLEND_W.qpf.s.ncep_rrfs_conus, 1);
+  eq('blend: HRDPS rain first 48 h', BLEND_W.qpf.s.gem_hrdps_continental, 2.5);
   eq('blend: HGEFS rain', bWt('ncep_hgefs025_ensemble_mean', 'qpf', 10), 0);
   eq('blend: ECMWF later temps', BLEND_W.pat.l.ecmwf_ifs025, 3);
   if (typeof pSum === 'function') { const t0 = Date.UTC(2026, 11, 14, 5, 0); eq('hourly precip: special in the hour counted once', +pSum([[t0 + 53 * 60e3, .10], [t0 + 20 * 60e3, .05], [t0 + 113 * 60e3, .20]]).toFixed(2), .30); }
