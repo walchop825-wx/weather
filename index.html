@@ -184,6 +184,9 @@ button,summary,label.btn,select,a{touch-action:manipulation;-webkit-tap-highligh
     <details class="menu" id="mFile"><summary id="sumFile">File</summary><div class="pop">
       <button id="bSaveTop" title="Save your rundown, drawings, and settings to a file">Save show</button>
       <button id="bOpenTop" title="Open a show file saved on another computer">Open show</button>
+      <hr><label class="f" style="font-size:12px">Picture shape<select id="picShape" aria-label="Picture shape"><option value="h">16:9 (TV, YouTube)</option><option value="v">9:16 vertical (Stories, Reels)</option><option value="s">1:1 square (feeds)</option></select></label>
+      <button id="bPhotos" title="Open the share sheet for this scene: on iPhone and iPad tap Save Image to put it in Photos">Save to Photos or share</button>
+      <button id="bCopyPic" title="Copy this scene as a picture, then paste it into a message, email, or post">Copy picture</button>
       <hr><button id="bPng" title="Export this frame (E)">Export PNG</button>
       <button id="bVert" title="Export a 9:16 vertical image for social">Vertical PNG</button>
       <button id="bSquare" title="Export a 1:1 square image for Facebook and Instagram feeds">Square PNG</button>
@@ -295,7 +298,7 @@ button,summary,label.btn,select,a{touch-action:manipulation;-webkit-tap-highligh
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span><button id="chkDot" hidden style="padding:2px 10px;font-size:12px;border-color:#ffb21e;color:#ffb21e" title="Channel scenes on sample data. Click for the pre-show check."></button><button id="netHealth" hidden style="padding:2px 10px;font-size:12px;border-color:#ffb21e;color:#ffb21e" title="Data sources that have kept failing. Click for details."></button>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-26 · 479</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-26 · 480</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -5645,6 +5648,19 @@ async function exportSocial(){const src=frameNow(),n=slug(sceneTitle(scene()));c
 async function exportVertical(){const src=document.createElement('canvas');src.width=W;src.height=H;const sg=src.getContext('2d');renderScene(sg,scene(),99,{});drawChrome(sg,performance.now()/1000);
   const out=document.createElement('canvas');out.width=1080;out.height=1920;composeVertical(src,out);try{out.toBlob(b=>{if(b)saveFile(b,`${slug(sceneTitle(scene()))}-vertical.png`)},'image/png')}catch(e){toast('This frame cannot be exported because an outside image blocked it.')}}
 
+/* Build 480: one scene as a picture for the phone. sharePic() opens the share sheet (Save Image puts it in Photos on iPhone and iPad; Add to Photos on a Mac); the picture is made right away (toDataURL, not toBlob), since Safari only opens the sheet straight from the tap. copyPic() puts it on the clipboard. Both read the Picture shape menu. */
+function picCanvas(shape){const src=frameNow();if(shape!=='v'&&shape!=='s')return src;const out=document.createElement('canvas');out.width=1080;out.height=shape==='s'?1080:1920;(shape==='s'?composeSquare:composeVertical)(src,out);return out}
+function picName(shape){return slug(sceneTitle(scene()))+(shape==='v'?'-vertical':shape==='s'?'-square':'')+'.png'}
+function canvasBlobNow(c){const u=c.toDataURL('image/png'),bin=atob(u.slice(u.indexOf(',')+1)),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return new Blob([a],{type:'image/png'})}
+async function sharePic(){const shape=$('#picShape').value,name=picName(shape);let b;try{b=canvasBlobNow(picCanvas(shape))}catch(e){toast('This scene cannot be saved as a picture because an outside image blocked it.');return}
+  const f=typeof File==='function'?new File([b],name,{type:'image/png'}):null;
+  if(f&&navigator.canShare&&navigator.share){let ok=false;try{ok=navigator.canShare({files:[f]})}catch(e){}if(ok){try{await navigator.share({files:[f],title:sceneTitle(scene())});return}catch(e){if(e&&e.name==='AbortError')return}}}
+  if(await saveFile(b,name))toast('This browser has no share sheet here, so the picture was saved as a file: '+name)}
+async function copyPic(){const shape=$('#picShape').value;if(!navigator.clipboard||!navigator.clipboard.write||typeof ClipboardItem!=='function'){toast('Copying pictures is not available in this browser. Use Save to Photos or share instead.');return}
+  let c;try{c=picCanvas(shape)}catch(e){toast('Could not draw this scene.');return}
+  try{await navigator.clipboard.write([new ClipboardItem({'image/png':new Promise((res,rej)=>{try{c.toBlob(b=>b?res(b):rej(new Error('empty')),'image/png')}catch(e){rej(e)}})})]);toast('Picture copied. Paste it into a message, email, or post.')}
+  catch(e){toast(e&&e.name==='SecurityError'?'This scene cannot be copied because an outside image blocked it.':'Copying was blocked here. Use Save to Photos or share instead.')}}
+
 /* ---------- National scenes ---------- */
 const NAT_CITIES=['anchorage','fairbanks','honolulu','seattle','portlandor','sanfrancisco','losangeles','sandiego','lasvegas','phoenix','saltlake','boise','billings','denver','albuquerque','dallas','houston','sanantonio','oklahomacity','kansascity','omaha','minneapolis','fargo','chicago','stlouis','detroit','nashville','atlanta','neworleans','miami','orlando','charlotte','washington','philadelphia','pittsburgh','nyc','boston','cleveland'];
 const NAT_RANK=['Tornado Warning','Extreme Wind Warning','Severe Thunderstorm Warning','Flash Flood Warning','Blizzard Warning','Ice Storm Warning','Snow Squall Warning','Winter Storm Warning','Extreme Cold Warning','Excessive Heat Warning','Extreme Heat Warning','High Wind Warning','Red Flag Warning','Tornado Watch','Severe Thunderstorm Watch','Winter Storm Watch','Flood Warning','Flash Flood Watch','Lake Effect Snow Warning','Winter Weather Advisory','Wind Advisory','Freeze Warning','Dense Fog Advisory','Heat Advisory'];
@@ -8056,7 +8072,7 @@ function takeNext(){if(advanceStep())return;const i=nextIdx();cued=null;goTo(i,t
 setInterval(drawPreview,700);
 $('#bTake').addEventListener('click',takeNext);$('#bStory').addEventListener('click',openStory);$('#bCheck').addEventListener('click',openPreshow);document.addEventListener('click',e=>{const id=e.target&&e.target.id;if(id==='bChkShow'){e.stopPropagation();if($('#chkPop').hidden)openPreshow()}else if(id==='bSugShow'){e.stopPropagation();if($('#sugPop').hidden)openSuggest()}});$('#bChkRe').addEventListener('click',preshowRun);$('#bChkClose').addEventListener('click',()=>{$('#chkPop').hidden=true});$('#chkDot').addEventListener('click',()=>{if($('#chkPop').hidden)openPreshow()});$('#bSugRe').addEventListener('click',renderSuggest);$('#bSugClose').addEventListener('click',()=>{$('#sugPop').hidden=true});$('#bStorySug').addEventListener('click',()=>{$('#storyPop').hidden=true;if($('#sugPop').hidden)openSuggest()});$('#bModels').addEventListener('click',openModels);if('speechSynthesis' in window)speechSynthesis.onvoiceschanged=()=>{if(show.settings.alertVoice&&document.querySelector('[data-s="voiceName"]'))renderInspector()};$('#bStoryRe').addEventListener('click',renderStory);$('#bStoryClose').addEventListener('click',()=>{$('#storyPop').hidden=true});$('#bObs').addEventListener('click',()=>{$('#mOut').open=false;obsSetup()});$('#bClrTrack').addEventListener('click',()=>{const sc=scene();if(!sc||!(sc.tracks||[]).length)return;const n=sc.tracks.length;sc.tracks=[];draft=null;save();queueThumbs();renderInspector();toast(n>1?'Storm tracks cleared.':'Storm track cleared.')});$('#bRadPlay').addEventListener('click',radToggle);$('#bRadBack').addEventListener('click',()=>radSet(radarCtl.fi-1));$('#bRadFwd').addEventListener('click',()=>radSet(radarCtl.fi+1));{const r=$('#radSlider');r.addEventListener('input',()=>{radarCtl.drag=true;radSet(+r.value)});r.addEventListener('change',()=>{radarCtl.drag=false;r.blur()})}
 $('#bClrProbe').addEventListener('click',()=>{const sc=scene();if(!sc||!sc.probe)return;delete sc.probe;save();queueThumbs();renderInspector();toast('Probe cleared.')});$('#bCueClear').addEventListener('click',()=>{cued=null;renderRundown();drawPreview()});
-$('#bVert').addEventListener('click',exportVertical);$('#bSquare').addEventListener('click',exportSquare);$('#bSocial').addEventListener('click',exportSocial);
+$('#bPhotos').addEventListener('click',sharePic);$('#bCopyPic').addEventListener('click',copyPic);$('#bVert').addEventListener('click',exportVertical);$('#bSquare').addEventListener('click',exportSquare);$('#bSocial').addEventListener('click',exportSocial);
 $('#bTakeAlert').addEventListener('click',()=>{const a=$('#breaking')._alert;if(a)(a.tsu?takeTsunami:takeAlert)(a)});$('#bDismiss').addEventListener('click',()=>{const a=$('#breaking')._alert;if(a&&a.test)clearTest();else $('#breaking').hidden=true});$('#bClrTest').addEventListener('click',clearTest);updTestBtn();
 
 /* ---------- Boot ---------- */
