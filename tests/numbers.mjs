@@ -99,6 +99,19 @@ const fails = await page.evaluate(() => {
    eq('Scores: final in overtime', scStatus({state:'post',per:5,name:'STATUS_FINAL'}), 'FINAL/OT');eq('Scores: halftime', scStatus({state:'in',per:2,name:'STATUS_HALFTIME'}), 'HALFTIME');
    eq('Scores: college URL by conference', scURL('cfb','5'), 'https://site.api.espn.com/apis/site/v2/sports/football/college-football/scoreboard?groups=5&limit=300');
    eq('Scores: favorites', scFavs({}).join(','), 'PIT,PSU');}
+  {const mk=L=>L.map(([z,tt,d])=>({z,t:tt,d,w:wetBulbF(tt,d)}));
+   eq('Sounding: all cold is snow', sdCall(mk([[0,28,25],[2000,24,20],[5000,18,10],[9000,8,-2]])).type, 'SNOW');
+   eq('Sounding: warm nose over shallow cold is freezing rain', sdCall(mk([[0,30,28],[1500,31,29],[3000,38,35],[5000,35,30],[7000,28,20],[10000,18,8]])).type, 'FREEZING RAIN');
+   eq('Sounding: warm nose over deep cold is sleet', sdCall(mk([[0,24,22],[1500,22,20],[3000,26,24],[4500,38,34],[6000,36,30],[8000,28,20],[11000,16,6]])).type, 'SLEET');
+   eq('Sounding: warm through 3,000 ft is rain', sdCall(mk([[0,40,36],[1500,37,34],[3000,34,31],[4500,30,26],[8000,22,14]])).type, 'RAIN');
+   eq('Sounding: shallow warm layer at the ground is snow', sdCall(mk([[0,34,32],[800,32.5,31],[1500,30,28],[4000,24,18],[8000,14,4]])).type, 'SNOW');
+   eq('Wet-bulb below the temperature in dry air', Math.round(wetBulbF(40,20)), 32);}
+  {const P=proj('paonly'),pts=gridPts('paonly',6,4,[]),now=Math.floor(Date.now()/3600e3)*3600e3,time=Array.from({length:30},(_,i)=>new Date(now+i*3600e3).toISOString().slice(0,16));
+   const E={nx:6,ny:4,time,pts:pts.map((q,i)=>({lat:q.lat,lon:q.lon,el:1000,s:Array(30).fill(i===9?.5:.1)}))};
+   const A=seAdjust(E,10,[]);eq('Elevation grid: the snowy point keeps its total', Math.round(A[9].v*10)/10, 5);eq('Elevation grid: smooth between points', seAt(A,P,(A[9].lon+A[10].lon)/2,A[9].lat)>1&&seAt(A,P,(A[9].lon+A[10].lon)/2,A[9].lat)<5, true);
+   const B=seAdjust(E,10,[{lat:A[0].lat,lon:A[0].lon,v:4}]);eq('Elevation grid: pulled to a city total', Math.round(B[0].v), 4);}
+  {const R={time:[Date.now()-1800e3,...Array.from({length:50},(_,i)=>Date.now()+i*3600e3)],towns:[{k:'a',n:'Ridge',el:2000,s:{gfs_seamless:Array(51).fill(.5),ecmwf_ifs025:Array(51).fill(.2),gfs_hrrr:Array(51).fill(.2),icon_seamless:Array(51).fill(.2)}},{k:'b',n:'Valley',el:500,s:{gfs_seamless:Array(51).fill(.3),ecmwf_ifs025:Array(51).fill(.05),gfs_hrrr:Array(51).fill(.05),icon_seamless:Array(51).fill(.06)}}]};
+   const V=sncView(R,24);eq('Snow check: highest town first', V.rows[0].n, 'Ridge');eq('Snow check: GFS flagged high', V.rows[0].flag.gfs_seamless, 'hi');eq('Snow check: headline', V.head, 'RUNNING HIGH: GFS');}
   for(const [a2,b2] of [['Liberty Mutual Music City Bowl','Music City Bowl'],['TaxSlayer Gator Bowl','Gator Bowl'],['Old El Paso Sun Bowl','Sun Bowl'],['Valero Alamo Bowl','Alamo Bowl'],['ReliaQuest Bowl','ReliaQuest Bowl'],['Las Vegas Bowl','Las Vegas Bowl'],
     ['College Football Playoff Quarterfinal at the Rose Bowl Game Presented by Prudential','CFP Quarterfinal · Rose Bowl'],['College Football Playoff Quarterfinal at the Capital One Orange Bowl','CFP Quarterfinal · Orange Bowl'],['College Football Playoff National Championship','CFP National Championship'],['College Football Playoff Quarterfinal at the Goodyear Cotton Bowl Classic','CFP Quarterfinal · Cotton Bowl'],['College Football Playoff Quarterfinal at the Rose Bowl Game Pres. by Prudential','CFP Quarterfinal · Rose Bowl'],['Ethos Citrus Bowl','Citrus Bowl'],['Liberty Bowl','Liberty Bowl'],['The Onion Holiday Bowl','Holiday Bowl']]) eq('Scores: bowl '+a2, scBowl(a2), b2);
   {const o=scObsParse({timestamp:new Date().toISOString(),temperature:{value:-0.6},windSpeed:{value:22.2},windDirection:{value:290},windGust:{value:44.4},textDescription:'Light Snow and Fog/Mist'});
@@ -170,7 +183,7 @@ errors.push(...await page.evaluate(async () => {
   const mine = /site\.api\.espn\.com|water\.noaa\.gov|ensemble-api|previous-runs-api|marine-api|climate-api|rcc-acis|hourly=cape|wind_gusts_10m&models|minutely_15|wet_bulb|sunshine_duration|hourly=wind_speed_10m|air-quality-api|current=dew_point|hourly=precipitation,rain,showers/;
   window.fetch = (u, o) => { calls.push(String(u)); return f0(u, o) };
   const scs = [['wxmap', { kind: 'gusts' }], ['wxmap', { kind: 'outage' }], ['wxmap', { kind: 'cape' }], ['wxmap', { kind: 'fwind' }], ['wxmap', { kind: 'snowprob' }], ['wxmap', { kind: 'dew' }], ['wxmap', { kind: 'aqi' }],
-    ['confidence', {}], ['modelscore', {}], ['history', {}], ['almanac', {}], ['climo', { src: 'records' }], ['snowline', {}], ['next2h', {}], ['myverif', {}], ['heatsafe', {}], ['coldsafe', {}], ['fcchange', {}], ['changeover', {}], ['sunshine', {}], ['beach', {}], ['climate', {}], ['riverfc', {}], ['scores', {}], ['scores', { src: 'cfb' }], ['conditions', {}], ['radar', { snowSplit: true }]]
+    ['confidence', {}], ['modelscore', {}], ['history', {}], ['almanac', {}], ['climo', { src: 'records' }], ['snowline', {}], ['next2h', {}], ['myverif', {}], ['heatsafe', {}], ['coldsafe', {}], ['fcchange', {}], ['changeover', {}], ['sunshine', {}], ['beach', {}], ['climate', {}], ['riverfc', {}], ['scores', {}], ['scores', { src: 'cfb' }], ['sounding', {}], ['snowcheck', {}], ['snowfall', {}], ['conditions', {}], ['radar', { snowSplit: true }]]
     .map(([t, o]) => newScene(t, Object.assign({ region: 'paonly', city: 'lancaster' }, o)));
   const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
   for (const sc of scs) { calls.length = 0; try { noFetchDraw(() => renderScene(g, sc, 99, { thumb: true })) } catch (e) { out.push(`thumbnail ${sc.type}: ${e.message}`) }
