@@ -35,6 +35,8 @@ const fails = await page.evaluate(() => {
   eq('blend: HRRR after hour 36', bWt('gfs_hrrr', 'qpf', 40), 0);
   eq('blend: RRFS after hour 48', bWt('ncep_rrfs_conus', 'qpf', 49), 0);
   if (typeof OMQ === 'object') eq('Open-Meteo: 3 requests at once', OMQ.max, 3);
+  eq('snow: .96 reads 1"', fmtSnow(.96), '1"');
+  eq('snow: .94 reads .9"', fmtSnow(.94), '.9"');
   if (typeof layerBudget === 'function') eq('map layers: budget set', layerBudget() >= 128 * 1048576, true);
   eq('blend: RRFS rain first 48 h', BLEND_W.qpf.s.ncep_rrfs_conus, 1);
   eq('blend: HRDPS rain first 48 h', BLEND_W.qpf.s.gem_hrdps_continental, 2.5);
