@@ -304,7 +304,7 @@ html,body{max-width:100%;overflow-x:hidden;overscroll-behavior-x:none}@supports 
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span><button id="chkDot" hidden style="padding:2px 10px;font-size:12px;border-color:#ffb21e;color:#ffb21e" title="Channel scenes on sample data. Click for the pre-show check."></button><button id="netHealth" hidden style="padding:2px 10px;font-size:12px;border-color:#ffb21e;color:#ffb21e" title="Data sources that have kept failing. Click for details."></button>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-27 · 491</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-27 · 492</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -4435,8 +4435,9 @@ function renderBriefing(g,sc,t,o){let DV=null;const st=show.settings,v=sc.bmap||
 function renderBottomLine(g,sc,t){blurBg(g,sc.region||'pa');const rows=(sc.bl||[]).filter(r=>r&&(String(r.q||'').trim()||String(r.a||'').trim())).slice(0,6);
   if(!rows.length){centerMsg(g,'ADD QUESTIONS IN THE SCENE TAB');drawHeader(g,sc.title||DEF_TITLES.bottomline,sc.sub||'',t);return}
   const qw=900,aw=440,gap=8,x0=(W-qw-aw-gap)/2,top=250,avail=H-(tickOn()?64:0)-(show.settings.showBug===false?60:190)-top,rh=Math.min(150,Math.floor((avail-(rows.length-1)*gap)/rows.length));const y0=top+Math.max(0,(avail-(rows.length*rh+(rows.length-1)*gap))/2);
-  const fit=(s,w,max,f0)=>{let f=f0;while(f>18){const L=wrapLines(g,s,`800 ${f}px ${FD}`,w,9);if(L.length<=max&&L.every(l=>measure(g,l,`800 ${f}px ${FD}`,1)<=w))return{f,L};f-=2}return{f,L:wrapLines(g,s,`800 ${f}px ${FD}`,w,max)}};
+  /* Build 492: measured in the font it is drawn in (the flat look's Montserrat is much wider than Barlow Condensed, so text sized for one ran past the cells in the other) */
   const FLb=flatLook(),BF=FLb?FF:FD,bInk=shade(BP(),-.35);
+  const fit=(s,w,max,f0)=>{let f=f0;while(f>18){const L=wrapLines(g,s,`800 ${f}px ${BF}`,w,9);if(L.length<=max&&L.every(l=>measure(g,l,`800 ${f}px ${BF}`,1)<=w))return{f,L};f-=2}return{f,L:wrapLines(g,s,`800 ${f}px ${BF}`,w,max)}};
   rows.forEach((r,i)=>{const y=y0+i*(rh+gap);const pq=ease((t-.35-i*.12)/.45),pa=ease((t-.9-i*.22)/.35);const C=BL_COLORS[r.c]||BL_COLORS.blue;
     if(pq>0){g.save();g.globalAlpha=pq;if(FLb){g.fillStyle='#ffffff';g.fillRect(x0-60*(1-pq),y,qw,rh);g.fillStyle=BA();g.fillRect(x0-60*(1-pq),y,8,rh)}else{const gq=g.createLinearGradient(0,y,0,y+rh);gq.addColorStop(0,'#2a4596');gq.addColorStop(1,'#1b2f74');g.fillStyle=gq;g.fillRect(x0-60*(1-pq),y,qw,rh);g.fillStyle='rgba(255,255,255,.18)';g.fillRect(x0-60*(1-pq),y,qw,3)}
       const F=fit(String(r.q||'').toUpperCase(),qw-60,2,Math.min(44,Math.round(rh*.32)));const lh=F.f*1.12;F.L.forEach((l,n)=>text(g,l,x0-60*(1-pq)+qw/2,y+rh/2-(F.L.length-1)*lh/2+n*lh+F.f*.36,`800 ${F.f}px ${BF}`,FLb?bInk:'#ffffff','center','alphabetic',1));g.restore()}
