@@ -304,7 +304,7 @@ html,body{max-width:100%;overflow-x:hidden;overscroll-behavior-x:none}@supports 
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span><button id="chkDot" hidden style="padding:2px 10px;font-size:12px;border-color:#ffb21e;color:#ffb21e" title="Channel scenes on sample data. Click for the pre-show check."></button><button id="netHealth" hidden style="padding:2px 10px;font-size:12px;border-color:#ffb21e;color:#ffb21e" title="Data sources that have kept failing. Click for details."></button>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-27 · 495</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-27 · 496</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -6708,12 +6708,11 @@ function renderScores(g,sc,t){const T=TH(),FL=T.flat;thBg(g,sc);const lg=scLg(sc
     if(live){g.fillStyle='#e5322d';g.beginPath();g.arc(stx+7,cy+40,7,0,7);g.fill()}
     text(g,st,stx+(live?24:0),cy+48,`800 28px ${T.F}`,live?(FL?'#c62828':'#ff6b6b'):ink,'left','alphabetic',1.5);let ly=cy+80;
     if(gm.net){const nt2=gm.net.toUpperCase();let nf=19;while(nf>13&&measure(g,nt2,`700 ${nf}px ${T.F}`,1.5)>cx+cw-stx-14)nf--;text(g,nt2,stx,ly,`700 ${nf}px ${T.F}`,ink2,'left','alphabetic',1.5);ly+=28}
-    if(gm.state==='pre'&&gm.odds&&sc.scOdds!==false){const od=[gm.odds.d&&gm.odds.d.toUpperCase()==='EVEN'?tr('EVEN'):gm.odds.d?tr('FAV')+' '+gm.odds.d.toUpperCase():'',gm.odds.ou!=null?'O/U '+gm.odds.ou:''].filter(Boolean).join('  ·  ');let of=19;while(of>13&&measure(g,od,`800 ${of}px ${T.F}`,1)>cx+cw-stx-14)of--;text(g,od,stx,ly,`800 ${of}px ${T.F}`,ink,'left','alphabetic',1);ly+=26}
+    if(gm.state==='pre'&&gm.odds&&sc.scOdds!==false){const od=[gm.odds.d&&gm.odds.d.toUpperCase()==='EVEN'?tr('EVEN'):gm.odds.d?tr('FAV')+' '+gm.odds.d.toUpperCase():'',gm.odds.ou!=null?'O/U '+gm.odds.ou:''].filter(Boolean);/* Build 496: favorite and over/under on their own lines */for(const od1 of od){let of=19;while(of>13&&measure(g,od1,`800 ${of}px ${T.F}`,1)>cx+cw-stx-14)of--;text(g,od1,stx,ly,`800 ${of}px ${T.F}`,ink,'left','alphabetic',1);ly+=26}}
     if(live&&gm.dd){let df=19;const dd=gm.dd.toUpperCase();while(df>14&&measure(g,dd,`800 ${df}px ${T.F}`,1)>cw-(stx-cx)-20)df--;text(g,dd,stx,ly,`800 ${df}px ${T.F}`,gm.rz?(FL?'#c62828':'#ff6b6b'):ink,'left','alphabetic',1);ly+=26}
-    /* the weather goes under the status when it fits there, else on the bottom line after the bowl name */
-    const wx=gm.indoor?(gm.state==='post'?'':tr('INDOORS')):scWx(wxR,gm,obR),fy=cy+ch-16,f=`700 17px ${T.F}`,wcol=FL?'#1c64d1':'#8fd0ff';let wxIn=false;
-    if(wx&&ly<=cy+ch-12&&measure(g,wx,f,1.2)<=cx+cw-stx-14){text(g,wx,stx,ly,f,wcol,'left','alphabetic',1.2);wxIn=true}
-    /* bottom line: the weather when it doesn't fit under the status, shrinking to 13 px before it is cut */
+    /* Build 496: the weather (or INDOORS) always sits on the bottom line under the teams */
+    const wx=gm.indoor?(gm.state==='post'?'':tr('INDOORS')):scWx(wxR,gm,obR),fy=cy+ch-16,f=`700 17px ${T.F}`,wcol=FL?'#1c64d1':'#8fd0ff';const wxIn=false;
+    /* bottom line: shrinking to 13 px before it is cut */
     if(wx&&!wxIn){let wfs=17;while(wfs>13&&measure(g,wx,`700 ${wfs}px ${T.F}`,1.2)>sx-cx-54)wfs--;let wt=wx;while(wt.length>3&&measure(g,wt,`700 ${wfs}px ${T.F}`,1.2)>sx-cx-54)wt=wt.slice(0,-2).trim()+'…';text(g,wt,cx+34,fy,`700 ${wfs}px ${T.F}`,wcol,'left','alphabetic',1.2)}
     g.restore()});
   /* footer: source, update time, page */
