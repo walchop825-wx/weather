@@ -267,7 +267,7 @@ html,body{max-width:100%;overflow-x:hidden;overscroll-behavior-x:none}@supports 
   </section>
 
   <section class="col monitor" aria-label="Program monitor">
-    <div class="screen"><canvas id="program" width="1920" height="1080"></canvas><div class="safe" id="safe" hidden></div></div>
+    <div class="screen"><canvas id="program" width="1920" height="1080" style="touch-action:pan-x pan-y"></canvas><div class="safe" id="safe" hidden></div></div>
     <div class="tools" id="tools">
       <button data-tool="select" class="on" title="Select and drag (V)">Select</button>
       <span class="sep"></span>
@@ -304,7 +304,7 @@ html,body{max-width:100%;overflow-x:hidden;overscroll-behavior-x:none}@supports 
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span><button id="chkDot" hidden style="padding:2px 10px;font-size:12px;border-color:#ffb21e;color:#ffb21e" title="Channel scenes on sample data. Click for the pre-show check."></button><button id="netHealth" hidden style="padding:2px 10px;font-size:12px;border-color:#ffb21e;color:#ffb21e" title="Data sources that have kept failing. Click for details."></button>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-27 · 497</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-27 · 498</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -2086,7 +2086,7 @@ function drawSky(g,kind,x,y,w,h,t,i,lvl=2,temp=null,vi=null){let pk=kind;if(kind
     const f=`800 ${Math.round(Math.min(22,w*.1))}px ${FF}`,tw=measure(g,temp[0],f)+24,th=Math.min(36,h*.13);g.fillStyle=hot?(k===2?'#d6281f':'#f07a12'):(k===2?'#5b2bd6':'#1c7fd6');g.fillRect(x+10,y+h-th-10,tw,th);text(g,temp[0],x+10+tw/2,y+h-10-th*.28,f,'#ffffff','center')}
   g.restore()}
 const flatDesc=day=>{const s=day.desc?String(day.desc):+day.code===0?'Sunny':+day.code===1?'Mostly Sunny':String(WMO[day.code]||'');return s.toLowerCase().replace(/(^|[\s/(-])([a-z])/g,(m,a,c)=>a+c.toUpperCase())};
-function flatTitleBar(g,title,sub,t){const p=ease(t/.5);if(p<=0)return;const x=60,y=34,w=W-120,h=112;g.save();g.globalAlpha=p;g.fillStyle='#ffffff';g.fillRect(x,y,w*p,h);
+function flatTitleBar(g,title,sub,t){const p=ease(t/.5);if(p<=0)return;const x=60,y=34,w=W-120,h=112;g.save();g.globalAlpha=p;g.fillStyle='#ffffff';g.fillRect(x,y,w*p,h);/* Build 498: the bar's words show only where the white has reached, so the subtitle (HARRISBURG) no longer shows on the background before the bar gets there */g.beginPath();g.rect(x,y,w*p,h);g.clip();
   const lg=brandLogo();let tx=x+60;if(lg){const lh=78,lw=Math.min(300,lg.naturalWidth/lg.naturalHeight*lh);try{g.drawImage(lg,x+40,y+(h-lh)/2,lw,lh)}catch(e){}tx=x+40+lw+60}
 
   const BI=barInfo,ink=shade(BP(),-.35),ink2=shade(BP(),.1);let sf=30,subU=sub?sub.toUpperCase():'';const tMin=Math.min(measure(g,title.toUpperCase(),`800 52px ${FF}`),w*.5);
@@ -7947,6 +7947,12 @@ cv.addEventListener('pointermove',e=>{if(e.pointerType!=='touch'||!touchPts.has(
   const dx=I.m[0]-pinch.m0[0],dy=I.m[1]-pinch.m0[1];if(dx||dy)v=clampView({lon:v.lon-dx/W*lonSpanOf(v),lat:v.lat+dy/H*v.latSpan,latSpan:v.latSpan});setPending(sc,v)},{capture:true});
 const endTouch=e=>{if(e.pointerType!=='touch')return;touchPts.delete(e.pointerId);if(pinch){e.stopImmediatePropagation();if(touchPts.size<2){pinch=null;dragging=null;cv.style.cursor=''}}};
 cv.addEventListener('pointerup',endTouch,{capture:true});cv.addEventListener('pointercancel',endTouch,{capture:true});
+/* Build 498: Safari's own pinch. On iPhone and iPad it zoomed the page under the studio's pinch, so finger positions were read against a moving page and the map jumped far past the preview (the canvas now allows only panning, touch-action pan-x pan-y, and these events are stopped). On a Mac, Safari sends trackpad pinches only as gesture events, never as wheel events, so the map ignored them and the page zoomed instead; with no fingers on the screen the pinch now zooms the map at the pointer. */
+let macPinch=null;
+cv.addEventListener('gesturestart',e=>{e.preventDefault();const sc=scene();if(touchPts.size||!canPan(sc)||(playing&&clickMode())){macPinch=null;return}const R=cv.getBoundingClientRect(),x=e.clientX!=null?e.clientX:R.left+R.width/2,y=e.clientY!=null?e.clientY:R.top+R.height/2;
+  macPinch={id:sc.id,v0:pendingView&&pendingView.id===sc.id?pendingView.view:getView(sc),p:splitPt(sc,[(x-R.left)/R.width*W,(y-R.top)/R.height*H])}},{passive:false});
+cv.addEventListener('gesturechange',e=>{e.preventDefault();if(!macPinch||touchPts.size)return;const sc=scene();if(!sc||sc.id!==macPinch.id){macPinch=null;return}setPending(sc,zoomAt(macPinch.v0,macPinch.p[0],macPinch.p[1],clamp(1/(e.scale||1),.15,8)))},{passive:false});
+cv.addEventListener('gestureend',e=>{e.preventDefault();macPinch=null},{passive:false});
 let ptrPane=-1;
 cv.addEventListener('pointerdown',e=>{
   let p=toCanvas(e);const sc=scene();if(playing&&clickMode()){takeNext();return}if(stepRunning()&&(playing||tool==='select')){advanceStep();return}cv.setPointerCapture(e.pointerId);if(trans)return;
@@ -8013,7 +8019,7 @@ const endPtr=(e)=>{const sc=scene();if(dragging&&dragging.kind==='bpan'){const d
     const P2=sceneProj(sc);const lon=P2.lon(d.a[0]),lat=P2.lat(d.a[1]),lon2=P2.lon(d.b[0]),lat2=P2.lat(d.b[1]);const ex=(lon2-lon)*Math.cos(lat*Math.PI/180),ny=lat2-lat;
     const dir=(Math.atan2(ex,ny)*180/Math.PI+360)%360;sc.tracks=sc.tracks||[];sc.tracks.push({id:uid(),lon,lat,dir:Math.round(dir),mph:+(window._trackMph||30),t0:Date.now(),mins:sc.trackMins||60});save();renderInspector();queueThumbs();return}
   if(dragging){save();queueThumbs()}draft=null;dragging=null};
-cv.addEventListener('wheel',e=>{const sc=scene();if(!canPan(sc)||(playing&&clickMode()))return;e.preventDefault();const p=splitPt(sc,toCanvas(e));const v=pendingView&&pendingView.id===sc.id?pendingView.view:getView(sc);setPending(sc,zoomAt(v,p[0],p[1],Math.exp(clamp(e.deltaY,-120,120)*.0025)))},{passive:false});
+cv.addEventListener('wheel',e=>{const sc=scene();if(!canPan(sc)||(playing&&clickMode()))return;e.preventDefault();const p=splitPt(sc,toCanvas(e));const v=pendingView&&pendingView.id===sc.id?pendingView.view:getView(sc);/* a trackpad pinch in Chrome and Edge arrives as a wheel with ctrlKey and small steps, so it gets a stronger factor */setPending(sc,zoomAt(v,p[0],p[1],Math.exp(clamp(e.deltaY,-120,120)*(e.ctrlKey?.01:.0025))))},{passive:false});
 cv.addEventListener('pointerup',endPtr);cv.addEventListener('pointercancel',endPtr);
 cv.addEventListener('dblclick',e=>{const sc=scene();if(sc.type!=='temps'||tool!=='select')return;const p=toCanvas(e);const h=hits.labels.find(h=>inside(p,h));if(h){sc.cityList=mapCities(sc).filter(x=>x!==h.k);save();renderInspector();queueThumbs()}});
 function deleteSel(){const sc=scene();if(!sel)return;if(sel.kind==='mlabel')sc.labels.splice(sel.i,1);if(sel.kind==='band')sc.bands.splice(sel.i,1);if(sel.kind==='total')sc.totals.splice(sel.i,1);if(sel.kind==='center')(sc.centers||[]).splice(sel.i,1);if(sel.kind==='front')(sc.fronts||[]).splice(sel.i,1);sel=null;save();renderInspector();queueThumbs()}
