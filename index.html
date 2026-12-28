@@ -304,7 +304,7 @@ html,body{max-width:100%;overflow-x:hidden;overscroll-behavior-x:none}@supports 
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span><button id="chkDot" hidden style="padding:2px 10px;font-size:12px;border-color:#ffb21e;color:#ffb21e" title="Channel scenes on sample data. Click for the pre-show check."></button><button id="netHealth" hidden style="padding:2px 10px;font-size:12px;border-color:#ffb21e;color:#ffb21e" title="Data sources that have kept failing. Click for details."></button>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-28 · 501</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-28 · 502</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -1175,12 +1175,14 @@ function sampleAlerts(){return[
   ...['MN','WI','MI'].map((st,i)=>({id:'s-wsw'+i,event:'Winter Storm Warning',area:st,states:[st],expires:new Date(Date.now()+20*3600e3),sample:true})),
   ...['CA','CA'].map((st,i)=>({id:'s-rfw'+i,event:'Red Flag Warning',area:st,states:[st],expires:new Date(Date.now()+12*3600e3),sample:true})),
   ...['CO','WY','MT','NE'].map((st,i)=>({id:'s-hww'+i,event:'High Wind Warning',area:st,states:[st],expires:new Date(Date.now()+9*3600e3),sample:true}))]}
+/* Build 502: an alert NWS has canceled, replaced, or let expire stays in the active feed for a while as a closing notice ("The Winter Storm Watch has been replaced"), so it showed as in effect. Drop it when the message is a cancel, NWS names what replaced it, or every VTEC code on it ends the event (CAN canceled, EXP expired, UPG replaced by a new product). */
+function alertGone(p){if(!p)return false;if(p.messageType==='Cancel')return true;if(Array.isArray(p.replacedBy)&&p.replacedBy.length)return true;const V=(p.parameters&&p.parameters.VTEC)||[];if(V.length&&V.every(v=>/^\/[OTEX]\.(CAN|EXP|UPG)\./.test(String(v))))return true;return false}
 async function loadAlerts(){
   if(!show.scenes.some(s=>s.type==='radar'||s.type==='extremes'||s.type==='briefing'))return;alerts.status='loading';
   const national=show.scenes.some(s=>(s.type==='radar'&&s.region==='us')||s.type==='extremes');
   const areaSt=new Set('PA,NY,NJ,DE,MD,DC,VA,WV,OH,CT,RI,MA,VT,NH,ME'.split(','));show.scenes.forEach(s=>{if(!['radar','extremes','briefing'].includes(s.type))return;const R=REGIONS[s.region];if(R&&R.focus)R.focus.forEach(x=>areaSt.add(x));if(s.region==='ak')areaSt.add('AK');if(s.region==='hi')areaSt.add('HI');if(R===REGIONS.fl||R===REGIONS.sfl){areaSt.add('FL');areaSt.add('GA')}const Z=zoneStates(s.region);if(Z)Z.forEach(x=>areaSt.add(x))});
   try{const j=await fetchJSON(national?'https://api.weather.gov/alerts/active?status=actual':'https://api.weather.gov/alerts/active?area='+[...areaSt].join(','),20000);const list=[];
-    for(const f of j.features||[]){const p=f.properties||{};if(p.status&&p.status!=='Actual')continue;if(!p.event||ALERT_SKIP.test(p.event))continue;
+    for(const f of j.features||[]){const p=f.properties||{};if(p.status&&p.status!=='Actual')continue;if(!p.event||ALERT_SKIP.test(p.event))continue;if(alertGone(p))continue;
       list.push({id:p.id||f.id,sender:p.senderName||'',desc:(p.description||'')+(p.instruction?'\n\nPRECAUTIONARY/PREPAREDNESS ACTIONS...\n\n'+p.instruction:''),params:p.parameters||{},event:p.event,rings:geomRings(f.geometry),zones:p.affectedZones||[],states:[...new Set(((p.geocode&&p.geocode.UGC)||[]).map(u=>u.slice(0,2)))],same:(p.geocode&&p.geocode.SAME)||[],area:p.areaDesc||'',onset:new Date(p.onset||p.effective||Date.now()),issued:new Date(p.sent||p.effective||Date.now()),expires:new Date(p.ends||p.expires),headline:p.headline||''})}
     alerts.list=list.concat(alerts.list.filter(a=>a.test&&a.expires>Date.now()));alerts.status='ok';alerts.sample=false;alerts.at=new Date();checkBreaking();
     attachZones();queueZones();
