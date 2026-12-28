@@ -304,7 +304,7 @@ html,body{max-width:100%;overflow-x:hidden;overscroll-behavior-x:none}@supports 
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span><button id="chkDot" hidden style="padding:2px 10px;font-size:12px;border-color:#ffb21e;color:#ffb21e" title="Channel scenes on sample data. Click for the pre-show check."></button><button id="netHealth" hidden style="padding:2px 10px;font-size:12px;border-color:#ffb21e;color:#ffb21e" title="Data sources that have kept failing. Click for details."></button>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-27 · 493</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-27 · 494</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -6680,7 +6680,10 @@ function renderScores(g,sc,t){const T=TH(),FL=T.flat;thBg(g,sc);const lg=scLg(sc
   const cw=cols===1?Math.min(1200,w):(w-gap)/2,cx0=cols===1?(W-cw)/2:x,anyRk=L.some(g2=>g2.tm.some(m=>m.rk)),ink=T.ink,ink2=T.ink2,dim=FL?'rgba(20,40,90,.42)':'rgba(255,255,255,.45)';
   L.forEach((gm,i)=>{const c=cols===1?0:i%2,r=cols===1?i:Math.floor(i/2),cx=cx0+c*(cw+gap),cy=top+r*(ch+gap),q=ease((pt-.1-i*.05)/.4);if(q<=0)return;g.save();g.globalAlpha=q;g.translate(0,(1-q)*16);
     thCard(g,cx,cy,cw,ch);if(gm.fav){g.fillStyle='#ffb21e';g.fillRect(cx,cy,cw,5);g.fillRect(cx,cy+ch-5,cw,5)}
-    const live=gm.state==='in',fin=gm.state==='post',sx=cx+cw-262,rh=ch>=160?54:46,r0=cy+(ch-rh*2)/2-10+rh*.72;
+    const live=gm.state==='in',fin=gm.state==='post',sx=cx+cw-262,nt=(gm.note||'').toUpperCase();
+    /* Build 494: a bowl or playoff name sits on its own line at the top of the card, and the team rows move down a little, so the bottom line is the weather's alone */
+    const rh=nt?Math.round(ch*.31):ch>=160?54:46,r0=nt?cy+Math.round(ch*.44):cy+(ch-rh*2)/2-10+rh*.72;
+    if(nt){let bf=17;while(bf>13&&measure(g,nt,`700 ${bf}px ${T.F}`,1.2)>sx-cx-54)bf--;let tl=nt;while(tl.length>3&&measure(g,tl,`700 ${bf}px ${T.F}`,1.2)>sx-cx-54)tl=tl.slice(0,-2).trim()+'…';text(g,tl,cx+34,cy+30,`700 ${bf}px ${T.F}`,ink2,'left','alphabetic',1.2)}
     gm.tm.forEach((m,k)=>{const yy=r0+k*rh,bar=lum(m.col.slice(1).match(/../g).map(v=>parseInt(v,16)))<.08&&!FL?m.alt:m.col;g.fillStyle=bar;g.fillRect(cx,yy-rh*.72+4,12,rh-6);
       const lose=fin&&gm.tm.some(o=>o.win)&&!m.win,col=lose?dim:ink;let nx=cx+34;if(anyRk){if(m.rk)text(g,String(m.rk),nx+22,yy,`800 20px ${T.F}`,ink2,'right');nx+=36}
       let nf=34;const nm=m.nm.toUpperCase();while(nf>22&&measure(g,nm,`800 ${nf}px ${T.F}`,1)>sx-nx-170)nf-=2;text(g,nm,nx,yy,`800 ${nf}px ${T.F}`,col,'left','alphabetic',1);let ex=nx+measure(g,nm,`800 ${nf}px ${T.F}`,1)+14;
@@ -6695,12 +6698,10 @@ function renderScores(g,sc,t){const T=TH(),FL=T.flat;thBg(g,sc);const lg=scLg(sc
     if(gm.state==='pre'&&gm.odds&&sc.scOdds!==false){const od=[gm.odds.d&&gm.odds.d.toUpperCase()==='EVEN'?tr('EVEN'):gm.odds.d?tr('FAV')+' '+gm.odds.d.toUpperCase():'',gm.odds.ou!=null?'O/U '+gm.odds.ou:''].filter(Boolean).join('  ·  ');let of=19;while(of>13&&measure(g,od,`800 ${of}px ${T.F}`,1)>cx+cw-stx-14)of--;text(g,od,stx,ly,`800 ${of}px ${T.F}`,ink,'left','alphabetic',1);ly+=26}
     if(live&&gm.dd){let df=19;const dd=gm.dd.toUpperCase();while(df>14&&measure(g,dd,`800 ${df}px ${T.F}`,1)>cw-(stx-cx)-20)df--;text(g,dd,stx,ly,`800 ${df}px ${T.F}`,gm.rz?(FL?'#c62828':'#ff6b6b'):ink,'left','alphabetic',1);ly+=26}
     /* the weather goes under the status when it fits there, else on the bottom line after the bowl name */
-    const wx=gm.indoor?(gm.state==='post'?'':tr('INDOORS')):scWx(wxR,gm,obR),nt=(gm.note||'').toUpperCase(),fy=cy+ch-16,f=`700 17px ${T.F}`,wcol=FL?'#1c64d1':'#8fd0ff';let wxIn=false;
+    const wx=gm.indoor?(gm.state==='post'?'':tr('INDOORS')):scWx(wxR,gm,obR),fy=cy+ch-16,f=`700 17px ${T.F}`,wcol=FL?'#1c64d1':'#8fd0ff';let wxIn=false;
     if(wx&&ly<=cy+ch-12&&measure(g,wx,f,1.2)<=cx+cw-stx-14){text(g,wx,stx,ly,f,wcol,'left','alphabetic',1.2);wxIn=true}
-    /* bottom line: the bowl name on the left, the weather on the right; the weather steps down a size, then the bowl name gives way (the weather matters more here) */
-    let wf=f;if(wx&&!wxIn&&nt&&sx-cx-60-measure(g,wx,wf,1.2)-30<140)wf=`700 15px ${T.F}`;const wwid=wx&&!wxIn?measure(g,wx,wf,1.2)+30:0;
-    if(nt&&sx-cx-60-wwid>=140){let left=nt;while(left.length>3&&measure(g,left,f,1.2)>sx-cx-60-wwid)left=left.slice(0,-2).trim()+'…';text(g,left,cx+34,fy,f,ink2,'left','alphabetic',1.2)}
-    if(wx&&!wxIn)text(g,wx,sx-20,fy,wf,wcol,'right','alphabetic',1.2);
+    /* bottom line: the weather when it doesn't fit under the status, shrinking to 13 px before it is cut */
+    if(wx&&!wxIn){let wfs=17;while(wfs>13&&measure(g,wx,`700 ${wfs}px ${T.F}`,1.2)>sx-cx-54)wfs--;let wt=wx;while(wt.length>3&&measure(g,wt,`700 ${wfs}px ${T.F}`,1.2)>sx-cx-54)wt=wt.slice(0,-2).trim()+'…';text(g,wt,cx+34,fy,`700 ${wfs}px ${T.F}`,wcol,'left','alphabetic',1.2)}
     g.restore()});
   /* footer: source, update time, page */
   {const R=V.R,parts=[sample?'SAMPLE SCORES · ESPN FEED DID NOT LOAD':'SCORES FROM ESPN'];if(R.at&&!sample)parts.push('UPDATED '+new Date(R.at).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}));if(sc.scWx!==false)parts.push(games.some(g2=>g2.state==='in'&&!g2.indoor)?'WEATHER: NWS AND OPEN-METEO':'WEATHER: OPEN-METEO');if(pages>1)parts.push('PAGE '+(pi+1)+' OF '+pages);
