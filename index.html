@@ -304,7 +304,7 @@ html,body{max-width:100%;overflow-x:hidden;overscroll-behavior-x:none}@supports 
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span><button id="chkDot" hidden style="padding:2px 10px;font-size:12px;border-color:#ffb21e;color:#ffb21e" title="Channel scenes on sample data. Click for the pre-show check."></button><button id="netHealth" hidden style="padding:2px 10px;font-size:12px;border-color:#ffb21e;color:#ffb21e" title="Data sources that have kept failing. Click for details."></button>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-27 · 499</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-28 · 500</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -2454,9 +2454,17 @@ function renderForecastFlat(g,sc,t){g.drawImage(contourBg(),0,0,W,H);const d=f7D
     const hiY=three?ly+150:ly+188;const cu=ease((t-.5-i*.07)/.7),cnt=v=>v==null?'--':String(Math.round(v*cu+(v-12)*(1-cu)));text(g,cnt(day.hi)+(day.hi!=null?deg:''),x+cw/2+(deg?10:0),hiY,`800 ${three?110:104}px ${FF}`,navy,'center');text(g,cnt(day.lo)+(day.lo!=null?deg:''),x+cw/2+(deg?5:0),hiY+(three?62:68),`600 ${three?52:50}px ${FF}`,blue,'center');
     g.restore()});
   if(avg){const N=clNormal(sc.city,new Date());if(N){const q=ease((t-1)/.5);g.save();g.globalAlpha=q;const s2='AVERAGE:   '+N.lo+'°/'+N.hi+'°';text(g,s2,W/2,y0+hh+ph+bnd+lowH+62,`700 38px ${FF}`,'#ffffff','center','alphabetic',1);g.restore()}}
-  flatTitleBar(g,sc.title||(three?'3 Day Forecast':n===5?'5 Day Forecast':'7 Day Forecast'),sc.sub||(CITIES[sc.city]?CITIES[sc.city][0]:''),t)}
+  flatTitleBar(g,sc.title||(three?'3 Day Forecast':n===5?'5 Day Forecast':'7 Day Forecast'),sc.sub||(CITIES[sc.city]?CITIES[sc.city][0]:''),F7R.tt??t)}
 
-function renderForecast(g,sc,t){if(flatLook())return renderForecastFlat(g,sc,t);
+/* Build 500: the 7-day waits for its real forecast. On a fresh load it drew sample numbers, then the saved model forecast, then the NWS forecast, then new wording once the hourly data came in, so the pictures and words changed several times in the first seconds. It now shows LOADING FORECAST until the data it will settle on is in: live data (not sample), the NWS forecast when NWS is the source (or its failure), and the city's hourly forecast. It gives up waiting 25 s after the page opens. Once a city's 7-day is ready it stays ready, and the cards animate in from that moment. */
+const F7R={ok:{},off:new WeakMap()};
+function f7Ready(sc){if(sc.mode==='custom'&&sc.custom)return true;const k=sc.city;if(F7R.ok[k])return true;let r=performance.now()>25000;
+  if(!r){r=data.source!=='sample'&&!(show.settings.forecastSource==='nws'&&!nws.fc[k]&&!(nws.fcErr&&nws.fcErr[k]));if(r){const D=evLoad(k);if(D&&D.status==='loading'&&!D.h)r=false}}
+  if(r)F7R.ok[k]=true;return r}
+function renderForecast(g,sc,t){
+  if(!f7Ready(sc)){getDaily(sc.city);/* still read the forecast, so the pre-show check sees a 7-day waiting on sample data */if(flatLook()){g.drawImage(contourBg(),0,0,W,H);const nd=sc.ndays==='3'?3:sc.ndays==='5'?5:7;flatTitleBar(g,sc.title||(nd===3?'3 Day Forecast':nd===5?'5 Day Forecast':'7 Day Forecast'),sc.sub||(CITIES[sc.city]?CITIES[sc.city][0]:''),t)}else{blurBg(g,regionFor(sc.city));drawHeader(g,sc.title||DEF_TITLES.forecast7,sc.sub||CITIES[sc.city][0],t)}if(t>.5)centerMsg(g,'LOADING FORECAST');F7R.off.set(sc,t);return}
+  /* the title bar keeps the scene's own time, so it doesn't animate in a second time; only the cards start over */F7R.tt=t;const off=F7R.off.get(sc);if(off!=null){if(t<off)F7R.off.delete(sc);else t=t-off+.35}
+  if(flatLook()){try{return renderForecastFlat(g,sc,t)}finally{F7R.tt=null}}
   blurBg(g,regionFor(sc.city));const d=f7Days(sc);const n=7,x0=80,gap=16,cw=(W-160-gap*(n-1))/n,anyHol=sc.holidays!==false&&d.slice(0,n).some(dd=>{const h=dd.date&&holidayOn(dd.date,sc);return h&&h.icon}),y0=anyHol?214:250,ch=anyHol?586:600,Y=(a,b)=>anyHol?b:a;
   d.slice(0,n).forEach((day,i)=>{const p=ease((t-.4-i*.08)/.5);if(p<=0)return;const x=x0+i*(cw+gap),y=y0+60*(1-p);
     const AI=dayAlertInfo(day.date,sc.city),AD=!!AI,ACOL=AI?lvlCol(AI.lvl):ADRED,HOL=sc.holidays!==false&&day.date?holidayOn(day.date,sc):null;g.save();g.globalAlpha=p;glass(g,x,y,cw,ch,14);if(AD){g.save();g.strokeStyle=ACOL;g.lineWidth=5;g.shadowColor=ACOL;g.shadowBlur=18;rr(g,x,y,cw,ch,14);g.stroke();g.restore()}
@@ -2476,7 +2484,7 @@ function renderForecast(g,sc,t){if(flatLook())return renderForecastFlat(g,sc,t);
     if(sc.conf!==false&&sc.mode!=='custom'){const lv=confFor(sc.city,day.date);if(lv!=null){const L=CONF_L[lv];let f=15;while(f>10&&measure(g,L[0],`800 ${f}px ${FD}`,1.5)>cw-20)f--;g.fillStyle=L[1];g.beginPath();g.arc(x+cw/2-measure(g,L[0],`800 ${f}px ${FD}`,1.5)/2-10,y+ch-11,4.5,0,7);g.fill();text(g,L[0],x+cw/2+6,y+ch-6,`800 ${f}px ${FD}`,L[1],'center','alphabetic',1.5)}}
     g.restore();
   });
-  drawHeader(g,sc.title||DEF_TITLES.forecast7,sc.sub||CITIES[sc.city][0],t);
+  drawHeader(g,sc.title||DEF_TITLES.forecast7,sc.sub||CITIES[sc.city][0],F7R.tt??t);F7R.tt=null;
 }
 
 /* Precipitation timing from Open-Meteo's 15-minute forecast */
