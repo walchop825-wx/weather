@@ -304,7 +304,7 @@ html,body{max-width:100%;overflow-x:hidden;overscroll-behavior-x:none}@supports 
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span><button id="chkDot" hidden style="padding:2px 10px;font-size:12px;border-color:#ffb21e;color:#ffb21e" title="Channel scenes on sample data. Click for the pre-show check."></button><button id="netHealth" hidden style="padding:2px 10px;font-size:12px;border-color:#ffb21e;color:#ffb21e" title="Data sources that have kept failing. Click for details."></button>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-27 · 494</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-27 · 495</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -4175,7 +4175,7 @@ function closAutoUI(st){const D=closLoad(),S=D.sources||{},nm={wgal:'WGAL',abc27
 function renderClosings(g,sc,t){blurBg(g,sc.region||'pa');const L=closingsList();
   /* a list where any name and status can't share one line (long reasons like "Thursday, 12/17, due to water pipe break") uses two-line rows: name, then status */
   const T0=TH(),FF0=T0.flat?T0.F:FD,w0=W-240,two=L.some(it=>measure(g,String(it[0]).toUpperCase(),`800 34px ${FF0}`,1)+measure(g,String(it[1]).toUpperCase(),`800 30px ${FF0}`,2)+60>w0-60);
-  const per=two?6:8,pages=Math.max(1,Math.ceil(L.length/per));const pg=Math.floor(Math.max(0,t-.3)/(+sc.pageSecs||5))%pages;const items=L.slice(pg*per,pg*per+per);
+  const per=two?6:8,pages=Math.max(1,Math.ceil(L.length/per));const ps=+sc.pageSecs||5,pg=Math.floor(Math.max(0,t-.3)/ps)%pages;PAGES={n:pages,k:pg,t:j=>j*ps+.3+Math.min(ps-.6,2.5)};const items=L.slice(pg*per,pg*per+per);
   if(!L.length){centerMsg(g,'NO CLOSINGS OR DELAYS REPORTED');drawHeader(g,sc.title||DEF_TITLES.closings,sc.sub||autoSub(sc),t);return}
   const x0=120,y0=flatLook()?hudY()+44:250,rh=two?112:78,w=W-240;const lt=pages>1?(t-.3)%(+sc.pageSecs||5):t-.3;
   items.forEach((it,i)=>{const p=ease((lt-i*.05)/.4);if(p<=0)return;const y=y0+i*rh;g.save();g.globalAlpha=p;const T=TH();if(T.flat){g.translate(40*(1-p),0);thCard(g,x0,y,w,rh-12);g.translate(-40*(1-p),0)}else{g.fillStyle=i%2?'rgba(14,30,66,.9)':'rgba(22,44,92,.92)';rr(g,x0+40*(1-p),y,w,rh-8,8);g.fill()}
@@ -5669,22 +5669,35 @@ function composeSquare(src,out){const g=out.getContext('2d');const S=1080;const 
   const fy=212,fh=S*9/16;g.save();g.shadowColor='rgba(0,0,0,.6)';g.shadowBlur=30;g.drawImage(src,0,fy,S,fh);g.restore();
   let y=fy+fh+70;verticalInfo(sc).slice(0,3).forEach((l,i)=>{if(y>S-80)return;let ff=i?40:48;while(measure(g,l,`${i?600:800} ${ff}px ${FD}`,1)>S-112&&ff>24)ff-=2;text(g,l,56,y,`${i?600:800} ${ff}px ${FD}`,i?'#e7ecf6':'#ffffff','left','alphabetic',1);y+=i?54:62});
   g.fillStyle='rgba(255,255,255,.12)';g.fillRect(56,S-62,S-112,2);text(g,{quake:'DATA: USGS',aurora:'DATA: NOAA SWPC',smoke:'DATA: NOAA SMOKE FORECAST'}[sc.type]||(data.source==='sample'?'SAMPLE DATA':'DATA: NWS · OPEN-METEO · IEM'),56,S-22,`600 24px ${FD}`,'#7f93b8','left','alphabetic',2)}
-function frameNow(){const src=document.createElement('canvas');src.width=W;src.height=H;const sg=src.getContext('2d');renderScene(sg,scene(),99,{});drawChrome(sg,performance.now()/1000);return src}
+/* Build 495: pictures are the scene as it is on screen. It had drawn every scene at 99 s, so a paged scene always gave the same page (the scoreboard's page 5 of 6). Paged scenes set PAGES while drawing ({n, k: page on screen, t(j): a settled time on page j}); a scene still animating in (under 4 s) is drawn at 4 s. */
+let PAGES=null;
+function frameAt(t){const src=document.createElement('canvas');src.width=W;src.height=H;const sg=src.getContext('2d');PAGES=null;renderScene(sg,scene(),t,{});const P=PAGES;PAGES=null;drawChrome(sg,performance.now()/1000);return{c:src,P}}
+function frameNow(){const t=performance.now()/1000-sceneStart;let r=frameAt(Math.max(4,t));if(r.P&&r.P.n>1){const tt=r.P.t(r.P.k);if(Math.abs(tt-t)>.01)r=frameAt(tt)}return r.c}
+function scenePages(){return frameAt(Math.max(4,performance.now()/1000-sceneStart)).P}
+function framesAll(){const P=scenePages();if(!P||P.n<2)return[frameNow()];const out=[];for(let j=0;j<P.n;j++)out.push(frameAt(P.t(j)).c);return out}
 function saveCanvas(c,name){return new Promise(res=>{try{c.toBlob(b=>{if(b)saveFile(b,name);res(!!b)},'image/png')}catch(e){toast('This frame cannot be exported because an outside image blocked it.');res(false)}})}
 async function exportSquare(){const src=frameNow(),out=document.createElement('canvas');out.width=out.height=1080;composeSquare(src,out);await saveCanvas(out,`${slug(sceneTitle(scene()))}-square.png`)}
 async function exportSocial(){const src=frameNow(),n=slug(sceneTitle(scene()));const sq=document.createElement('canvas');sq.width=sq.height=1080;composeSquare(src,sq);const vt=document.createElement('canvas');vt.width=1080;vt.height=1920;composeVertical(src,vt);
   if(!await saveCanvas(src,n+'-16x9.png'))return;await new Promise(r=>setTimeout(r,400));await saveCanvas(sq,n+'-square.png');await new Promise(r=>setTimeout(r,400));await saveCanvas(vt,n+'-vertical.png');toast('Social pack saved: 16:9 for TV and YouTube, square for Facebook and Instagram, vertical for Stories, Reels, and TikTok. Your browser may ask to allow several downloads.')}
-async function exportVertical(){const src=document.createElement('canvas');src.width=W;src.height=H;const sg=src.getContext('2d');renderScene(sg,scene(),99,{});drawChrome(sg,performance.now()/1000);
+async function exportVertical(){const src=frameNow();
   const out=document.createElement('canvas');out.width=1080;out.height=1920;composeVertical(src,out);try{out.toBlob(b=>{if(b)saveFile(b,`${slug(sceneTitle(scene()))}-vertical.png`)},'image/png')}catch(e){toast('This frame cannot be exported because an outside image blocked it.')}}
 
 /* Build 480: one scene as a picture for the phone. sharePic() opens the share sheet (Save Image puts it in Photos on iPhone and iPad; Add to Photos on a Mac); the picture is made right away (toDataURL, not toBlob), since Safari only opens the sheet straight from the tap. copyPic() puts it on the clipboard. Both read the Picture shape menu. */
-function picCanvas(shape){const src=frameNow();if(shape!=='v'&&shape!=='s')return src;const out=document.createElement('canvas');out.width=1080;out.height=shape==='s'?1080:1920;(shape==='s'?composeSquare:composeVertical)(src,out);return out}
-function picName(shape){return slug(sceneTitle(scene()))+(shape==='v'?'-vertical':shape==='s'?'-square':'')+'.png'}
+function picCanvas(shape,src0){const src=src0||frameNow();if(shape!=='v'&&shape!=='s')return src;const out=document.createElement('canvas');out.width=1080;out.height=shape==='s'?1080:1920;(shape==='s'?composeSquare:composeVertical)(src,out);return out}
+function picName(shape,pg){return slug(sceneTitle(scene()))+(pg?'-page-'+pg[0]+'-of-'+pg[1]:'')+(shape==='v'?'-vertical':shape==='s'?'-square':'')+'.png'}
 function canvasBlobNow(c){const u=c.toDataURL('image/png'),bin=atob(u.slice(u.indexOf(',')+1)),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return new Blob([a],{type:'image/png'})}
-async function sharePic(){const shape=$('#picShape').value,name=picName(shape);let b;try{b=canvasBlobNow(picCanvas(shape))}catch(e){toast('This scene cannot be saved as a picture because an outside image blocked it.');return}
-  const f=typeof File==='function'?new File([b],name,{type:'image/png'}):null;
-  if(f&&navigator.canShare&&navigator.share){let ok=false;try{ok=navigator.canShare({files:[f]})}catch(e){}if(ok){try{await navigator.share({files:[f],title:sceneTitle(scene())});return}catch(e){if(e&&e.name==='AbortError')return}}}
-  if(await saveFile(b,name))toast('This browser has no share sheet here, so the picture was saved as a file: '+name)}
+/* Build 495: a scene with pages asks first: This page or All N pages. All puts every page in one share sheet (Save N Images on iPhone and iPad); with no share sheet the pages download as files. The pictures are drawn inside the button's tap, since Safari opens the sheet only straight from a tap. */
+function sharePic(){const P=scenePages();if(!P||P.n<2){shareFiles(false);return}
+  let d=$('#pgPick');if(!d){d=document.createElement('div');d.id='pgPick';d.className='obsdlg';document.body.appendChild(d)}
+  d.innerHTML=`<div class="obsbox" style="max-width:420px"><b>This scene has ${P.n} pages</b><p class="note" style="margin:6px 0 12px">Save the page on screen now (page ${P.k+1}), or every page as its own picture.</p><div class="grp"><button id="pgOne">This page</button><button id="pgAll" class="primary">All ${P.n} pages</button><button id="pgNo">Cancel</button></div></div>`;d.hidden=false;
+  const close=()=>{d.hidden=true};$('#pgNo').onclick=close;d.onclick=e=>{if(e.target===d)close()};
+  $('#pgOne').onclick=()=>{close();shareFiles(false)};$('#pgAll').onclick=()=>{close();shareFiles(true)}}
+async function shareFiles(all){const shape=$('#picShape').value;let fr;try{fr=all?framesAll():[frameNow()]}catch(e){toast('Could not draw this scene.');return}
+  const n=fr.length;let files=[];try{files=fr.map((c,j)=>{const nm=picName(shape,n>1?[j+1,n]:null);return{nm,b:canvasBlobNow(picCanvas(shape,c))}})}catch(e){toast('This scene cannot be saved as a picture because an outside image blocked it.');return}
+  const F=typeof File==='function'?files.map(x=>new File([x.b],x.nm,{type:'image/png'})):null;
+  if(F&&navigator.canShare&&navigator.share){let ok=false;try{ok=navigator.canShare({files:F})}catch(e){}if(ok){try{await navigator.share({files:F,title:sceneTitle(scene())});return}catch(e){if(e&&e.name==='AbortError')return}}}
+  let saved=0;for(const x of files){if(await saveFile(x.b,x.nm))saved++;if(n>1)await new Promise(r=>setTimeout(r,350))}
+  if(saved)toast(n>1?`This browser has no share sheet here, so the ${saved} pages were saved as files. Your browser may ask to allow several downloads.`:'This browser has no share sheet here, so the picture was saved as a file: '+files[0].nm)}
 async function copyPic(){const shape=$('#picShape').value;if(!navigator.clipboard||!navigator.clipboard.write||typeof ClipboardItem!=='function'){toast('Copying pictures is not available in this browser. Use Save to Photos or share instead.');return}
   let c;try{c=picCanvas(shape)}catch(e){toast('Could not draw this scene.');return}
   try{await navigator.clipboard.write([new ClipboardItem({'image/png':new Promise((res,rej)=>{try{c.toBlob(b=>b?res(b):rej(new Error('empty')),'image/png')}catch(e){rej(e)}})})]);toast('Picture copied. Paste it into a message, email, or post.')}
@@ -6675,7 +6688,7 @@ function renderScores(g,sc,t){const T=TH(),FL=T.flat;thBg(g,sc);const lg=scLg(sc
   const dayTxt=V.day&&V.day!=='today'?DAYN[V.day.getDay()].toUpperCase():tr('TODAY'),sub=sc.sub||[scGrpName(sc),sc.scDay==='week'?(lg==='nfl'&&V.R.wk?'Week '+V.R.wk:'This Week'):dayTxt].filter(Boolean).join(' · ');
   if(!games){g.save();g.globalAlpha=ease((t-.15)/.4);thCard(g,x,y0+20,w,bot-y0-40);g.restore();sMsg(g,'LOADING SCORES',0,T);thTitle(g,title,sub,t);return}
   if(!games.length){g.save();g.globalAlpha=ease((t-.15)/.4);thCard(g,x,y0+20,w,bot-y0-40);g.restore();sMsg(g,lg==='cfb'&&(sc.scGrp||'top25')==='top25'?'NO TOP 25 GAMES ON THE SCOREBOARD':'NO GAMES ON THE SCOREBOARD',0,T);thTitle(g,title,sub,t);return}
-  const wxR=sc.scWx!==false&&!sample?scWxLoad(games):null,obR=sc.scWx!==false&&!sample?scObsLoad(games):null,per=8,pages=Math.ceil(games.length/per),pd=Math.max(6,(+sc.duration||8)/Math.min(pages,3)),pi=pages>1?Math.floor(t/pd)%pages:0,pt=pages>1?t-Math.floor(t/pd)*pd:t;
+  const wxR=sc.scWx!==false&&!sample?scWxLoad(games):null,obR=sc.scWx!==false&&!sample?scObsLoad(games):null,per=8,pages=Math.ceil(games.length/per),pd=Math.max(6,(+sc.duration||8)/Math.min(pages,3)),pi=pages>1?Math.floor(t/pd)%pages:0,pt=pages>1?t-Math.floor(t/pd)*pd:t;PAGES={n:pages,k:pi,t:j=>j*pd+Math.min(pd-.5,3)};
   const L=games.slice(pi*per,pi*per+per),cols=L.length<=4&&games.length<=4?1:2,rows=cols===1?L.length:Math.ceil(L.length/2),gap=18,avail=bot-y0-52;let ch=Math.min(cols===1?190:170,(avail-gap*3)/4);const top=y0+18+Math.max(0,(avail-(rows*ch+gap*(rows-1)))/2*(pages>1?0:1));
   const cw=cols===1?Math.min(1200,w):(w-gap)/2,cx0=cols===1?(W-cw)/2:x,anyRk=L.some(g2=>g2.tm.some(m=>m.rk)),ink=T.ink,ink2=T.ink2,dim=FL?'rgba(20,40,90,.42)':'rgba(255,255,255,.45)';
   L.forEach((gm,i)=>{const c=cols===1?0:i%2,r=cols===1?i:Math.floor(i/2),cx=cx0+c*(cw+gap),cy=top+r*(ch+gap),q=ease((pt-.1-i*.05)/.4);if(q<=0)return;g.save();g.globalAlpha=q;g.translate(0,(1-q)*16);
