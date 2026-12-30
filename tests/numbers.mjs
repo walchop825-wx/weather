@@ -182,8 +182,10 @@ errors.push(...await page.evaluate(async () => {
   eq('NWS point: looked up again after a 404', [r.ok, pts, /NEW\/forecast\?units=us$/.test(seen[seen.length - 1])], [1, 2, true]);
   window.fetchJSON = fj; delete CITIES.testcity; await idb.del('wgs-pt2-testcity');
   { /* a tab that isn't the Open-Meteo leader doesn't call Open-Meteo, keeps it out of the connection log, and tries again in a minute */
-    const L0 = omLeader; omLeader = false; const n0 = NETLOG.length; const st = {}; const R = cacheLoad(st, 'x', 3600e3, 24 * 3600e3, async () => { await omGet('https://api.open-meteo.com/v1/forecast?latitude=1&longitude=1', 1000) });
-    await new Promise(r => setTimeout(r, 2000)); eq('leader gate: waits, not fails', [R.status, R.wait, NETLOG.length - n0], ['wait', true, 0]); omLeader = L0; }
+    /* count only this test's request in the log: the page's own loaders can fail and log at the same time (no network here, or a slow runner), which made a NETLOG length check fail now and then */
+    const L0 = omLeader, nf = window.netFail; let mine = 0; window.netFail = (u, m) => { if (/latitude=1&longitude=1(&|$)/.test(String(u))) mine++; return nf(u, m) };
+    omLeader = false; const st = {}; const R = cacheLoad(st, 'x', 3600e3, 24 * 3600e3, async () => { await omGet('https://api.open-meteo.com/v1/forecast?latitude=1&longitude=1', 1000) });
+    await new Promise(r => setTimeout(r, 2000)); window.netFail = nf; eq('leader gate: waits, not fails', [R.status, R.wait, mine], ['wait', true, 0]); omLeader = L0; }
   return out;
 }));
 // Thumbnails never start data loads (Build 451, every loader on cacheLoad() since Build 452): draw each scene whose data comes from a cacheLoad() loader
