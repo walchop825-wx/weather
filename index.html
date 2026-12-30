@@ -304,7 +304,7 @@ html,body{max-width:100%;overflow-x:hidden;overscroll-behavior-x:none}@supports 
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span><button id="chkDot" hidden style="padding:2px 10px;font-size:12px;border-color:#ffb21e;color:#ffb21e" title="Channel scenes on sample data. Click for the pre-show check."></button><button id="netHealth" hidden style="padding:2px 10px;font-size:12px;border-color:#ffb21e;color:#ffb21e" title="Data sources that have kept failing. Click for details."></button>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-30 · 504</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-30 · 505</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -906,7 +906,7 @@ async function omRead(){return(await idb.get(OMC))||{}}
 async function omWrite(C){await idb.set(OMC,C)}
 const revD=a=>a.map(x=>new Date(x));
 function omErrText(e){const m=String(e&&e.message||e);return/Paid key: HTTP 429/.test(m)?"Open-Meteo's paid plan limit is used up for now (too many requests)":/Paid key: could not connect/.test(m)?"Could not reach Open-Meteo's paid server (tried twice)":/Paid key: timed out/.test(m)?"Open-Meteo's paid server did not answer in time":/429/.test(m)?"Open-Meteo's free limit is used up for now (too many requests)":/abort/i.test(m)?'Open-Meteo did not answer in time':/Failed to fetch|NetworkError|Load failed/i.test(m)?(location.hostname.endsWith('github.io')?'Could not reach Open-Meteo':'This copy of the studio cannot reach Open-Meteo. Open walchop825-wx.github.io/weather for live data'):'Open-Meteo error: '+m}
-function modelCities(){const S=new Set();show.scenes.forEach(sc=>{if(['futuremap','rainfall','snowfall','snow','timeline'].includes(sc.type)){try{candCities(sc.region).forEach(k=>S.add(k));mapCities(sc).forEach(k=>S.add(k))}catch(e){}}if(sc.type==='briefing'&&['ptype','rain','snow'].includes(sc.bmap||'ptype')){try{candCities(sc.region).forEach(k=>S.add(k))}catch(e){}}if(['hourly','models','meteo','snowday','coldsafe'].includes(sc.type)&&CITIES[sc.city])S.add(sc.city);if(sc.type==='changeover'){try{coCities(sc).forEach(k=>S.add(k))}catch(e){}}});if(CITIES[show.settings.bugCity||'harrisburg'])S.add(show.settings.bugCity||'harrisburg');return CITY_KEYS.filter(k=>S.has(k))}
+function modelCities(){const S=new Set();show.scenes.forEach(sc=>{if(['futuremap','rainfall','snowfall','snow','timeline'].includes(sc.type)){try{candCities(sc.region).forEach(k=>S.add(k));mapCities(sc).forEach(k=>S.add(k))}catch(e){}}if(sc.type==='briefing'&&['ptype','rain','snow'].includes(sc.bmap||'ptype')){try{candCities(sc.region).forEach(k=>S.add(k))}catch(e){}}if(['hourly','models','meteo','snowday','coldsafe'].includes(sc.type)&&CITIES[sc.city])S.add(sc.city);if(sc.type==='changeover'){try{coCities(sc).forEach(k=>S.add(k))}catch(e){}}if(sc.type==='forecast7'&&sc.mode!=='custom'&&show.settings.forecastSource==='nws'&&CITIES[sc.city])S.add(sc.city)});if(CITIES[show.settings.bugCity||'harrisburg'])S.add(show.settings.bugCity||'harrisburg');return CITY_KEYS.filter(k=>S.has(k))}
 function usedCities(){const S=new Set(modelCities());S.add(show.settings.bugCity||'harrisburg');show.scenes.forEach(sc=>{if(sc.city&&CITIES[sc.city])S.add(sc.city);if(isMapType(sc.type)&&sc.region!=='us'){try{mapCities(sc).forEach(k=>S.add(k))}catch(e){}}if(['travel','ustemps'].includes(sc.type)&&Array.isArray(sc.cities))sc.cities.forEach(k=>S.add(k));if(sc.type==='towns'&&Array.isArray(sc.towns))sc.towns.forEach(k=>{if(CITIES[k])S.add(k)})});return CITY_KEYS.filter(k=>S.has(k))}
 function hotCities(){const S=new Set([show.settings.bugCity,...tcCities()].filter(k=>CITIES[k]));const add=k=>{if(CITIES[k])S.add(k)};
   show.scenes.forEach(sc=>{add(sc.city);if(Array.isArray(sc.cities))sc.cities.forEach(add);const R=REGIONS[sc.region];if(!R)return;(R.cities||[]).forEach(add);try{mapCities(sc).forEach(add)}catch(e){}
@@ -6952,6 +6952,18 @@ function homeAlerts(){if(alerts.sample)return[];const B=show.settings.breaking||
 function alertShown(a,scs){return scs.some(s=>(s.type==='radar'&&!(s.alertOff||[]).includes(a.event))||(s.alertSel&&s.alertSel===a.id)||(s.id===show.settings.breakingId&&brkLiveAlert()))}
 const CHK_OTHER_ST={CT:/\b(PA|Pennsylvania|Harrisburg|Lancaster|Lebanon|Hershey|Susquehanna|Pittsburgh|Philadelphia|Scranton|Allentown)\b/i};
 /* one scene's problems: [level, message]; bad = on sample data or can't load, warn = loading, old, or a source not loading, info = would play empty */
+/* Build 505: NWS vs the model blend on a 7-day. Graded over Dec 1-29, 2026 at Harrisburg and Hartford (NWS point forecasts from Iowa State's archive, Open-Meteo previous runs, airport readings): both missed by about 2 to 3 degrees on average; when they differed by 3 or more the blend was closer 57 times and the NWS 30, at 5 or more 13 to 5, but not every time (Hartford's next day favored the NWS).
+   So the check only warns, at 5 degrees or more, and compares like with like: the NWS high is 7 AM to 7 PM and its low (paired with that day on the 7-day) is that night, 7 PM to 7 AM. A calendar-day model low would differ on every cold front (the low comes late in the evening), which made the NWS look 12 to 19 degrees off on Dec 7, 15, and 24.
+   fcGapCalc(): days [{date (local midnight), hi, lo}], B (hourly blend from T0), skip (date keys to leave out) -> [{date,x:'hi'|'lo',nws,blend,gap}] */
+function fcGapCalc(days,B,T0,o){o=o||{};const out=[],th=o.th||5,now=o.now||Date.now(),skip=o.skip||{};if(!B||!B.length||!isFinite(T0))return out;
+  const win=(a,b,mx)=>{let v=null,n=0;for(let i=0;i<B.length;i++){const t=T0+i*3600e3;if(t<a||t>b||B[i]==null)continue;n++;v=v==null?B[i]:mx?Math.max(v,B[i]):Math.min(v,B[i])}return n>=10?Math.round(v):null};
+  (days||[]).forEach(d=>{const t0=+d.date;if(!isFinite(t0)||t0+7*3600e3<now||skip[isoDay(new Date(t0))])return;
+    [['hi',t0+7*3600e3,t0+19*3600e3,1],['lo',t0+19*3600e3,t0+31*3600e3,0]].forEach(([x,a,b,mx])=>{if(d[x]==null||a<now)return;const m=win(a,b,mx);if(m==null)return;const g=d[x]-m;if(Math.abs(g)>=th)out.push({date:d.date,x,nws:d[x],blend:m,gap:g})})});return out}
+function fcGap(k){if(show.settings.forecastSource!=='nws'||!nws.fc[k]||data.source==='sample')return[];const H=192,B=blendHours(k,'temp',H);if(!B)return[];
+  const t=MODELS.map(m=>modelSeries(k,m.id,'temp',H)).filter(s=>s&&s.time.length).map(s=>s.time[0].getTime());if(!t.length)return[];
+  return fcGapCalc(dropPast(nws.fc[k]),B,Math.min(...t),{skip:myFcMap(k)||{}})}
+function fcGapTxt(G){const w=G.slice().sort((a,b)=>Math.abs(b.gap)-Math.abs(a.gap)).slice(0,3).sort((a,b)=>a.date-b.date||(a.x==='hi'?-1:1)).map(g=>{const dn=DOW[new Date(g.date).getDay()],nm=dn[0]+dn.slice(1).toLowerCase();return(g.x==='hi'?nm+' high':nm+' night low')+' NWS '+g.nws+'°, models '+g.blend+'°'});
+  return w.length>2?w.slice(0,-1).join('; ')+'; and '+w[w.length-1]:w.join('; and ')}
 function sceneIssues(sc,nf){const r=chkDraw(sc,nf),out=[],add=(lv,m)=>{if(!out.some(x=>x[1]===m))out.push([lv,m])},T=r.txt.map(s=>String(s).toUpperCase()),om=r.cities.length>0,st=show.settings;
   if(r.err)add('bad','Could not draw: '+String(r.err.message||r.err).slice(0,90));
   const smp=T.find(s=>/\bSAMPLE\b/.test(s));
@@ -6963,6 +6975,7 @@ function sceneIssues(sc,nf){const r=chkDraw(sc,nf),out=[],add=(lv,m)=>{if(!out.s
   const bd=T.find(s=>/NOT AVAILABLE|COULD NOT|DID NOT LOAD|CAN'T LOAD|UNAVAILABLE/.test(s)&&!/\bSAMPLE\b/.test(s));if(bd)add('bad',chkCap(bd));
   const old=T.find(s=>/DATA FROM \d|NOT CURRENT/.test(s));if(old)add('warn','Old data: '+chkCap((old.match(/DATA FROM [^·]+(· NOT CURRENT)?/)||[old])[0]));
   if(st.ctSwitched&&st.ctSwitched!=='reverted'&&CHK_OTHER_ST.CT.test((sc.title||'')+' '+(sc.sub||'')))add('warn','Typed title or subtitle still names a Pennsylvania place');
+  if(sc.type==='forecast7'&&sc.mode!=='custom'&&CITIES[sc.city]){try{const G=fcGap(sc.city);if(G.length)add('warn','NWS and models differ by 5° or more for '+CITIES[sc.city][0]+': '+fcGapTxt(G)+'. Check '+(G.length>1?'these days':'this day')+'; in December the models were closer more often when the two split, but not every time')}catch(e){}}
   try{if(sceneEmpty(sc))add('info','Nothing to show right now'+(st.chOn&&st.chSkip!==false?', so Channel mode skips it':''))}catch(e){}
   return out}
 /* problems that aren't one scene's: alerts no scene shows, the Connecticut move's notes, sources failing for an hour, Open-Meteo paused */
