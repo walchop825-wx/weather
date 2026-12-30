@@ -60,6 +60,8 @@ const fails = await page.evaluate(() => {
   { const T0 = +new Date(2027, 0, 4), B = [...Array(72)].map((_, i) => { const h = i % 24; return h >= 7 && h <= 19 ? 40 : 25 }), D = [{ date: new Date(2027, 0, 5), hi: 47, lo: 27 }, { date: new Date(2027, 0, 6), hi: 41, lo: 10 }], now = +new Date(2027, 0, 4, 12);
     const g = fcGapCalc(D, B, T0, { now }).map(x => [x.x, x.nws, x.blend, x.gap]);
     eq('NWS vs models: 5° or more over the NWS hours, 10+ model hours needed', [JSON.stringify(g), fcGapCalc(D, B, T0, { now, skip: { '2027-01-05': 1 } }).length], [JSON.stringify([['hi', 47, 40, 7]]), 0]);
+    const Dn = D.map(d => Object.assign({}, d, { date: new Date(+d.date + 12 * 3600e3) }));
+    eq('NWS vs models: days stored at noon read the same hours', JSON.stringify(fcGapCalc(Dn, B, T0, { now }).map(x => [x.x, x.nws, x.blend, x.gap])), JSON.stringify([['hi', 47, 40, 7]]));
     eq('NWS vs models: wording', fcGapTxt([{ date: new Date(2027, 0, 5), x: 'hi', nws: 47, blend: 40, gap: 7 }, { date: new Date(2027, 0, 5), x: 'lo', nws: 20, blend: 28, gap: -8 }, { date: new Date(2027, 0, 7), x: 'hi', nws: 50, blend: 44, gap: 6 }]), 'Tue high NWS 47°, models 40°; Tue night low NWS 20°, models 28°; and Thu high NWS 50°, models 44°'); }
   eq('changeover column', [coCol(['rain', 'snow', 'snow']), coCol(['rain', 'snow']), coCol(['dry', 'ice', 'rain']), coCol(['dry', 'dry'])], ['snow', 'snow', 'ice', 'dry']);
   { const now = new Date(2026, 11, 24, 15); eq('changeover times', [coWhen(new Date(2026, 11, 24, 22), now), coWhen(new Date(2026, 11, 25, 2), now), coWhen(new Date(2026, 11, 26, 0), now), coWhen(new Date(2026, 11, 25, 14), now)], ['10 PM', '2 AM', 'FRI MIDNIGHT', 'FRI 2 PM']);
