@@ -53,6 +53,10 @@ const fails = await page.evaluate(() => {
   eq('changeover hour', coChanges(['dry', 'rain', 'rain', 'mix', 'snow', 'snow', 'snow']).changes, [{ i: 4, from: 'rain', to: 'snow' }]);
   eq('changeover through mix', coChanges(['rain', 'mix', 'mix', 'snow', 'snow']).changes.map(c => c.to + c.i), ['mix1', 'snow3']);
   eq('changeover: one mix hour is not a change', coChanges(['rain', 'mix', 'rain', 'rain']).changes, []);
+  { const col = a => a.map(([z, t]) => ({ z, t }));
+    const zr = col([[0, 30], [1500, 28], [4000, 38], [7000, 36], [9000, 26], [13000, 15]]), sleet = col([[0, 24], [1500, 22], [3000, 20], [5000, 37], [7000, 30], [12000, 15]]),
+      cold = col([[0, 31], [2000, 25], [6000, 18], [12000, 5]]), warmAloft = col([[0, 34], [1200, 31], [3500, 40], [7000, 30], [12000, 15]]), warmLow = col([[0, 36], [1500, 33], [4000, 26], [12000, 10]]);
+    eq('changeover sounding', [coSndType('snow', zr), coSndType('snow', sleet), coSndType('snow', cold), coSndType('snow', warmAloft), coSndType('snow', warmLow), coSndType('dry', zr), coSndType('rain', null)], ['ice', 'ice', 'snow', 'rain', 'snow', 'dry', 'rain']); }
   eq('changeover column', [coCol(['rain', 'snow', 'snow']), coCol(['rain', 'snow']), coCol(['dry', 'ice', 'rain']), coCol(['dry', 'dry'])], ['snow', 'snow', 'ice', 'dry']);
   { const now = new Date(2026, 11, 24, 15); eq('changeover times', [coWhen(new Date(2026, 11, 24, 22), now), coWhen(new Date(2026, 11, 25, 2), now), coWhen(new Date(2026, 11, 26, 0), now), coWhen(new Date(2026, 11, 25, 14), now)], ['10 PM', '2 AM', 'FRI MIDNIGHT', 'FRI 2 PM']);
     eq('forecast change headline', fcHead(fcDiff([{ date: new Date(2026, 11, 25, 12), hi: 38, lo: 25, pop: 20, snow: 0, code: 3 }], [['2026-12-25', 44, 27, 20, 0, 0]]), 'SINCE YESTERDAY', {}, now), 'CHRISTMAS HIGH DOWN 6° SINCE YESTERDAY');
