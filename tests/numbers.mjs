@@ -63,6 +63,11 @@ const fails = await page.evaluate(() => {
     const Dn = D.map(d => Object.assign({}, d, { date: new Date(+d.date + 12 * 3600e3) }));
     eq('NWS vs models: days stored at noon read the same hours', JSON.stringify(fcGapCalc(Dn, B, T0, { now }).map(x => [x.x, x.nws, x.blend, x.gap])), JSON.stringify([['hi', 47, 40, 7]]));
     eq('NWS vs models: wording', fcGapTxt([{ date: new Date(2027, 0, 5), x: 'hi', nws: 47, blend: 40, gap: 7 }, { date: new Date(2027, 0, 5), x: 'lo', nws: 20, blend: 28, gap: -8 }, { date: new Date(2027, 0, 7), x: 'hi', nws: 50, blend: 44, gap: 6 }]), 'Tue high NWS 47°, models 40°; Tue night low NWS 20°, models 28°; and Thu high NWS 50°, models 44°'); }
+  { const S = { precip: [0, .1, .1, .1, .1], temp: [30, 30, 36, 30, 30], t925: [36, 36, 38, 24, 36], t850: [39, 39, 40, 20, 33], t700: [26, 26, 26, 10, 20] };
+    eq('future ice: freezing rain 60% of the liquid, sleet and freezing rain half that', iceArr(S).map(v => +v.toFixed(3)), [0, .06, 0, 0, .03]);
+    eq('future ice: no temperatures aloft, no ice', iceArr({ precip: [.1], temp: [30] }), null);
+    const c = { lon: -77.35, lat: 40.2, kt: 30, drct: 240, t: Date.now(), hail: 1.25, meso: 6, top: 41, posh: 60 };
+    eq('storm card rows', stormCard(c, null).rows.slice(0, 4).map(r => r.join(': ')), ['HAIL: UP TO 1.25"', 'ROTATION: DETECTED', 'STORM TOP: 41,000 FT', 'MOVING: NE AT 35 MPH']); }
   eq('changeover column', [coCol(['rain', 'snow', 'snow']), coCol(['rain', 'snow']), coCol(['dry', 'ice', 'rain']), coCol(['dry', 'dry'])], ['snow', 'snow', 'ice', 'dry']);
   { const now = new Date(2026, 11, 24, 15); eq('changeover times', [coWhen(new Date(2026, 11, 24, 22), now), coWhen(new Date(2026, 11, 25, 2), now), coWhen(new Date(2026, 11, 26, 0), now), coWhen(new Date(2026, 11, 25, 14), now)], ['10 PM', '2 AM', 'FRI MIDNIGHT', 'FRI 2 PM']);
     eq('forecast change headline', fcHead(fcDiff([{ date: new Date(2026, 11, 25, 12), hi: 38, lo: 25, pop: 20, snow: 0, code: 3 }], [['2026-12-25', 44, 27, 20, 0, 0]]), 'SINCE YESTERDAY', {}, now), 'CHRISTMAS HIGH DOWN 6° SINCE YESTERDAY');
