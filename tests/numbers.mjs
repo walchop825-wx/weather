@@ -43,6 +43,16 @@ const fails = await page.evaluate(() => {
   eq('blend: HGEFS rain', bWt('ncep_hgefs025_ensemble_mean', 'qpf', 10), 0);
   eq('blend: ECMWF later temps', BLEND_W.pat.l.ecmwf_ifs025, 3);
   if (typeof pSum === 'function') { const t0 = Date.UTC(2026, 11, 14, 5, 0); eq('hourly precip: special in the hour counted once', +pSum([[t0 + 53 * 60e3, .10], [t0 + 20 * 60e3, .05], [t0 + 113 * 60e3, .20]]).toFixed(2), .30); }
+  /* Build 512: heat index, record watch flags, snow type and shoveling, and moon phases (Meeus, against the Naval Observatory's 2027 times) */
+  eq('heat index', [Math.round(hiNWS(90, 50)), Math.round(hiNWS(100, 40)), hiNWS(75, 90)], [95, 109, 75]);
+  { const r = { hi: { v: 60, y: 1998 }, lo: { v: 2, y: 1934 }, wlo: { v: 44, y: 2007 }, chi: { v: 15, y: 1981 } };
+    eq('record watch flags', [rwFlags(58, 30, r).map(f => f.key + f.gap), rwFlags(61, 30, r).map(f => f.key + f.gap), rwFlags(40, 4, r).map(f => f.key + f.gap), rwFlags(45, 30, r).length, rwFlags(16, 45, r).map(f => f.key + f.gap)], [['hi-2'], ['hi1'], ['lo-2'], 0, ['wlo1', 'chi-1']]); }
+  eq('snow type', [sxType(7), sxType(10), sxType(13), sxType(14), sxRisk(.1), sxRisk(.3), sxRisk(.7), sxRisk(1.2)], ['wet', 'avg', 'avg', 'dry', 0, 1, 2, 3]);
+  eq('driveway weight', [sxLb(.3), sxLb(1.1)], ['950 LB', '1.7 TONS']);
+  { const iso = d => d.toISOString().slice(0, 16); const at = (y, m, q) => skPhaseTimes(Date.UTC(y, m, 1), Date.UTC(y, m + 1, 1), q).map(iso);
+    eq('moon phases 2027 (USNO)', [at(2027, 0, .5), at(2027, 0, 0), at(2027, 0, .25), at(2027, 0, .75), at(2027, 2, .5), at(2027, 3, .5), at(2027, 4, .5)], [['2027-01-22T12:17'], ['2027-01-07T20:24'], ['2027-01-15T20:34'], ['2027-01-29T10:55'], ['2027-03-22T10:44'], ['2027-04-20T22:27'], ['2027-05-20T10:59']]);
+    const F = skFulls(2027).filter(x => x.d.getFullYear() === 2027).map(x => x.name); eq('full moon names 2027', [F[0], F[8], F[9], F[11]], ['Wolf Moon', 'Harvest Moon', "Hunter's Moon", 'Cold Moon']); }
+  eq('meteor shower after New Year', skShower(new Date(2027, 0, 2, 12)).name, 'Quadrantids');
   /* Build 453: wind chill (NWS 2001 formula), frostbite bands, black ice, the changeover rule and hour, and the forecast change headline */
   eq('wind chill: 0° and 15 mph', Math.round(wcNWS(0, 15)), -19);
   eq('wind chill: -10° and 20 mph', Math.round(wcNWS(-10, 20)), -35);
@@ -203,9 +213,9 @@ errors.push(...await page.evaluate(async () => {
 // the way the rundown draws a thumbnail, and check that no request to those sources starts; then draw one normally and check that it does (so the check can fail)
 errors.push(...await page.evaluate(async () => {
   const out = [], f0 = window.fetch, calls = [];
-  const mine = /site\.api\.espn\.com|water\.noaa\.gov|ensemble-api|previous-runs-api|marine-api|climate-api|rcc-acis|hourly=cape|wind_gusts_10m&models|minutely_15|wet_bulb|sunshine_duration|hourly=wind_speed_10m|air-quality-api|current=dew_point|hourly=precipitation,rain,showers/;
+  const mine = /site\.api\.espn\.com|water\.noaa\.gov|ensemble-api|previous-runs-api|marine-api|climate-api|rcc-acis|hourly=cape|wind_gusts_10m&models|minutely_15|wet_bulb|sunshine_duration|hourly=wind_speed_10m|air-quality-api|current=dew_point|hourly=precipitation,rain,showers|relative_humidity_2m,wind_speed_10m&hourly/;
   window.fetch = (u, o) => { calls.push(String(u)); return f0(u, o) };
-  const scs = [['wxmap', { kind: 'gusts' }], ['wxmap', { kind: 'outage' }], ['wxmap', { kind: 'cape' }], ['wxmap', { kind: 'fwind' }], ['wxmap', { kind: 'snowprob' }], ['wxmap', { kind: 'dew' }], ['wxmap', { kind: 'aqi' }],
+  const scs = [['wxmap', { kind: 'gusts' }], ['wxmap', { kind: 'outage' }], ['wxmap', { kind: 'cape' }], ['wxmap', { kind: 'fwind' }], ['wxmap', { kind: 'snowprob' }], ['wxmap', { kind: 'dew' }], ['wxmap', { kind: 'chill' }], ['recwatch', {}], ['wxmap', { kind: 'aqi' }],
     ['confidence', {}], ['modelscore', {}], ['history', {}], ['almanac', {}], ['climo', { src: 'records' }], ['snowline', {}], ['next2h', {}], ['myverif', {}], ['heatsafe', {}], ['coldsafe', {}], ['fcchange', {}], ['changeover', {}], ['sunshine', {}], ['beach', {}], ['climate', {}], ['riverfc', {}], ['scores', {}], ['scores', { src: 'cfb' }], ['sounding', {}], ['snowcheck', {}], ['snowfall', {}], ['conditions', {}], ['radar', { snowSplit: true }]]
     .map(([t, o]) => newScene(t, Object.assign({ region: 'paonly', city: 'lancaster' }, o)));
   const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
