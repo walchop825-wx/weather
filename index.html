@@ -304,7 +304,7 @@ html,body{max-width:100%;overflow-x:hidden;overscroll-behavior-x:none}@supports 
 <div class="status">
   <span><kbd>Space</kbd> play / stop</span><span><kbd>←</kbd><kbd>→</kbd> previous / next</span><span><kbd>V</kbd> select</span><span><kbd>T</kbd> pen</span><span><kbd>B</kbd> contour</span><span><kbd>N</kbd> total</span><span><kbd>Del</kbd> delete selection</span><span><kbd>E</kbd> export PNG</span><span><kbd>K</kbd> storm track</span><span><kbd>L</kbd> map label</span><span><kbd>1</kbd>–<kbd>9</kbd> cue</span><span><kbd>Enter</kbd> take</span>
   <span id="srcNote"></span><button id="chkDot" hidden style="padding:2px 10px;font-size:12px;border-color:#ffb21e;color:#ffb21e" title="Channel scenes on sample data. Click for the pre-show check."></button><button id="netHealth" hidden style="padding:2px 10px;font-size:12px;border-color:#ffb21e;color:#ffb21e" title="Data sources that have kept failing. Click for details."></button>
-  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2026-12-30 · 506</span>
+  <span id="buildTag" style="margin-left:auto;opacity:.6">Build 2027-01-02 · 507</span>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -2427,7 +2427,7 @@ function renderAlmanacFlat(g,sc,t){g.drawImage(contourBg(),0,0,W,H);const k=sc.c
     const third=sw/3,mid=sy+sh/2;[[`SUNRISE`,hrLbl(S.rise),true],[`SUNSET`,hrLbl(S.set),false]].forEach(([lb,v,up],i)=>{const cx=x0+i*third+70;icon(cx,mid+22,up);text(g,lb,cx+62,mid-8,`700 26px ${FF}`,navy,'left','alphabetic',1.5);text(g,v,cx+62,mid+36,`800 44px ${FF}`,navy,'left')});
     const dx=x0+2*third+30;text(g,'DAYLIGHT',dx,mid-8,`700 26px ${FF}`,navy,'left','alphabetic',1.5);text(g,dl,dx,mid+36,`800 44px ${FF}`,navy,'left');if(chg)text(g,chg,x0+sw-28,mid-8,`700 20px ${FF}`,shade(BP(),.12),'right','alphabetic',1);
     g.fillStyle='rgba(11,26,56,.15)';[1,2].forEach(i=>g.fillRect(x0+i*third,sy+18,2,sh-36));g.restore()}}
-  flatTitleBar(g,sc.title||'Almanac',sc.sub||(CITIES[k]?CITIES[k][0]:'')+(A.via&&CITIES[A.via]?' · records at '+CITIES[A.via][0]:''),t)}
+  flatTitleBar(g,sc.title||'Almanac',sc.sub||autoSub(sc)+(A.via&&CITIES[A.via]?' · records at '+CITIES[A.via][0]:''),t)/* Build 507: the date is in the bar (HARRISBURG · YESTERDAY, JANUARY 1) like the studio look; the flat bar had shown only the city */}
 
 /* 7-day days: from the shift hour (default 6 PM, when NWS starts with Tonight) today drops off and the list starts tomorrow */
 /* The 7-day picture shows the daytime: a day whose rain or snow falls only in the evening or after midnight gets its daytime sky (the most common dry sky from 7 AM to 6 PM), and the timing words and chips say when the wet weather comes */
